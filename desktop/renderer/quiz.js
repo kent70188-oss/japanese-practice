@@ -131,7 +131,7 @@ async function draw() {
   let body = '';
   if (it.t === 'learn') body = await learnCard(w, past);
   else body = question(it, w);
-  root.innerHTML = headerHtml(sess) + `<div class="qcard ${past ? 'past' : ''}">
+  root.innerHTML = headerHtml(sess) + `<div class="qcard ${past ? 'past' : ''}" data-view="${view}">
     <div class="q-type">${esc(TYPE_NAME[it.t])}${it.isNew ? ' <span class="tag">新字</span>' : ''}${it.retry ? ' <span class="tag warn">再考一次</span>' : ''}${past ? ' <span class="tag soft">之前的題目</span>' : ''}</div>
     ${body}</div>${nav}`;
   if (it.ok !== undefined) showResult(it, w);
@@ -241,7 +241,17 @@ async function submit(value) {
   if (ok) speak(w.r, { word: true });
 }
 
+let busy = false; // 網路慢時連按兩下「下一題」不會跳過一題
 async function next() {
+  if (busy) return;
+  busy = true;
+  try {
+    await nextInner();
+  } finally {
+    busy = false;
+  }
+}
+async function nextInner() {
   const sess = await store.get('day');
   if (view === sess.i) {
     const it = sess.items[view];

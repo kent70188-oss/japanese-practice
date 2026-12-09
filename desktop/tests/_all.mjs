@@ -20,6 +20,12 @@ async function go(hash) {
   await p.evaluate((h) => (location.hash = h), hash);
   await p.waitForTimeout(500);
 }
+// 按「下一題」並等畫面換好（網路慢時也不會點到舊的畫面）
+async function nextQ() {
+  const v = await p.getAttribute('.qcard', 'data-view');
+  await p.click('[data-q="next"]');
+  await p.waitForFunction((v) => document.querySelector('.qcard.done') || document.querySelector('.qcard')?.dataset.view !== v, v);
+}
 async function sane(name) {
   const t = await p.textContent('#view');
   ok(!/undefined|NaN|\[object/.test(t), `${name}：沒有 undefined／NaN`);
@@ -46,7 +52,7 @@ await go('quiz');
 await p.waitForSelector('.qcard');
 ok((await p.textContent('.q-type')).includes('認識新字'), '第一題是認識新字');
 const firstWord = await p.textContent('.learn .big');
-for (let i = 0; i < 5; i++) await p.click('[data-q="next"]');
+for (let i = 0; i < 5; i++) await nextQ();
 ok((await p.textContent('.q-type')).includes('看日文選中文'), '看完 5 個新字後開始考');
 await p.click('.opt >> nth=0');
 await p.waitForSelector('.fb');
@@ -56,8 +62,9 @@ ok(answered === 1, '答一題馬上存（localStorage）');
 await p.reload();
 await p.waitForSelector('.qcard');
 ok((await p.textContent('.q-type')).includes('看日文選中文') && (await p.isVisible('.fb')), '重新打開還在同一題（接著做）');
-await p.click('[data-q="next"]');
+await nextQ();
 await p.click('[data-q="prev"]');
+await p.waitForTimeout(300);
 ok((await p.textContent('.q-type')).includes('之前的題目'), '可以按上一題回去看');
 await p.click('[data-q="now"]');
 ok(!(await p.textContent('.q-type')).includes('之前的題目'), '回到目前題目');
@@ -69,7 +76,7 @@ for (let n = 0; n < 60; n++) {
     await p.fill('#spell-in', 'a');
     await p.click('[data-q="check"]');
   }
-  await p.click('[data-q="next"]');
+  await nextQ();
 }
 ok(!!(await p.$('.qcard.done')), '做完今天的單字');
 await sane('單字做完');
