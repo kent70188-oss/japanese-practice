@@ -73,6 +73,7 @@ def test_furigana():
     t = annotate("昨日、友達とご飯を食べました。")
     assert "{食|た}べ" in t and "{友達|ともだち}" in t
     assert plain(t) == "昨日、友達とご飯を食べました。"
+    assert annotate("私は学生です。").startswith("{私|わたし}"), "私 一般念 わたし"
     assert annotate("{日本|にっぽん}へ行く") .startswith("{日本|にっぽん}"), "手寫的注音要保留"
 
 

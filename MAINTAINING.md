@@ -69,3 +69,21 @@ node desktop/tests/_all.mjs                 # 需要 playwright（desktop 裡 np
 git -c user.name="kent70188-oss" -c user.email="kent70188-oss@users.noreply.github.com" commit -m "…"
 git pull --rebase && git push origin main
 ```
+
+## 候選來源（聽力功能做好後加入）
+
+都已確認 RSS 能開、有 mp3、最近還在更新（2026-12-09 檢查）：
+
+| 節目 | RSS | 程度、長度 | 備註 |
+|---|---|---|---|
+| Japanese podcast for beginners（Nihongo con Teppei） | http://nihongoconteppei.com/feed/podcast | 初級，約 5 分鐘，幾乎每天更新 | 沒有公開文字稿，要 AI 聽寫 |
+| Japanese with Shun | https://feeds.redcircle.com/e8ab057c-683d-4375-a197-2dcc42d4f851 | N5～N4，約 11～16 分鐘，每週 | 節目說明有提到文字稿 |
+| EASY JAPANESE PODCAST（MASA and ASAMI） | https://feed.podbean.com/easyjapanese/feed.xml | 初中級，約 9～11 分鐘 | RSS 有 podcast:transcript 文字稿標籤 |
+| Learn Japanese with Noriko | https://anchor.fm/s/1380f800/podcast/rss | 中級，約 20～25 分鐘，每週 | 等程度到 N4 再加比較適合 |
+
+不採用：NHK WORLD-JAPAN「Easy Japanese: Conversation Lessons」（https://www3.nhk.or.jp/nhkworld/lesson/en/rss/podcast.xml）內容很適合初學者，但 2020 年後就沒有更新，不符合「還在更新」的條件；之後可以考慮當作固定教材另外處理。
+
+## 開放資料版本
+
+- JMdict：每天更新，授權仍是 CC BY-SA 4.0（2026-12-09 確認）。字典資料要更新就重跑 build_dict.py（先刪掉 desktop/.cache 裡的舊檔）。
+- Tatoeba：每週匯出（最近 2026-12-05），授權 CC BY 2.0 FR。

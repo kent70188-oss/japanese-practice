@@ -6,6 +6,8 @@
 """
 import re
 
+# UniDic 的讀音跟一般說法不同的字（照一般會話的念法改）
+READING_FIX = {("私", "わたくし"): "わたし"}
 KANJI = re.compile(r"[㐀-鿿豈-﫿々〆ヶ]")
 _tagger = None
 
@@ -63,6 +65,7 @@ def annotate(text):
             continue
         for w in _tag()(seg):
             kana = getattr(w.feature, "kana", None) or ""
+            kana = READING_FIX.get((w.surface, kata2hira(kana)), kana)
             out.append(_ruby(w.surface, kata2hira(kana)) if kana and kana != "*" else w.surface)
     return "".join(out)
 
