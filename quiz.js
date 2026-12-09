@@ -4,8 +4,9 @@ import { answer, dueKeys, seededShuffle, today } from './srs.js';
 import { rubyHtml, wordRuby } from './ruby.js';
 import { romaToKana, toHira, kanaToRoma, hasKanji } from './kana.js';
 import { speak, hasJaVoice } from './speak.js';
-import { $, esc, N5_POS, toast } from './ui.js';
+import { $, esc, N5_POS, toast, icon } from './ui.js';
 import { entries, examples, exampleHtml } from './dict.js';
+import { getBook, meaning, BOOK_NEW_PER_DAY } from './book.js';
 
 const TYPE_NAME = { learn: '認識新字', jp2zh: '看日文選中文', kanji2kana: '看漢字選讀音', zh2jp: '看中文選日文', audio: '聽發音選單字', spell: '拼假名' };
 
@@ -13,11 +14,14 @@ let words = null; // N5 單字表
 let byKey = null;
 const keyOf = (x) => x.w + '|' + x.r;
 
-async function loadWords() {
-  if (words) return;
-  words = (await store.data('n5.json', [])).filter((x) => x.pos !== 'exp');
+// N5 單字表＋單字本裡的字（單字本隨時會變，每次都重新合併）
+export async function loadWords() {
+  if (!words) words = (await store.data('n5.json', [])).filter((x) => x.pos !== 'exp');
   byKey = new Map(words.map((x) => [keyOf(x), x]));
+  for (const [k, it] of Object.entries(await getBook())) if (!byKey.has(k)) byKey.set(k, { ...it, zh: meaning(it), book: true });
+  return { words, byKey };
 }
+export const wordOf = (k) => byKey?.get(k);
 
 // 依熟練度決定題型：越熟越難
 function typeFor(k, stage, day) {
@@ -34,7 +38,7 @@ function typeFor(k, stage, day) {
 }
 
 // 選項：同詞類、答案文字不一樣的其他字
-function optionsFor(k, type, seed) {
+export function optionsFor(k, type, seed) {
   const w = byKey.get(k);
   const shown = (x) => (type === 'jp2zh' ? x.zh : type === 'kanji2kana' ? x.r : x.w);
   const same = words.filter((x) => keyOf(x) !== k && x.pos === w.pos && shown(x) !== shown(w) && (type !== 'kanji2kana' || Math.abs(x.r.length - w.r.length) <= 1));
@@ -71,13 +75,29 @@ export async function getSession(force = false) {
   await loadWords();
   const day = today();
   let sess = await store.get('day', null);
-  if (sess && sess.date === day && !force) return sess;
+  if (sess && sess.date === day && !force) return topUpBook(sess);
   const st = await store.settings();
   const srs = await store.get('srs', {});
   const due = dueKeys(srs, day, st.maxReview).filter((k) => byKey.has(k));
   const unseen = seededShuffle(words.map(keyOf), 'n5-order').filter((k) => !srs[k]);
   const fresh = unseen.slice(0, st.newPerDay);
-  sess = { date: day, i: 0, items: [...makeItems(due, day, srs, false), ...makeItems(fresh, day, srs, true)], review: due.length, fresh: fresh.length };
+  sess = { date: day, i: 0, items: [...makeItems(due, day, srs, false), ...makeItems(fresh, day, srs, true)], review: due.length, fresh: fresh.length, bookNew: 0 };
+  await store.set('day', sess);
+  return topUpBook(sess);
+}
+
+// 單字本裡還沒考過的字：排進今天（一天最多 10 個），今天才加進單字本的也會馬上補進來
+async function topUpBook(sess) {
+  const srs = await store.get('srs', {});
+  const inSess = new Set(sess.items.map((x) => x.k));
+  const room = BOOK_NEW_PER_DAY - (sess.bookNew || 0);
+  if (room <= 0) return sess;
+  const add = Object.keys(await getBook()).filter((k) => !srs[k] && !inSess.has(k)).slice(0, room);
+  if (!add.length) return sess;
+  const items = makeItems(add, sess.date + 'b', srs, true).map((x) => ({ ...x, book: true }));
+  sess.items.push(...items);
+  sess.bookNew = (sess.bookNew || 0) + add.length;
+  sess.fresh += add.length;
   await store.set('day', sess);
   return sess;
 }
@@ -113,7 +133,11 @@ function headerHtml(sess) {
     <p class="muted small">已答 ${done} / ${qs.length} 題　<span class="muted">每答一題就自動存，關掉 App 也能接著做</span></p>`;
 }
 
+let wrongMap = {};
+const wrongN = (k) => wrongMap[k]?.n || 0;
 async function draw() {
+  wrongMap = await store.get('wrong', {});
+  await loadWords();
   const sess = await store.get('day');
   if (!sess) return;
   if (view >= sess.items.length) return drawDone(sess);
@@ -132,7 +156,7 @@ async function draw() {
   if (it.t === 'learn') body = await learnCard(w, past);
   else body = question(it, w);
   root.innerHTML = headerHtml(sess) + `<div class="qcard ${past ? 'past' : ''}" data-view="${view}">
-    <div class="q-type">${esc(TYPE_NAME[it.t])}${it.isNew ? ' <span class="tag">新字</span>' : ''}${it.retry ? ' <span class="tag warn">再考一次</span>' : ''}${past ? ' <span class="tag soft">之前的題目</span>' : ''}</div>
+    <div class="q-type">${esc(TYPE_NAME[it.t])}${it.isNew ? ' <span class="tag">新字</span>' : ''}${it.book || w.book ? ' <span class="tag soft">單字本</span>' : ''}${wrongN(it.k) ? ` <span class="tag bad">之前錯過 ${wrongN(it.k)} 次</span>` : ''}${it.retry ? ' <span class="tag warn">再考一次</span>' : ''}${past ? ' <span class="tag soft">之前的題目</span>' : ''}</div>
     ${body}</div>${nav}`;
   if (it.ok !== undefined) showResult(it, w);
   if (it.t === 'audio' && it.ok === undefined) setTimeout(() => speak(w.r, { word: true }), 250);
@@ -144,7 +168,7 @@ async function learnCard(w, past) {
   const ex = e ? (await examples(e)).slice(0, 1) : [];
   return `<div class="learn">
     <div class="big jp" lang="ja">${rubyHtml(wordRuby(w.w, w.r))}</div>
-    <div class="reading"><span lang="ja">${esc(w.r)}</span>　<span class="roma">${esc(kanaToRoma(w.r))}</span> <button class="icon-btn" data-say="${esc(w.r)}" data-word="1" aria-label="發音">🔊</button></div>
+    <div class="reading"><span lang="ja">${esc(w.r)}</span>　<span class="roma">${esc(kanaToRoma(w.r))}</span> <button class="icon-btn" data-say="${esc(w.r)}" data-word="1" aria-label="發音"><span class="ic">${icon('speaker')}</span></button></div>
     <div class="zh big-zh">${esc(w.zh)}</div>
     <div class="muted small">${esc(N5_POS[w.pos] || '')}</div>
     ${ex.length ? `<div class="learn-ex">${exampleHtml(ex)}</div>` : ''}
@@ -152,7 +176,7 @@ async function learnCard(w, past) {
   <div class="q-actions"><button class="btn accent" data-q="next">${past ? '下一題' : '記住了，下一個'}</button></div>`;
 }
 
-function optLabel(t, x) {
+export function optLabel(t, x) {
   if (t === 'jp2zh') return esc(x.zh);
   if (t === 'kanji2kana') return `<span lang="ja">${esc(x.r)}</span>`;
   return `<span class="jp" lang="ja">${rubyHtml(wordRuby(x.w, x.r))}</span>`;
@@ -163,7 +187,7 @@ function question(it, w) {
   if (it.t === 'jp2zh') prompt = `<div class="big jp" lang="ja">${rubyHtml(wordRuby(w.w, w.r))}</div><p class="muted">是什麼意思？</p>`;
   else if (it.t === 'kanji2kana') prompt = `<div class="big jp" lang="ja">${esc(w.w)}</div><p class="muted">怎麼念？</p>`;
   else if (it.t === 'zh2jp') prompt = `<div class="big-zh">${esc(w.zh)}</div><p class="muted">日文是哪一個？</p>`;
-  else if (it.t === 'audio') prompt = `<button class="btn big-say" data-say="${esc(w.r)}" data-word="1">🔊 再聽一次</button><p class="muted">聽到的是哪一個字？${hasJaVoice() ? '' : '（這台裝置沒有日文語音，可以先在系統設定下載日文語音）'}</p>`;
+  else if (it.t === 'audio') prompt = `<button class="btn big-say" data-say="${esc(w.r)}" data-word="1"><span class="ic">${icon('speaker')}</span>再聽一次</button><p class="muted">聽到的是哪一個字？${hasJaVoice() ? '' : '（這台裝置沒有日文語音，可以先在系統設定下載日文語音）'}</p>`;
   else if (it.t === 'spell') {
     prompt = `<div class="big-zh">${esc(w.zh)}</div>${hasKanji(w.w) ? `<div class="mid jp" lang="ja">${esc(w.w)}</div>` : ''}
       <p class="muted">用假名寫出讀音（共 ${[...w.r].length} 個假名，可以打羅馬拼音，例如 taberu）</p>
@@ -196,7 +220,7 @@ function showResult(it, w) {
   });
   fb.innerHTML = `<div class="fb ${it.ok ? 'ok' : 'bad'}">${it.ok ? '答對了！' : '答錯了，正確答案：'}
     <div class="fb-word"><span class="jp" lang="ja">${rubyHtml(wordRuby(w.w, w.r))}</span>　<span lang="ja">${esc(w.r)}</span>　${esc(w.zh)}
-    <button class="icon-btn" data-say="${esc(w.r)}" data-word="1" aria-label="發音">🔊</button></div>
+    <button class="icon-btn" data-say="${esc(w.r)}" data-word="1" aria-label="發音"><span class="ic">${icon('speaker')}</span></button></div>
     ${it.t === 'spell' && !it.ok ? `<div class="small">你寫的：<span lang="ja">${esc(it.typed || '')}</span></div>` : ''}</div>
     <div class="q-actions"><a class="btn subtle" href="#word/${w.id}/${encodeURIComponent(w.w)}">查字典</a><button class="btn accent" data-q="next">下一題</button></div>`;
 }
@@ -223,7 +247,7 @@ async function submit(value) {
     await logDay({ quiz: 1, right: ok ? 1 : 0, fresh: it.isNew ? 1 : 0 });
     if (!ok) {
       const wrong = await store.get('wrong', {});
-      const r = (wrong[it.k] ||= { kind: 'n5', first: today(), n: 0 });
+      const r = (wrong[it.k] ||= { kind: 'word', first: today(), n: 0 });
       r.n += 1;
       r.last = today();
       r.hidden = false; // 「背熟了」隱藏過的，又錯就再出現
@@ -261,7 +285,7 @@ async function nextInner() {
   }
   view = Math.min(view + 1, sess.i);
   await draw();
-  window.scrollTo(0, 0);
+  $('#view').scrollTop = 0;
 }
 
 async function drawDone(sess) {

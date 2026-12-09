@@ -1,7 +1,7 @@
 // 反白查字：在 App 裡任何日文上長按（電腦用滑鼠拖曳）選字，下面跳出小視窗顯示意思
 // 按「看完整解釋」會到字典頁，看完按返回（或往右滑）就回到原本的頁面
-import { scan, entryCard, headOf, examples, exampleHtml, remember } from './dict.js';
-import { $, esc } from './ui.js';
+import { scan, entryCard, headOf, examples, exampleHtml, remember, bookBtn } from './dict.js';
+import { $, esc, icon } from './ui.js';
 
 const JP = /[぀-ヿ㐀-鿿々ー]/;
 let timer;
@@ -46,18 +46,18 @@ async function lookup(sel) {
 export async function show(picked, res) {
   const box = $('#pop');
   if (!res.results.length) {
-    box.innerHTML = `<div class="pop-in"><button class="pop-x" aria-label="關閉">✕</button><p>查不到「<span lang="ja">${esc(picked)}</span>」。</p></div>`;
+    box.innerHTML = `<div class="pop-in"><button class="pop-x" aria-label="關閉"><span class="ic">${icon('x')}</span></button><p>查不到「<span lang="ja">${esc(picked)}</span>」。</p></div>`;
   } else {
     const top = res.results[0];
     res.results.forEach((r) => remember(r.e));
     const ex = await examples(top.e);
     const others = res.results.slice(1, 4);
     box.innerHTML = `<div class="pop-in">
-      <button class="pop-x" aria-label="關閉">✕</button>
+      <button class="pop-x" aria-label="關閉"><span class="ic">${icon('x')}</span></button>
       ${entryCard(top, { brief: true })}
       ${ex[0] ? `<div class="pop-ex">${exampleHtml(ex.slice(0, 1))}</div>` : ''}
       ${others.length ? `<div class="pop-more muted small">其他意思：${others.map((r) => `<a href="#word/${r.e.id}/${encodeURIComponent(headOf(r.e).w)}" lang="ja">${esc(headOf(r.e).w)}</a>`).join('、')}</div>` : ''}
-      <div class="pop-btns"><a class="btn accent" href="#word/${top.e.id}/${encodeURIComponent(headOf(top.e).w)}">看完整解釋</a></div>
+      <div class="pop-btns">${await bookBtn(top.e)}<a class="btn accent" href="#word/${top.e.id}/${encodeURIComponent(headOf(top.e).w)}">看完整解釋</a></div>
     </div>`;
   }
   box.classList.add('open');

@@ -29,21 +29,22 @@ async function nextQ() {
 async function sane(name) {
   const t = await p.textContent('#view');
   ok(!/undefined|NaN|\[object/.test(t), `${name}：沒有 undefined／NaN`);
-  const wide = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  const wide = await p.evaluate(() => Math.max(document.documentElement.scrollWidth - window.innerWidth, document.getElementById('view').scrollWidth - document.getElementById('view').clientWidth));
   ok(wide <= 1, `${name}：沒有超出畫面（${wide}px）`);
 }
 
 console.log('首頁');
 await p.goto(URL);
-await p.waitForSelector('.task');
+await p.waitForSelector('.today-card');
 await sane('首頁');
-ok((await p.textContent('#view')).includes('單字測驗'), '首頁有今日任務');
+ok((await p.textContent('#view')).includes('今日任務') && (await p.textContent('#view')).includes('每日單字'), '首頁有今日任務和每日單字');
+ok((await p.textContent('#view')).includes('這 7 天的學習報告'), '首頁有這 7 天的學習報告');
 
 console.log('每個分頁');
-for (const tab of ['quiz', 'lessons', 'dict', 'settings', 'home']) {
-  await p.click(`#nav [data-tab="${tab}"]`);
+for (const tab of ['wrong', 'words', 'dict', 'lessons', 'settings', 'home']) {
+  await p.click(`.nav [data-tab="${tab}"]`);
   await p.waitForTimeout(500);
-  ok((await p.getAttribute(`#nav [data-tab="${tab}"]`, 'aria-current')) !== null, `選單「${tab}」切換`);
+  ok((await p.getAttribute(`.nav [data-tab="${tab}"]`, 'aria-current')) !== null, `選單「${tab}」切換`);
   await sane(tab);
 }
 
@@ -105,7 +106,11 @@ ok((await p.textContent('.fb')).includes('答對了'), '拼對了');
 console.log('教學');
 await go('lessons');
 await sane('課程列表');
-ok((await p.$$('.lesson-list li')).length >= 13, '五十音課程都在');
+ok((await p.$$('.lesson-list li')).length >= 21, '五十音和基礎文法課程都在');
+ok((await p.textContent('#view')).includes('基礎文法'), '有基礎文法分類');
+await go('lesson/gram-08');
+await p.waitForSelector('.tbl');
+await sane('基礎文法：て形');
 await go('lesson/kana-01');
 await p.waitForSelector('.kana-grid');
 ok((await p.$$('.kcell')).length >= 15, '五十音表顯示');
@@ -171,6 +176,68 @@ ok(true, '從小視窗看完整解釋');
 await p.click('[data-back]');
 await p.waitForTimeout(600);
 ok((await p.evaluate(() => location.hash)) === '#lesson/kana-12', '看完回到原本的課');
+
+console.log('錯題練習');
+await go('wrong');
+await sane('錯題練習');
+const nWrong = (await p.$$('.witem')).length;
+ok(nWrong > 0, `錯題列表有 ${nWrong} 題`);
+ok((await p.textContent('.witem')).includes('之前錯過'), '標示之前錯過幾次');
+await p.click('[data-hide] >> nth=0');
+await p.waitForTimeout(400);
+ok((await p.$$('.witem')).length === nWrong - 1, '按「背熟了」就隱藏');
+await p.check('#w-hidden');
+await p.waitForTimeout(400);
+ok((await p.$$('.witem.hid')).length === 1, '勾「顯示背熟了的」可以找回來');
+await p.click('.witem.hid [data-hide]');
+await p.waitForTimeout(300);
+await p.uncheck('#w-hidden');
+await p.waitForTimeout(300);
+ok((await p.$$('.witem')).length === nWrong, '找回來之後又出現在列表');
+await p.click('[data-wtab="lesson"]');
+await p.waitForTimeout(300);
+await sane('錯題：教學小測驗');
+await p.click('[data-wtab="word"]');
+await p.waitForTimeout(300);
+await p.click('[data-w="start"]');
+await p.waitForSelector('[data-wopt]');
+await p.click('[data-wopt] >> nth=0');
+await p.waitForSelector('#fb .fb');
+ok(true, '錯題練習可以作答');
+await p.click('[data-w="next"]');
+await p.waitForTimeout(300);
+await sane('錯題練習中');
+await go('home');
+await p.waitForSelector('.today-card');
+ok((await p.textContent('#view')).includes('你的弱點'), '首頁「你的弱點」有出現');
+await p.click('[data-weak-cat] >> nth=0');
+await p.waitForTimeout(500);
+ok((await p.evaluate(() => location.hash)) === '#wrong', '「練這類錯題」到錯題練習');
+
+console.log('單字本');
+await go('dict');
+await p.fill('#dict-q', '駐車場');
+await p.waitForTimeout(900);
+await p.click('.result >> nth=0');
+await p.waitForSelector('.word-page [data-book]');
+await p.click('.word-page [data-book]');
+await p.waitForTimeout(300);
+ok((await p.textContent('.word-page [data-book]')).includes('已在單字本'), '字典可以加入單字本');
+await go('words');
+await sane('單字頁');
+ok((await p.textContent('#w-list')).includes('駐車場'), '單字本列表有這個字');
+ok((await p.textContent('.nav')).includes('1'), '選單顯示單字本數量');
+await p.click('[data-wt="n5"]');
+await p.waitForSelector('[data-wt="n5"][aria-selected="true"]');
+await p.fill('#w-q', 'taberu');
+await p.waitForTimeout(300);
+ok((await p.textContent('#w-list')).includes('食たべる'), 'N5 單字列表可以用羅馬拼音搜尋');
+const bookInQuiz = await p.evaluate(async () => {
+  location.hash = 'quiz';
+  await new Promise((r) => setTimeout(r, 800));
+  return JSON.parse(localStorage.getItem('jp-day')).items.filter((x) => x.book).map((x) => x.k);
+});
+ok(bookInQuiz.some((k) => k.startsWith('駐車場')), '單字本的字排進今天的單字測驗');
 
 console.log('設定');
 await go('settings');

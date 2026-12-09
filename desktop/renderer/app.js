@@ -1,21 +1,26 @@
-// 日文練習：主程式（換頁、首頁、共用的點擊）
+// 日文練習：主程式（換頁、首頁、共用的點擊）。首頁和選單的排法跟英文練習一樣
 import * as store from './store.js';
-import { $, esc, toast } from './ui.js';
+import { $, esc, toast, icon, fillIcons, applyTheme } from './ui.js';
 import { setFuriganaMode } from './ruby.js';
 import { speak, setRate } from './speak.js';
 import { renderQuiz, quizClick, todayStatus } from './quiz.js';
 import { renderLessons, renderLesson, renderKana, renderDrill, renderReview, lessonsClick, lessons } from './lessons.js';
-import { renderDict, renderWord } from './dict.js';
+import { renderDict, renderWord, clickBook } from './dict.js';
 import { renderSettings, cloud } from './settings.js';
+import { renderWrong, wrongClick, wrongItems, updateBadge, openCat } from './wrong.js';
+import { renderWords, wordsClick, quizCard } from './words.js';
+import { getBook } from './book.js';
 import { initPop } from './pop.js';
-import { dueKeys, today, addDays } from './srs.js';
+import { today, addDays } from './srs.js';
 
-const main = () => $('#view');
+const view = () => $('#view');
 const scrolls = new Map(); // 每一頁的捲動位置（按返回時回到原本看的地方）
 
 const ROUTES = {
   home: renderHome,
   quiz: renderQuiz,
+  wrong: (el, a) => renderWrong(el, a),
+  words: renderWords,
   lessons: renderLessons,
   lesson: (el, id) => renderLesson(el, id),
   kana: (el, k) => renderKana(el, k),
@@ -25,18 +30,18 @@ const ROUTES = {
   word: (el, id, hint) => renderWord(el, id, hint ? decodeURIComponent(hint) : ''),
   settings: renderSettings,
 };
-const TAB_OF = { lesson: 'lessons', kana: 'lessons', drill: 'lessons', review: 'lessons', word: 'dict' };
+const TAB_OF = { quiz: 'words', lesson: 'lessons', kana: 'lessons', drill: 'lessons', review: 'lessons', word: 'dict' };
 
 let lastHash = null;
 async function route() {
-  if (lastHash !== null) scrolls.set(lastHash, window.scrollY);
+  if (lastHash !== null) scrolls.set(lastHash, view().scrollTop);
   const hash = location.hash.slice(1) || 'home';
   lastHash = hash;
   const [name, ...args] = hash.split('/');
   const fn = ROUTES[name] || renderHome;
   const tab = TAB_OF[name] || name;
-  document.querySelectorAll('#nav [data-tab]').forEach((b) => b.toggleAttribute('aria-current', b.dataset.tab === tab));
-  const el = main();
+  document.querySelectorAll('.nav [data-tab]').forEach((b) => b.toggleAttribute('aria-current', b.dataset.tab === tab));
+  const el = view();
   el.dataset.page = name;
   try {
     await fn(el, ...args);
@@ -44,43 +49,99 @@ async function route() {
     console.error(err);
     el.innerHTML = `<p class="err">這一頁出了問題：${esc(err.message || err)}</p>`;
   }
-  window.scrollTo(0, scrolls.get(hash) || 0);
+  fillIcons(el);
+  el.scrollTop = scrolls.get(hash) || 0;
 }
 
-// ---------- 首頁 ----------
-async function renderHome(el) {
+// ---------- 首頁（跟英文練習一樣：問候、今日任務、單字、你的弱點、這 7 天） ----------
+const TASKS = [
+  ['words', '單字複習', '做完今天的單字測驗', '#quiz'],
+  ['lesson', '一課教學或句子複習', '做完一課的小測驗，或複習到期的句子', '#lessons'],
+  ['listen', '聽力', '之後的版本加入', ''],
+  ['write', '寫作', '之後的版本加入', ''],
+];
+async function todayHtml() {
   const st = await todayStatus();
-  const done = await store.get('lessons', {});
+  const log = (await store.get('log', {}))[today()] || {};
+  const done = { words: st.total > 0 && st.done >= st.total, lesson: !!(log.lessons || log.sent) };
+  const live = TASKS.filter(([, , , go]) => go);
+  const n = live.filter(([k]) => done[k]).length;
+  return `<section class="today-card${n === live.length ? ' all' : ''}"><div class="today-head"><b>今日任務</b><span>${n === live.length ? `🎉 今天 ${n} 項都完成了！` : `完成 ${n}／${live.length} 項`}</span></div>
+    ${TASKS.map(([k, name, desc, go]) => (go ? `<a class="today-item${done[k] ? ' done' : ''}" href="${go}"><span class="today-ck">${done[k] ? '✓' : ''}</span><span><b>${name}</b><small>${desc}</small></span></a>`
+      : `<div class="today-item soon"><span class="today-ck"></span><span><b>${name}</b><small>${desc}</small></span></div>`)).join('')}</section>`;
+}
+
+// 你的弱點：錯題裡最常錯的分類，推薦對應的教學課
+const WEAK_LESSONS = { 動詞: ['gram-04', 'gram-08'], 形容詞: ['gram-06'], 名詞: ['gram-01', 'gram-03'], 副詞與其他: ['gram-05', 'gram-07'] };
+async function weakHtml() {
+  const items = (await wrongItems()).filter((x) => !x.hidden);
+  const score = {};
+  for (const i of items) score[i.cat] = (score[i.cat] || 0) + (i.n || 1);
+  const top = Object.entries(score).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  if (!top.length) return '';
   const { lessons: all } = await lessons();
-  const next = all.find((l) => !done[l.id]);
-  const sentDue = dueKeys(await store.get('sent', {})).length;
-  const kanaDone = all.filter((l) => l.cat === '五十音與發音').every((l) => done[l.id]);
+  const done = await store.get('lessons', {});
+  const rows = top.map(([c, n]) => {
+    let pick = null;
+    if (c === '教學小測驗') {
+      const ids = items.filter((x) => x.cat === c).map((x) => x.k.split(':')[1]);
+      pick = all.find((l) => l.id === ids[0]);
+    } else {
+      const ls = (WEAK_LESSONS[c] || []).map((id) => all.find((l) => l.id === id)).filter(Boolean);
+      pick = ls.find((l) => !done[l.id]) || ls[0];
+    }
+    return `<div class="weak-row"><div><b>${esc(c)}</b><small>還沒背熟的錯題 ${items.filter((i) => i.cat === c).length} 題，累計錯 ${n} 次</small></div>
+      <div class="weak-btns"><button class="btn sm" data-weak-cat="${esc(c)}">練這類錯題</button>${pick ? `<a class="btn accent sm" href="#lesson/${pick.id}">${done[pick.id] ? '複習' : '看教學'}：${esc(pick.title)}</a>` : ''}</div></div>`;
+  });
+  return `<section class="weak"><div class="weak-h"><b>你的弱點</b><span class="muted">從錯題練習裡最常錯的分類算出來</span></div>${rows.join('')}</section>`;
+}
+
+async function weekHtml() {
   const log = await store.get('log', {});
   const week = [...Array(7)].map((_, i) => addDays(today(), i - 6));
   const sum = (k) => week.reduce((a, d) => a + (log[d]?.[k] || 0), 0);
-  const days = week.filter((d) => log[d]).length;
-  const quizPct = st.total ? Math.round((st.done / st.total) * 100) : 100;
-  el.innerHTML = `<header class="page-head"><h1>今天的任務</h1><span class="muted small">${new Date().toLocaleDateString('zh-TW', { month: 'long', day: 'numeric', weekday: 'short' })}</span></header>
-    ${!kanaDone ? `<div class="hint-card">剛開始學日文？建議先把「五十音與發音」學完，再開始做每日單字。</div>` : ''}
-    <a class="task" href="#quiz"><div><b>單字測驗</b><span>${st.total ? `${st.done} / ${st.total} 題（複習 ${st.review}、新字 ${st.fresh}）` : '今天沒有題目'}</span></div>
-      <div class="ring" style="--p:${quizPct}">${st.done >= st.total && st.total ? '✓' : quizPct + '%'}</div></a>
-    <a class="task" href="${next ? '#lesson/' + next.id : '#lessons'}"><div><b>教學</b><span>${next ? `下一課：${esc(next.title)}` : '目前的課都學完了'}</span></div><div class="ring" style="--p:${Math.round((Object.keys(done).length / Math.max(1, all.length)) * 100)}">${Object.keys(done).length}/${all.length}</div></a>
-    <a class="task" href="#review"><div><b>句子複習</b><span>${sentDue ? `${sentDue} 句到期` : '今天沒有要複習的句子'}</span></div><div class="ring" style="--p:${sentDue ? 0 : 100}">${sentDue || '✓'}</div></a>
-    <div class="task soon"><div><b>聽力、寫作</b><span>之後的版本加入</span></div></div>
-    <section class="card week"><h2>這 7 天</h2>
-      <div class="stats"><div><b>${days}</b><span>天有練習</span></div><div><b>${sum('quiz')}</b><span>題單字</span></div><div><b>${sum('fresh')}</b><span>個新字</span></div><div><b>${sum('lessons')}</b><span>課教學</span></div></div>
-      <div class="days">${week.map((d) => `<span class="${log[d] ? 'on' : ''}" title="${d}">${'日一二三四五六'[new Date(d + 'T00:00').getDay()]}</span>`).join('')}</div>
-    </section>`;
+  const days = week.filter((d) => log[d]);
+  const right = sum('right');
+  const quiz = sum('quiz');
+  return `<section class="week"><div class="weak-h"><b>這 7 天的學習報告</b><span class="muted">${days.length ? `練習了 ${days.length} 天` : '這 7 天還沒有練習'}</span></div>
+    <div class="wk-grid"><div><b>${sum('fresh')}</b><span>新學單字</span></div><div><b>${quiz}</b><span>單字測驗${quiz ? `（答對 ${Math.round((right / quiz) * 100)}%）` : ''}</span></div><div><b>${sum('lessons')}</b><span>完成教學課</span></div><div><b>${sum('sent')}</b><span>複習句子</span></div></div>
+    <div class="wk-days">${week.map((d) => `<span class="${log[d] ? 'on' : ''}" title="${d}">${'日一二三四五六'[new Date(d + 'T00:00').getDay()]}</span>`).join('')}</div>
+    ${days.length && days.length < 7 ? `<p class="muted small" style="margin:6px 0 0">沒練習的日子：${week.filter((d) => !log[d]).map((d) => d.slice(5).replace('-', '/')).join('、')}</p>` : ''}</section>`;
+}
+
+async function renderHome(el) {
+  const done = await store.get('lessons', {});
+  const { lessons: all } = await lessons();
+  const nextKana = all.find((l) => l.cat === '五十音與發音' && !done[l.id]);
+  const hour = new Date().getHours();
+  const hello = hour < 11 ? '早安！' : hour < 18 ? '午安！' : '晚安！';
+  const mobile = matchMedia('(max-width: 760px)').matches;
+  const a2hs = window.JP_WEB && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone && !localStorage.getItem('jp-a2hs-ok');
+  el.innerHTML = `<div class="home-hello">${hello}今天想練習什麼？</div>
+    <p class="home-sub">單字、錯題、字典和教學都在${mobile ? '下方' : '左邊'}的選單。</p>
+    ${a2hs ? `<div class="infobar warn"><span class="ic">${icon('info')}</span><div><b>建議把「日文練習」加到主畫面</b><br><span class="small">直接在 Safari 裡用的話，7 天沒打開，Safari 可能會清掉你的進度。按 Safari 下方的「分享」，選「加入主畫面」。</span></div><button class="btn sm" data-a2hs>知道了</button></div>` : ''}
+    ${nextKana ? `<div class="first-step"><span class="ic">${icon('lesson')}</span><div><b>第一步：學五十音</b><span class="muted">剛開始學日文，建議先把「五十音與發音」學完，再開始做每日單字。</span></div><a class="btn accent" href="#lesson/${nextKana.id}">開始</a></div>` : ''}
+    <div id="today-box">${await todayHtml()}</div>
+    ${await quizCard()}
+    ${await weakHtml()}
+    ${await weekHtml()}
+    <p class="home-tip">小提示：在 App 裡任何日文上<b>${mobile ? '長按' : '用滑鼠反白'}</b>，就能看意思、讀音和例句，還能加入單字本。</p>`;
 }
 
 // ---------- 共用點擊 ----------
-function onClick(e) {
+async function onClick(e) {
   const say = e.target.closest('[data-say]');
   if (say) {
     e.preventDefault();
     e.stopPropagation();
     speak(say.dataset.say, { word: !!say.dataset.word });
     return;
+  }
+  const bk = e.target.closest('[data-book]');
+  if (bk) {
+    e.preventDefault();
+    e.stopPropagation();
+    return clickBook(bk);
   }
   const back = e.target.closest('[data-back]');
   if (back) {
@@ -95,6 +156,17 @@ function onClick(e) {
     store.api.openExternal(open.dataset.open);
     return;
   }
+  if (e.target.closest('[data-a2hs]')) {
+    localStorage.setItem('jp-a2hs-ok', '1');
+    e.target.closest('.infobar').remove();
+    return;
+  }
+  const weak = e.target.closest('[data-weak-cat]');
+  if (weak) {
+    openCat(weak.dataset.weakCat);
+    location.hash = 'wrong';
+    return;
+  }
   // 點到目前這一頁的連結（例如「再練一次」）也要重新整理
   const a = e.target.closest('a[href^="#"]');
   if (a && a.getAttribute('href') === location.hash) {
@@ -102,21 +174,34 @@ function onClick(e) {
     route();
     return;
   }
-  const page = main().dataset.page;
+  const page = view().dataset.page;
   if (page === 'quiz' && quizClick(e)) return;
-  if (['lesson', 'drill', 'review'].includes(page)) lessonsClick(e, main());
+  if (page === 'wrong' && (await wrongClick(e, view()))) return;
+  if (page === 'words' && (await wordsClick(e, view()))) return;
+  if (['lesson', 'drill', 'review'].includes(page)) lessonsClick(e, view());
+}
+
+async function badges() {
+  updateBadge();
+  const n = Object.keys(await getBook()).length;
+  $('#nav-words').textContent = n ? String(n) : '';
 }
 
 async function start() {
   await store.init();
   const st = await store.settings();
+  applyTheme(st.theme);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', async () => applyTheme((await store.settings()).theme));
   setFuriganaMode(st.furigana);
   setRate(st.rate);
+  fillIcons(document);
   document.addEventListener('click', onClick);
   window.addEventListener('hashchange', route);
   window.addEventListener('jp-save-fail', () => toast('手機空間不夠，紀錄存不進去。請到設定匯出備份。', 6000));
+  window.addEventListener('jp-saved', (e) => ['wrong', 'book'].includes(e.detail) && badges());
   initPop();
   await route();
+  badges();
   cloud.auto();
 }
 

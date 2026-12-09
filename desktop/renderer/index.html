@@ -9,16 +9,19 @@
 </head>
 <body>
   <nav class="nav" aria-label="主選單">
-    <div class="app-title"><span class="app-icon" aria-hidden="true" lang="ja">日</span><span>日文練習</span></div>
+    <div class="app-title"><span class="app-icon" aria-hidden="true" lang="ja">あ</span><span>日文練習</span></div>
     <div class="nav-items" id="nav">
-      <a href="#home" data-tab="home"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>首頁</a>
-      <a href="#quiz" data-tab="quiz"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>單字</a>
-      <a href="#lessons" data-tab="lessons"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>教學</a>
-      <a href="#dict" data-tab="dict"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>字典</a>
-      <a href="#settings" data-tab="settings"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>設定</a>
+      <a href="#home" data-tab="home"><span class="ic" data-icon="home"></span>首頁</a>
+      <a href="#wrong" data-tab="wrong"><span class="ic" data-icon="wrong"></span>錯題練習<span class="badge" id="nav-wrong"></span></a>
+      <a href="#words" data-tab="words"><span class="ic" data-icon="words"></span>單字<span class="badge" id="nav-words"></span></a>
+      <a href="#dict" data-tab="dict"><span class="ic" data-icon="search"></span>字典</a>
+      <a href="#lessons" data-tab="lessons"><span class="ic" data-icon="lesson"></span>教學</a>
+    </div>
+    <div class="nav-items bottom">
+      <a href="#settings" data-tab="settings"><span class="ic" data-icon="gear"></span>設定</a>
     </div>
   </nav>
-  <main class="main" id="view"></main>
+  <main class="main"><div class="page" id="view"></div></main>
   <div id="pop" class="pop" aria-hidden="true" role="dialog" aria-label="查字"></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script type="module" src="app.js"></script>

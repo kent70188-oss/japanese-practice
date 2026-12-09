@@ -3,7 +3,7 @@ import * as store from './store.js';
 import { makeCloud } from './cloud.js';
 import { setFuriganaMode, rubyHtml } from './ruby.js';
 import { setRate, speak, hasJaVoice } from './speak.js';
-import { $, esc, toast } from './ui.js';
+import { $, esc, toast, icon, applyTheme } from './ui.js';
 
 export const cloud = makeCloud({
   loadCfg: () => store.get('cloud', null),
@@ -22,6 +22,10 @@ export async function renderSettings(root) {
   const info = await store.api.info();
   root.innerHTML = `<header class="page-head"><h1>設定</h1></header>
   <section class="card">
+    <h2>外觀</h2>
+    <div class="seg" id="s-theme">${[['system', window.JP_WEB ? '跟隨手機' : '跟隨 Windows'], ['light', '亮色'], ['dark', '深色']].map(([v, t]) => `<button data-theme-v="${v}" class="${st.theme === v ? 'on' : ''}">${t}</button>`).join('')}</div>
+  </section>
+  <section class="card">
     <h2>每日單字</h2>
     <label class="row-f">每天新字數 <select id="s-new">${[5, 10, 15, 20, 25, 30, 40].map((n) => `<option ${n === st.newPerDay ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label class="row-f">每天複習最多 <select id="s-rev">${[30, 45, 60, 80, 100].map((n) => `<option ${n === st.maxReview ? 'selected' : ''}>${n}</option>`).join('')}</select> 題</label>
@@ -35,7 +39,7 @@ export async function renderSettings(root) {
   </section>
   <section class="card">
     <h2>發音</h2>
-    <label class="row-f">速度 <select id="s-rate">${[[0.7, '慢'], [0.9, '稍慢'], [1, '正常']].map(([v, t]) => `<option value="${v}" ${v === st.rate ? 'selected' : ''}>${t}</option>`).join('')}</select> <button class="btn subtle" id="s-test">🔊 試聽</button></label>
+    <label class="row-f">速度 <select id="s-rate">${[[0.7, '慢'], [0.9, '稍慢'], [1, '正常']].map(([v, t]) => `<option value="${v}" ${v === st.rate ? 'selected' : ''}>${t}</option>`).join('')}</select> <button class="btn subtle" id="s-test"><span class="ic">${icon('speaker')}</span>試聽</button></label>
     <p class="muted small" id="s-voice"></p>
   </section>
   ${window.JP_WEB ? `<section class="card">
@@ -68,6 +72,13 @@ export async function renderSettings(root) {
     save({ rate: Number(e.target.value) });
   };
   $('#s-test', root).onclick = () => speak('{日本語|にほんご}を{勉強|べんきょう}しています。');
+  $('#s-theme', root).onclick = (e) => {
+    const b = e.target.closest('[data-theme-v]');
+    if (!b) return;
+    applyTheme(b.dataset.themeV);
+    save({ theme: b.dataset.themeV });
+    root.querySelectorAll('[data-theme-v]').forEach((x) => x.classList.toggle('on', x === b));
+  };
   $('#s-furi', root).onclick = (e) => {
     const b = e.target.closest('[data-furi]');
     if (!b) return;

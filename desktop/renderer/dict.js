@@ -3,7 +3,8 @@ import { data } from './store.js';
 import { deinflect, posFlags, reasonText, VS } from './deinflect.js';
 import { romaToKana, toHira, toKata, isKana } from './kana.js';
 import { rubyHtml, wordRuby, plain } from './ruby.js';
-import { $, esc, POS_ZH, MISC_ZH } from './ui.js';
+import { $, esc, icon, POS_ZH, MISC_ZH } from './ui.js';
+import { inBook, toggleBook, itemFromEntry } from './book.js';
 
 const bucket = (key) => (key.codePointAt(0) % 256).toString(16).padStart(2, '0');
 const shard = (folder, key) => data(`${folder}/${bucket(key)}.json`, {});
@@ -85,7 +86,7 @@ export function entryCard(r, { brief = false } = {}) {
   const en = e.s.slice(0, brief ? 2 : 5).map((s, i) => `<li><span class="pos">${esc(s[0].map((p) => POS_ZH[p] || p).join('、'))}</span>${s[2] ? `<span class="misc">${esc(s[2].map((m) => MISC_ZH[m] || m).join('、'))}</span>` : ''} ${esc(s[1])}</li>`).join('');
   return `<div class="entry" data-id="${e.id}">
     <div class="ehead"><span class="eword jp" lang="ja">${rubyHtml(h.ruby)}</span>
-      <button class="icon-btn" data-say="${esc(h.r)}" aria-label="發音">🔊</button>
+      <button class="icon-btn" data-say="${esc(h.r)}" data-word="1" aria-label="發音"><span class="ic">${icon('speaker')}</span></button>
       ${e.n ? `<span class="tag">${esc(e.n)}</span>` : ''}${e.c ? '<span class="tag soft">常用</span>' : ''}</div>
     <div class="ereading jp" lang="ja">${esc(e.r.slice(0, 3).join('・'))}${e.k.length > 1 ? `　<span class="muted">也寫作 ${esc(e.k.slice(1, 4).join('・'))}</span>` : ''}</div>
     ${from}
@@ -96,7 +97,7 @@ export function entryCard(r, { brief = false } = {}) {
 }
 
 export function exampleHtml(ex) {
-  return ex.map(([jp, zh]) => `<div class="ex"><div class="jp" lang="ja" data-lookup>${rubyHtml(jp)} <button class="icon-btn" data-say="${esc(jp)}" data-sentence="1" aria-label="唸這句">🔊</button></div><div class="zh">${esc(zh)}</div></div>`).join('');
+  return ex.map(([jp, zh]) => `<div class="ex"><div class="jp" lang="ja" data-lookup>${rubyHtml(jp)} <button class="icon-btn" data-say="${esc(jp)}" aria-label="唸這句"><span class="ic">${icon('speaker')}</span></button></div><div class="zh">${esc(zh)}</div></div>`).join('');
 }
 
 // ---------- 字典頁 ----------
@@ -108,7 +109,7 @@ async function searchZh(q) {
 
 export async function renderDict(root, query) {
   root.innerHTML = `<header class="page-head"><h1>字典</h1></header>
-    <div class="search"><input id="dict-q" type="search" placeholder="輸入日文、假名、羅馬拼音或中文" autocomplete="off" autocapitalize="off" spellcheck="false" lang="ja" value="${esc(query || '')}"></div>
+    <div class="search"><span class="ic">${icon('search')}</span><input id="dict-q" type="search" placeholder="輸入日文、假名、羅馬拼音或中文" autocomplete="off" autocapitalize="off" spellcheck="false" lang="ja" value="${esc(query || '')}"></div>
     <p class="muted small" id="dict-hint">動詞、形容詞可以直接打變化形，例如「食べました」會查到「食べる」。在 App 裡任何日文長按反白也能查字。</p>
     <div id="dict-out"></div>`;
   const input = $('#dict-q', root);
@@ -158,6 +159,22 @@ const byId = new Map();
 export function remember(e) {
   byId.set(String(e.id), e);
 }
+export const remembered = (id) => byId.get(String(id));
+
+/** 「加入單字本」按鈕 */
+export async function bookBtn(e, cls = 'btn') {
+  const h = headOf(e);
+  const on = await inBook(h.w, h.r);
+  return `<button class="${cls}" data-book="${e.id}">${on ? '✓ 已在單字本（移除）' : '＋ 加入單字本'}</button>`;
+}
+export async function clickBook(btn) {
+  const e = remembered(btn.dataset.book);
+  if (!e) return;
+  const h = headOf(e);
+  const on = await toggleBook(itemFromEntry(e, h.w));
+  btn.textContent = on ? '✓ 已在單字本（移除）' : '＋ 加入單字本';
+  window.dispatchEvent(new CustomEvent('jp-book'));
+}
 
 export async function renderWord(root, id, hint) {
   let e = byId.get(String(id));
@@ -179,6 +196,7 @@ export async function renderWord(root, id, hint) {
   const h = headOf(e);
   root.innerHTML = `<header class="page-head"><button class="btn subtle back" data-back>← 返回</button></header>
     <article class="word-page">${entryCard({ e, term: h.w, reasons: [] })}
+    <div class="word-actions">${await bookBtn(e)}</div>
     <h3 class="sub">例句</h3>${ex.length ? exampleHtml(ex) : '<p class="muted small">這個字還沒有例句。</p>'}
     </article>
     <p class="muted small credit">字典：JMdict（EDRDG，CC BY-SA 4.0）。例句：Tatoeba（CC BY 2.0 FR），中文翻譯轉成台灣用字。${e.z ? '中文意思為自行整理。' : ''}</p>`;

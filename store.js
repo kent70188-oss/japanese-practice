@@ -39,5 +39,5 @@ export function data(path, fallback = null) {
   return dataCache.get(path);
 }
 
-export const DEFAULT_SETTINGS = { newPerDay: 15, maxReview: 60, furigana: 'all', rate: 0.9, thinkFirst: true };
+export const DEFAULT_SETTINGS = { theme: 'system', newPerDay: 15, maxReview: 60, furigana: 'all', rate: 0.9, thinkFirst: true };
 export const settings = async () => ({ ...DEFAULT_SETTINGS, ...(await get('settings', {})) });

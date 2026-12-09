@@ -15,7 +15,7 @@ from furigana import annotate  # noqa: E402
 from zhcheck import simplified_chars  # noqa: E402
 
 # 課程分類（順序就是 App 裡顯示的順序）
-CATEGORIES = ["五十音與發音", "基礎文法", "日常會話句型", "打工度假", "動漫日劇常聽到的說法", "易混淆的字", "學習方法"]
+CATEGORIES = ["五十音與發音", "基礎文法", "日常會話句型", "打工與生活", "動漫日劇常聽到的說法", "易混淆的字", "學習方法"]
 RUBY = re.compile(r"\{([^{}|]*)\|([^{}]*)\}")
 
 
@@ -52,9 +52,12 @@ def check(lessons):
             if not (0 <= q["a"] < len(q["o"])):
                 errs.append(f"{tag}：答案編號錯誤「{q['q']}」")
         # 日文部分（lang="ja"）不檢查：日文漢字本來就有些長得像簡體字
-        body = re.sub(r'<span[^>]*lang="ja"[^>]*>.*?</span>', "", l["body"], flags=re.S)
+        body = re.sub(r'<(\w+)[^>]*lang="ja"[^>]*>.*?</\1>', "", l["body"], flags=re.S)
         zh = " ".join([l["title"], l.get("summary", ""), body] + [x[1] for x in l["ex"]] + [q["q"] + " ".join(q["o"]) + q["why"] for q in l["quiz"]])
-        bad = simplified_chars(re.sub(r"<[^>]+>|\{[^{}]*\}", "", zh))
+        zh = re.sub(r"<[^>]+>|\{[^{}]*\}", "", zh)
+        # 夾在中文裡的日文（有假名的那一串，例如 学生じゃありません）也不檢查
+        zh = re.sub(r"[\u3040-\u30ff\u4e00-\u9fff々ー]*[\u3040-\u30ff][\u3040-\u30ff\u4e00-\u9fff々ー]*", "", zh)
+        bad = simplified_chars(zh)
         if bad:
             errs.append(f"{tag}：中文有簡體字 {''.join(sorted(bad))}")
     return errs
