@@ -26,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
-from core.translate import S, translate_many  # noqa: E402
+from core.translate import S, translate_many, tw  # noqa: E402
 from furigana import annotate  # noqa: E402
 
 # 節目（都確認過 RSS 公開、適合學習者、還在更新；見 MAINTAINING.md「聽力來源」）
@@ -149,6 +149,9 @@ def main():
     if need:
         for e, z in zip(need, translate_many([e["t"] for e in need])):
             e["tz"] = z
+    for s in shows:
+        for e in s["eps"]:
+            e["tz"] = tw(e.get("tz", ""), convert=False)
     # 聽寫：每個節目從最新的開始，一次最多 per_show 集，時間到就停（下次接著做）
     todo = []
     for rank in range(per_show):
@@ -190,13 +193,20 @@ def main():
             fp = pdir / s["id"] / f"{e['id']}.json"
             if e["tr"] != 1 or not fp.exists() or time.time() > deadline:
                 continue
-            d = json.loads(fp.read_text("utf-8"))
+            raw = fp.read_text("utf-8")
+            d = json.loads(raw)
             miss = [l for l in d["lines"] if not l.get("zh")]
             if miss:
                 plain = [re.sub(r"\{([^{}|]*)\|[^{}]*\}", r"\1", l["ja"]) for l in miss]
                 for l, z in zip(miss, translate_many(plain)):
                     l["zh"] = z
-                fp.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), "utf-8")
+            # 台灣用語表更新過的話，舊的翻譯也一起改
+            for l in d["lines"]:
+                l["zh"] = tw(l.get("zh", ""), convert=False)
+            d["tz"] = tw(d.get("tz", ""), convert=False)
+            new = json.dumps(d, ensure_ascii=False, separators=(",", ":"))
+            if new != raw:
+                fp.write_text(new, "utf-8")
     # 不在列表裡的舊集數刪掉（只留最新 KEEP 集）
     for s in shows:
         keep = {e["id"] for e in s["eps"]}

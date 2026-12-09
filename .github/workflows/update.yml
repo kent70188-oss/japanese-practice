@@ -27,7 +27,7 @@ jobs:
       - name: 安裝 ffmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: 抓新集數、AI 聽寫日文逐字稿、翻成中文、加假名注音
-        run: timeout 95m python desktop/tools/podcast_build.py data --minutes 85 --per-show 2 || true
+        run: timeout 95m python desktop/tools/podcast_build.py data --minutes 85 --per-show 4 || true
       - name: 存回網站
         run: |
           git config user.name "github-actions[bot]"
