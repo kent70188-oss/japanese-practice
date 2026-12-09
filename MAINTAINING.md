@@ -80,6 +80,11 @@ git pull --rebase && git push origin main
 | Japanese with Shun | https://feeds.redcircle.com/e8ab057c-683d-4375-a197-2dcc42d4f851 | N5～N4，約 11～16 分鐘，每週 | 節目說明有提到文字稿 |
 | EASY JAPANESE PODCAST（MASA and ASAMI） | https://feed.podbean.com/easyjapanese/feed.xml | 初中級，約 9～11 分鐘 | RSS 有 podcast:transcript 文字稿標籤 |
 | Learn Japanese with Noriko | https://anchor.fm/s/1380f800/podcast/rss | 中級，約 20～25 分鐘，每週 | 等程度到 N4 再加比較適合 |
+| Oyasumi Japanese with Shun | https://feeds.redcircle.com/fe1d6a62-5655-4d08-8b11-8001116304ce | N5～N4，約 12～16 分鐘，約每 2～3 週 | 跟 Japanese with Shun 同一位老師，睡前慢慢聽的版本（2026-12-10 確認） |
+| Learn Japanese with Sally | https://anchor.fm/s/105e002f8/podcast/rss | 初級，約 3～4 分鐘，幾乎每天 | 很短，適合當每日一集（2026-12-10 確認） |
+| Momoko To Nihongo（あさラジオ） | https://anchor.fm/s/14f00410/podcast/rss | 初中級，約 15～18 分鐘，每月 1～2 集 | 生活話題（2026-12-10 確認） |
+
+之後可以考慮：Japanese Go 日本語ゴー（https://feeds.acast.com/public/shows/65ceb39bf7b2590016aef974，N3 程度、約 11 分鐘），等程度到 N4 以上再加。
 
 不採用：NHK WORLD-JAPAN「Easy Japanese: Conversation Lessons」（https://www3.nhk.or.jp/nhkworld/lesson/en/rss/podcast.xml）內容很適合初學者，但 2020 年後就沒有更新，不符合「還在更新」的條件；之後可以考慮當作固定教材另外處理。
 
