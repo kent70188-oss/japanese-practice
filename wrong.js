@@ -60,7 +60,7 @@ function lessonRow(x, L) {
   const q = l?.quiz[Number(n)];
   if (!q) return '';
   return `<div class="witem ${x.hidden ? 'hid' : ''}">
-    <div class="wmain"><div>${rubyHtml(q.q)}</div><div class="wzh">答案：${rubyHtml(q.o[q.a])}　${esc(q.why)}</div>
+    <div class="wmain"><div>${rubyHtml(q.q)}</div><div class="wzh">答案：${rubyHtml(q.o[q.a])}　${rubyHtml(q.why)}</div>
       <small>${esc(l.title)}・之前錯過 ${x.n} 次${x.hidden ? '・<b>背熟了</b>' : ''}</small></div>
     <div class="wbtns"><a class="btn sm" href="#lesson/${l.id}">看這課</a><button class="btn sm" data-hide="${esc(x.k)}">${x.hidden ? '找回來' : '背熟了'}</button></div></div>`;
 }

@@ -6,6 +6,11 @@
 
 ## 下一版（尚未發布）
 
+- 新增「聽力」（選單）：7 個適合學習者的日文 Podcast（Nihongo con Teppei、Learn Japanese with Sally、Japanese with Shun、Oyasumi Japanese with Shun、EASY JAPANESE PODCAST、Momoko To Nihongo、Learn Japanese with Noriko）。GitHub Actions 每 2 小時抓新集數，用 AI（faster-whisper）聽寫日文逐字稿和時間，翻成中文、加假名注音。每一句可以點播、長按查字，中文可以關掉，可以下載到手機離線聽，會記住上次聽到哪裡。首頁今日任務多了「聽力」（聽 5 分鐘以上算完成），這 7 天報告多了聽力分鐘數。
+- 新增「情境對話練習」（教學頁）：便利商店結帳、在車站問路和轉車、打工面試（居酒屋）。預設先自己想再看選項，選完說明為什麼（含敬語和常體）；做完後你說的句子進句子複習。
+- 新增教學「打工與生活」3 課：租房子、去銀行開戶、辦手機門號。
+- 假名注音修正：「日本」改念 にほん、單獨的「今」念 いま、「〇曜日」「四日」等日期固定念法。
+
 - 例行檢查（12/10 04:30）：新增教學 4 課：數字、價錢和時間；量詞：個、張、枝、人；在車站：買票、問月台、轉車；打工面試常聽到的問題（新分類「打工與生活」）。新增 3 個 Podcast 候選來源：Oyasumi Japanese with Shun、Learn Japanese with Sally、Momoko To Nihongo（記在 MAINTAINING.md）。
 
 - 例行檢查（12/9 22:30）：新增教學 4 課：ない形（動詞的否定）、便利商店結帳會聽到的話、中文母語者容易誤會的漢字詞（一）、常體和句尾的よ・ね・かな。字典例句的「私」注音改成一般念法 わたし（原本 AI 標成 わたくし）；例句翻譯「牙疼」改成台灣說法「牙齒痛」。新增例行檢查腳本 desktop/tools/routine/check.sh。找到 4 個 Podcast 候選來源（記在 MAINTAINING.md，聽力功能做好後加入）。

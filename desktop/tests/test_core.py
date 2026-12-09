@@ -74,9 +74,31 @@ def test_furigana():
     assert "{食|た}べ" in t and "{友達|ともだち}" in t
     assert plain(t) == "昨日、友達とご飯を食べました。"
     assert annotate("私は学生です。").startswith("{私|わたし}"), "私 一般念 わたし"
+    assert "{日本|にほん}" in annotate("日本語教師です。"), "日本 一般念 にほん"
+    assert "{今|いま}" in annotate("私がなぜ今漢字の教材を作っているか"), "單獨的 今 念 いま"
     assert annotate("{日本|にっぽん}へ行く") .startswith("{日本|にっぽん}"), "手寫的注音要保留"
 
 
 def test_js_units():
     r = subprocess.run(["node", str(ROOT / "tests" / "unit.mjs")], capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_dialogs():
+    import build_dialogs
+
+    dialogs, errs = build_dialogs.parse((ROOT / "content" / "dialogs.txt").read_text("utf-8"))
+    assert not errs, errs
+    assert len(dialogs) >= 3
+
+
+def test_podcast_index():
+    idx = json.loads((DATA / "podcast" / "index.json").read_text("utf-8"))
+    assert idx["shows"], "聽力沒有節目"
+    for s in idx["shows"]:
+        for e in s["eps"]:
+            assert e["audio"].startswith("https://"), f"音檔要用 https：{e['audio']}"
+            if e["tr"] == 1:
+                d = json.loads((DATA / "podcast" / s["id"] / f"{e['id']}.json").read_text("utf-8"))
+                assert d["lines"], "逐字稿是空的"
+                assert all(a["s"] <= b["s"] for a, b in zip(d["lines"], d["lines"][1:])), "時間軸倒退"

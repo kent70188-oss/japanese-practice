@@ -1,0 +1,39 @@
+name: 自動更新（Podcast、AI 逐字稿、對時、翻譯、注音）
+on:
+  schedule:
+    - cron: '17 */2 * * *'   # 每 2 小時一次（跟英文練習錯開）
+  workflow_dispatch:
+  push:
+    paths: ['.github/run-now']   # 改這個檔案就會馬上跑一次
+permissions:
+  contents: write
+concurrency:
+  group: data-update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: whisper-small-multilingual
+      - run: pip install requests faster-whisper opencc fugashi unidic-lite numpy
+      - name: 安裝 ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: 抓新集數、AI 聽寫日文逐字稿、翻成中文、加假名注音
+        run: timeout 95m python desktop/tools/podcast_build.py data --minutes 85 --per-show 2 || true
+      - name: 存回網站
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/podcast
+          git diff --cached --quiet && exit 0
+          git commit -q -m "自動更新：Podcast 逐字稿（$(date +%F)）"
+          for i in 1 2 3 4; do git pull --rebase -X theirs -q && git push -q && exit 0; git rebase --abort 2>/dev/null; sleep 5; done
+          exit 1

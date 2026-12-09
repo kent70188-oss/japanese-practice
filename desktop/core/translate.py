@@ -1,0 +1,106 @@
+"""日文 → 繁體中文（台灣）翻譯，做法跟英文練習一樣：免費的網頁翻譯介面，一個被擋就換下一個。
+這些都是非官方的介面（Google 翻譯網頁版、Microsoft Edge 內建翻譯、MyMemory），不保證一直能用。
+翻完再用 OpenCC（s2twp）和自訂表轉成台灣用語。
+"""
+import json
+import re
+import time
+from urllib.parse import quote
+
+import requests
+
+S = requests.Session()
+S.headers["User-Agent"] = "Mozilla/5.0 (japanese-practice)"
+_down = {}
+_ms = {"v": "", "t": 0}
+_cc = None
+
+# 機器翻譯常出現的大陸用語 → 台灣用語
+TW_FIX = {"視頻": "影片", "軟件": "軟體", "質量": "品質", "信息": "資訊", "網絡": "網路", "屏幕": "螢幕", "打印": "列印", "默認": "預設", "鼠標": "滑鼠",
+          "土豆": "馬鈴薯", "出租車": "計程車", "公交車": "公車", "地鐵": "捷運", "自行車": "腳踏車", "米飯": "白飯", "牛奶咖啡": "拿鐵", "甚麼": "什麼",
+          "這裏": "這裡", "那裏": "那裡", "哪裏": "哪裡", "裏面": "裡面", "型別": "類型", "物件": "物品", "牙疼": "牙齒痛", "頭疼": "頭痛"}
+
+
+def tw(s):
+    global _cc
+    if not s:
+        return s
+    if _cc is None:
+        import opencc
+
+        _cc = opencc.OpenCC("s2twp")
+    s = _cc.convert(s)
+    for a, b in TW_FIX.items():
+        s = s.replace(a, b)
+    return s
+
+
+def _gtx(lines):
+    r = S.get("https://translate.googleapis.com/translate_a/single?client=gtx&sl=ja&tl=zh-TW&hl=zh-TW&dt=t&q=" + quote("\n".join(lines)), timeout=20)
+    if r.status_code != 200 or not r.text.startswith("["):
+        raise RuntimeError(f"Google HTTP {r.status_code}")
+    data = json.loads(r.text)
+    out = [x.strip() for x in "".join(seg[0] for seg in (data[0] or []) if seg and seg[0]).split("\n")]
+    if len(out) != len(lines):
+        if len(lines) == 1:
+            return ["".join(out)]
+        return [_gtx([l])[0] for l in lines]
+    return out
+
+
+def _microsoft(lines):
+    if not _ms["v"] or time.time() - _ms["t"] > 480:
+        r = S.get("https://edge.microsoft.com/translate/auth", timeout=15)
+        if r.status_code != 200 or len(r.text) < 20:
+            raise RuntimeError(f"Microsoft 授權 HTTP {r.status_code}")
+        _ms.update(v=r.text.strip(), t=time.time())
+    r = S.post("https://api-edge.cognitive.microsofttranslator.com/translate?from=ja&to=zh-Hant&api-version=3.0",
+               headers={"Authorization": "Bearer " + _ms["v"]}, json=[{"Text": l} for l in lines], timeout=20)
+    if r.status_code != 200:
+        _ms["v"] = ""
+        raise RuntimeError(f"Microsoft HTTP {r.status_code}")
+    return [((d.get("translations") or [{}])[0].get("text") or "").strip() for d in r.json()]
+
+
+def _mymemory(lines):
+    out = []
+    for l in lines:
+        r = S.get("https://api.mymemory.translated.net/get?langpair=ja|zh-TW&q=" + quote(l[:480]), timeout=20)
+        t = (r.json().get("responseData") or {}).get("translatedText") or ""
+        if not t or "MYMEMORY WARNING" in t.upper():
+            raise RuntimeError("MyMemory 無法翻譯")
+        out.append(t)
+    return out
+
+
+PROVIDERS = [("Google", _gtx), ("Microsoft", _microsoft), ("MyMemory", _mymemory)]
+
+
+def translate_lines(lines):
+    """一次翻譯多行，回傳一樣行數的中文（翻不出來的是空字串）"""
+    lines = [re.sub(r"\s+", " ", l or "").strip() for l in lines]
+    idx = [i for i, l in enumerate(lines) if l]
+    if not idx:
+        return ["" for _ in lines]
+    todo = [lines[i] for i in idx]
+    now = time.time()
+    for name, fn in sorted(PROVIDERS, key=lambda p: _down.get(p[0], 0) >= now):
+        try:
+            got = fn(todo)
+            if len(got) == len(todo) and sum(1 for g in got if g) >= max(1, len(todo) // 2):
+                res = ["" for _ in lines]
+                for i, g in zip(idx, got):
+                    res[i] = tw(g)
+                return res
+            raise RuntimeError("沒有回傳翻譯")
+        except Exception as e:  # noqa: BLE001
+            _down[name] = time.time() + 600
+            print(f"  翻譯來源 {name} 失敗：{str(e)[:80]}")
+    return ["" for _ in lines]
+
+
+def translate_many(lines, batch=25):
+    out = []
+    for i in range(0, len(lines), batch):
+        out += translate_lines(lines[i: i + batch])
+    return out

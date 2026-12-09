@@ -164,7 +164,7 @@ ruby rt { font-size: .5em; color: var(--text-2); user-select: none; -webkit-user
 .weak-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--stroke); }
 .weak-row small { display: block; color: var(--text-2); font-size: 12px; }
 .weak-btns { display: flex; gap: 6px; flex-wrap: wrap; }
-.wk-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; margin: 8px 0; }
+.wk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; text-align: center; margin: 8px 0; }
 .wk-grid b { display: block; font: 600 22px/28px var(--font-display); }
 .wk-grid span { font-size: 12px; color: var(--text-2); }
 .wk-days { display: flex; justify-content: space-between; gap: 4px; }
@@ -323,3 +323,34 @@ ruby rt { font-size: .5em; color: var(--text-2); user-select: none; -webkit-user
   input, select, textarea { font-size: 16px; } /* iPhone 點輸入框不會自動放大 */
   .lesson h1 { font-size: 22px; line-height: 30px; }
 }
+
+/* ---------- 情境對話 ---------- */
+.dg-title { font: 600 24px/32px var(--font-display); margin: 4px 0 6px; }
+.dg { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+.dg-row { display: flex; }
+.dg-row.me { justify-content: flex-end; }
+.dg-bub { position: relative; max-width: 86%; background: var(--card); border: 1px solid var(--stroke); border-radius: 14px 14px 14px 4px; padding: 8px 40px 8px 12px; }
+.dg-row.me .dg-bub { background: var(--accent-soft); border-radius: 14px 14px 4px 14px; }
+.dg-bub small { color: var(--text-2); font-size: 12px; }
+.dg-bub p { margin: 2px 0; font-size: 18px; line-height: 1.7; }
+.dg-zh { color: var(--text-2); font-size: 14px; }
+.dg-bub .icon-btn { position: absolute; right: 4px; top: 6px; }
+.dg-ask { background: var(--card); border: 1px dashed var(--stroke-strong); border-radius: 10px; padding: 12px; }
+.dg-ask .opt { text-align: left; font-size: 16px; }
+
+/* ---------- 聽力 ---------- */
+.ls-lines { margin: 8px 0 90px; }
+.ls-line { display: flex; gap: 10px; padding: 8px 6px; border-radius: 8px; cursor: pointer; }
+.ls-line:hover { background: var(--subtle); }
+.ls-line.on { background: var(--accent-soft); }
+.ls-line p { margin: 0; font-size: 18px; line-height: 1.8; }
+.ls-t { flex: none; width: 38px; color: var(--text-3); font-size: 12px; padding-top: 6px; }
+.ls-zh { color: var(--text-2); font-size: 14px; }
+.ls-lines.nozh .ls-zh { display: none; }
+.ls-bar { position: sticky; bottom: 0; display: flex; align-items: center; gap: 6px; background: var(--card); border: 1px solid var(--stroke); border-radius: 12px; padding: 8px 10px; box-shadow: 0 -2px 12px rgba(0,0,0,.08); }
+.ls-bar input[type=range] { flex: 1; min-width: 60px; accent-color: var(--accent); }
+.ls-play { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; cursor: pointer; flex: none; }
+.ls-play .ic { width: 20px; height: 20px; }
+.ls-play .ic svg { fill: currentColor; }
+.ls-time { font-size: 12px; color: var(--text-2); width: 38px; text-align: right; }
+.ls-bar .icon-btn { font-size: 13px; font-weight: 600; }

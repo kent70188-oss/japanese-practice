@@ -10,6 +10,8 @@ import { renderSettings, cloud } from './settings.js';
 import { renderWrong, wrongClick, wrongItems, updateBadge, openCat } from './wrong.js';
 import { renderWords, wordsClick, quizCard } from './words.js';
 import { getBook } from './book.js';
+import { renderDialog, dialogClick } from './dialogs.js';
+import { renderListen, renderShow, renderEp, listenClick } from './listen.js';
 import { initPop } from './pop.js';
 import { today, addDays } from './srs.js';
 
@@ -29,8 +31,12 @@ const ROUTES = {
   dict: (el, q) => renderDict(el, q ? decodeURIComponent(q) : sessionStorage.getItem('jp-dict-q') || ''),
   word: (el, id, hint) => renderWord(el, id, hint ? decodeURIComponent(hint) : ''),
   settings: renderSettings,
+  dialog: (el, id) => renderDialog(el, id),
+  listen: renderListen,
+  show: (el, id) => renderShow(el, id),
+  ep: (el, s, e) => renderEp(el, s, e),
 };
-const TAB_OF = { quiz: 'words', lesson: 'lessons', kana: 'lessons', drill: 'lessons', review: 'lessons', word: 'dict' };
+const TAB_OF = { quiz: 'words', dialog: 'lessons', show: 'listen', ep: 'listen', lesson: 'lessons', kana: 'lessons', drill: 'lessons', review: 'lessons', word: 'dict' };
 
 let lastHash = null;
 async function route() {
@@ -57,13 +63,13 @@ async function route() {
 const TASKS = [
   ['words', '單字複習', '做完今天的單字測驗', '#quiz'],
   ['lesson', '一課教學或句子複習', '做完一課的小測驗，或複習到期的句子', '#lessons'],
-  ['listen', '聽力', '之後的版本加入', ''],
+  ['listen', '聽力', '聽一集 Podcast（或聽 5 分鐘以上）', '#listen'],
   ['write', '寫作', '之後的版本加入', ''],
 ];
 async function todayHtml() {
   const st = await todayStatus();
   const log = (await store.get('log', {}))[today()] || {};
-  const done = { words: st.total > 0 && st.done >= st.total, lesson: !!(log.lessons || log.sent) };
+  const done = { words: st.total > 0 && st.done >= st.total, lesson: !!(log.lessons || log.sent), listen: (log.listen || 0) >= 300 };
   const live = TASKS.filter(([, , , go]) => go);
   const n = live.filter(([k]) => done[k]).length;
   return `<section class="today-card${n === live.length ? ' all' : ''}"><div class="today-head"><b>今日任務</b><span>${n === live.length ? `🎉 今天 ${n} 項都完成了！` : `完成 ${n}／${live.length} 項`}</span></div>
@@ -104,7 +110,7 @@ async function weekHtml() {
   const right = sum('right');
   const quiz = sum('quiz');
   return `<section class="week"><div class="weak-h"><b>這 7 天的學習報告</b><span class="muted">${days.length ? `練習了 ${days.length} 天` : '這 7 天還沒有練習'}</span></div>
-    <div class="wk-grid"><div><b>${sum('fresh')}</b><span>新學單字</span></div><div><b>${quiz}</b><span>單字測驗${quiz ? `（答對 ${Math.round((right / quiz) * 100)}%）` : ''}</span></div><div><b>${sum('lessons')}</b><span>完成教學課</span></div><div><b>${sum('sent')}</b><span>複習句子</span></div></div>
+    <div class="wk-grid"><div><b>${Math.round(sum('listen') / 60)}</b><span>聽力（分鐘）</span></div><div><b>${sum('fresh')}</b><span>新學單字</span></div><div><b>${quiz}</b><span>單字測驗${quiz ? `（答對 ${Math.round((right / quiz) * 100)}%）` : ''}</span></div><div><b>${sum('lessons')}</b><span>完成教學課</span></div><div><b>${sum('sent')}</b><span>複習句子</span></div></div>
     <div class="wk-days">${week.map((d) => `<span class="${log[d] ? 'on' : ''}" title="${d}">${'日一二三四五六'[new Date(d + 'T00:00').getDay()]}</span>`).join('')}</div>
     ${days.length && days.length < 7 ? `<p class="muted small" style="margin:6px 0 0">沒練習的日子：${week.filter((d) => !log[d]).map((d) => d.slice(5).replace('-', '/')).join('、')}</p>` : ''}</section>`;
 }
@@ -118,7 +124,7 @@ async function renderHome(el) {
   const mobile = matchMedia('(max-width: 760px)').matches;
   const a2hs = window.JP_WEB && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone && !localStorage.getItem('jp-a2hs-ok');
   el.innerHTML = `<div class="home-hello">${hello}今天想練習什麼？</div>
-    <p class="home-sub">單字、錯題、字典和教學都在${mobile ? '下方' : '左邊'}的選單。</p>
+    <p class="home-sub">單字、錯題、字典、聽力和教學都在${mobile ? '下方' : '左邊'}的選單。</p>
     ${a2hs ? `<div class="infobar warn"><span class="ic">${icon('info')}</span><div><b>建議把「日文練習」加到主畫面</b><br><span class="small">直接在 Safari 裡用的話，7 天沒打開，Safari 可能會清掉你的進度。按 Safari 下方的「分享」，選「加入主畫面」。</span></div><button class="btn sm" data-a2hs>知道了</button></div>` : ''}
     ${nextKana ? `<div class="first-step"><span class="ic">${icon('lesson')}</span><div><b>第一步：學五十音</b><span class="muted">剛開始學日文，建議先把「五十音與發音」學完，再開始做每日單字。</span></div><a class="btn accent" href="#lesson/${nextKana.id}">開始</a></div>` : ''}
     <div id="today-box">${await todayHtml()}</div>
@@ -178,6 +184,8 @@ async function onClick(e) {
   if (page === 'quiz' && quizClick(e)) return;
   if (page === 'wrong' && (await wrongClick(e, view()))) return;
   if (page === 'words' && (await wordsClick(e, view()))) return;
+  if (page === 'dialog' && dialogClick(e, view())) return;
+  if (page === 'ep' && listenClick(e)) return;
   if (['lesson', 'drill', 'review'].includes(page)) lessonsClick(e, view());
 }
 

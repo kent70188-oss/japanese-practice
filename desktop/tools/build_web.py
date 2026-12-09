@@ -32,7 +32,7 @@ h = (out / "index.html").read_text("utf-8")
 h = h.replace('<html lang="zh-Hant"', '<html lang="zh-Hant" class="web"', 1)
 h = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*/>', '''<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self'; connect-src 'self' https://api.github.com; media-src 'self' data: blob: https:" />
+    content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self'; connect-src 'self' https:; media-src 'self' data: blob: https:" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="日文練習" />

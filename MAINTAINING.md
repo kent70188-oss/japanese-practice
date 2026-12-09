@@ -18,7 +18,9 @@
 | `data/ex/` | 例句（Tatoeba 有中文翻譯的句子，OpenCC 轉台灣用字，`{漢字\|かな}` 是注音） |
 | `data/n5.json` | 每日單字測驗的 N5 單字（來源 `desktop/content/n5_words.txt`） |
 | `data/lessons.json` | 教學課程（來源 `desktop/content/lessons/*.json`） |
-| `desktop/renderer/` | 畫面（手機、電腦共用）：`app.js` 換頁和首頁、`quiz.js` 每日單字、`lessons.js` 教學／五十音／句子複習、`dict.js` 字典、`pop.js` 反白查字、`deinflect.js` 變化形還原、`kana.js` 假名和羅馬拼音、`ruby.js` 假名注音、`srs.js` 遺忘曲線、`settings.js`、`cloud.js` 雲端備份、`wrong.js` 錯題練習、`words.js` 單字頁、`book.js` 單字本 |
+| `data/dialogs.json` | 情境對話練習（來源 `desktop/content/dialogs.txt`，格式寫在檔案開頭；`desktop/tools/build_dialogs.py` 建置和檢查） |
+| `data/podcast/` | 聽力：`index.json` 節目和集數，`<節目>/<集>.json` 逐字稿（GitHub Actions `update.yml` 每 2 小時跑 `desktop/tools/podcast_build.py`：抓 RSS、faster-whisper small 聽寫日文、翻成中文、加注音；節目清單在 podcast_build.py 的 FEEDS） |
+| `desktop/renderer/` | 畫面（手機、電腦共用）：`app.js` 換頁和首頁、`quiz.js` 每日單字、`lessons.js` 教學／五十音／句子複習、`dict.js` 字典、`pop.js` 反白查字、`deinflect.js` 變化形還原、`kana.js` 假名和羅馬拼音、`ruby.js` 假名注音、`srs.js` 遺忘曲線、`settings.js`、`cloud.js` 雲端備份、`wrong.js` 錯題練習、`words.js` 單字頁、`book.js` 單字本、`dialogs.js` 情境對話、`listen.js` 聽力 |
 | `desktop/core/` | 電腦版後端（`backend.py`：讀 data、存紀錄、備份） |
 | `desktop/content/` | **自己寫的內容**：N5 單字中文意思、教學課程 |
 | `desktop/tools/` | 建置：`build_dict.py`（字典、例句、N5）、`build_lessons.py`（教學，會檢查格式和簡體字）、`build_web.py`（手機版）、`furigana.py`（自動注音，fugashi＋unidic-lite）、`zhcheck.py`（簡體字檢查）、`make_icons.py` |
@@ -47,7 +49,7 @@ node desktop/tests/_all.mjs                 # 需要 playwright（desktop 裡 np
 
 ## 使用者資料（都只存在使用者的裝置）
 
-- 手機版：localStorage 的 `jp-*`：`settings` 設定、`srs` 每個 N5 單字的遺忘曲線狀態、`day` 今天的題目（每答一題就存）、`wrong` 錯題（`hidden` 是按了背熟了）、`book` 單字本、`lessons` 學完的課、`lessonQuiz` 課程小測驗答案、`sent` 句子複習、`drill` 五十音練習、`log` 每天的學習紀錄、`cloud` 雲端備份設定。
+- 手機版：localStorage 的 `jp-*`：`settings` 設定、`srs` 每個 N5 單字的遺忘曲線狀態、`day` 今天的題目（每答一題就存）、`wrong` 錯題（`hidden` 是按了背熟了）、`book` 單字本、`lessons` 學完的課、`lessonQuiz` 課程小測驗答案、`sent` 句子複習（教學例句、對話裡你說的句子）、`dialogs` 做完的對話、`listen` 每集聽到哪裡、`drill` 五十音練習、`log` 每天的學習紀錄、`cloud` 雲端備份設定。
 - 電腦版：`%APPDATA%\日文練習\kv-<名稱>.json`，內容跟手機版一樣，備份格式相同 `{app: "japanese-practice", version, ls}`，可以互相匯入。
 - 雲端備份：`renderer/cloud.js`，存到使用者自己的 GitHub **Private** 倉庫的 `backups/`（公開倉庫會拒絕）。權杖只存在裝置上（`jp-cloud`），**不會放進備份檔**。
 
@@ -70,7 +72,11 @@ git -c user.name="kent70188-oss" -c user.email="kent70188-oss@users.noreply.gith
 git pull --rebase && git push origin main
 ```
 
-## 候選來源（聽力功能做好後加入）
+## 聽力來源
+
+下面 7 個節目已經加進 podcast_build.py 的 FEEDS（2026-12-10）。翻譯用的是免費的非官方網頁翻譯介面（Google、Microsoft Edge、MyMemory，跟英文練習一樣），可能偶爾被擋，翻不出來的句子下次自動補翻。
+
+### 已加入
 
 都已確認 RSS 能開、有 mp3、最近還在更新（2026-12-09 檢查）：
 

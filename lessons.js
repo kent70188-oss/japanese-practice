@@ -5,6 +5,7 @@ import { rubyHtml, plain } from './ruby.js';
 import { speak } from './speak.js';
 import { answer, dueKeys, seededShuffle, today } from './srs.js';
 import { $, $$, esc, toast, icon } from './ui.js';
+import { dialogShelf } from './dialogs.js';
 
 let LESSONS = null;
 export async function lessons() {
@@ -37,6 +38,7 @@ export async function renderLessons(root) {
     <a class="lcard hl" href="#review" style="display:block;color:inherit;text-decoration:none"><b>句子複習</b><p>${due ? `今天有 <b>${due}</b> 句要複習。` : '學完一課（做完小測驗）後，那課的例句會照遺忘曲線回來考你。'}</p></a>
     <div class="lcard"><b>已經學完 ${n}／${all.length} 課</b>${next ? `<div style="margin-top:8px"><a class="btn accent" href="#lesson/${next.id}">繼續下一課：${esc(next.title)}</a></div>` : ''}</div>
     <div class="tiles"><a class="tile" href="#kana"><b>五十音表</b><span>點字聽發音</span></a><a class="tile" href="#drill"><b>五十音練習</b><span>看假名選拼音</span></a></div>
+    ${await dialogShelf()}
     ${groups.map(([c, ls]) => `<section class="lesson-group"><h2>${esc(c)} <span class="muted small">${ls.filter((l) => done[l.id]).length}/${ls.length}</span></h2>
       <ul class="lesson-list">${ls.map((l) => `<li><a href="#lesson/${l.id}" class="${done[l.id] ? 'done' : ''}"><span class="check">${done[l.id] ? '✓' : ''}</span><span><b>${esc(l.title)}</b><small>${esc(l.summary || '')}</small></span></a></li>`).join('')}</ul></section>`).join('')}`;
 }
@@ -72,7 +74,7 @@ function quizQ(q, n, pick) {
   const answered = pick !== undefined && pick !== null;
   return `<div class="lq" data-n="${n}"><p><b>${n + 1}.</b> ${rubyHtml(q.q)}</p>
     <div class="opts">${q.o.map((o, k) => `<button class="opt ${answered && k === q.a ? 'right' : ''} ${answered && k === pick && k !== q.a ? 'wrong' : ''}" data-lq="${n}:${k}" ${answered ? 'disabled' : ''}>${rubyHtml(o)}</button>`).join('')}</div>
-    ${answered ? `<div class="fb ${pick === q.a ? 'ok' : 'bad'}">${pick === q.a ? '答對了！' : '答錯了。'}${esc(q.why)}</div>` : ''}</div>`;
+    ${answered ? `<div class="fb ${pick === q.a ? 'ok' : 'bad'}">${pick === q.a ? '答對了！' : '答錯了。'}${rubyHtml(q.why)}</div>` : ''}</div>`;
 }
 
 function endHtml(isDone) {

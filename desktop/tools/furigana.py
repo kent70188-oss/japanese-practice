@@ -7,7 +7,12 @@
 import re
 
 # UniDic 的讀音跟一般說法不同的字（照一般會話的念法改）
-READING_FIX = {("私", "わたくし"): "わたし"}
+READING_FIX = {("私", "わたくし"): "わたし", ("日本", "にっぽん"): "にほん", ("今", "こん"): "いま", ("方", "ほう"): "ほう"}
+# AI 斷詞容易念錯的固定說法：先直接換成寫好的注音
+PRE = {f"{d}曜日": f"{{{d}曜日|{r}ようび}}" for d, r in zip("月火水木金土日", ["げつ", "か", "すい", "もく", "きん", "ど", "にち"])}
+PRE |= {"一日": "{一日|いちにち}", "二日": "{二日|ふつか}", "三日": "{三日|みっか}", "四日": "{四日|よっか}", "五日": "{五日|いつか}", "六日": "{六日|むいか}",
+        "七日": "{七日|なのか}", "八日": "{八日|ようか}", "九日": "{九日|ここのか}", "十日": "{十日|とおか}", "二十日": "{二十日|はつか}", "一人": "{一人|ひとり}", "二人": "{二人|ふたり}"}
+PRE_RE = re.compile("|".join(sorted(map(re.escape, PRE), key=len, reverse=True)))
 KANJI = re.compile(r"[㐀-鿿豈-﫿々〆ヶ]")
 _tagger = None
 
@@ -58,6 +63,8 @@ def annotate(text):
     """整句加注音；已經寫好 {漢字|かな} 的部分保留。"""
     if not text or not KANJI.search(re.sub(r"\{[^{}|]*\|[^{}]*\}", "", text)):
         return text
+    # 已經寫好注音的部分以外，先換掉固定說法
+    text = "".join(seg if k % 2 else PRE_RE.sub(lambda m: PRE[m.group(0)], seg) for k, seg in enumerate(re.split(r"(\{[^{}|]*\|[^{}]*\})", text)))
     out = []
     for k, seg in enumerate(re.split(r"(\{[^{}|]*\|[^{}]*\})", text)):
         if k % 2 == 1 or not KANJI.search(seg):

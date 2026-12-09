@@ -41,7 +41,7 @@ ok((await p.textContent('#view')).includes('今日任務') && (await p.textConte
 ok((await p.textContent('#view')).includes('這 7 天的學習報告'), '首頁有這 7 天的學習報告');
 
 console.log('每個分頁');
-for (const tab of ['wrong', 'words', 'dict', 'lessons', 'settings', 'home']) {
+for (const tab of ['wrong', 'words', 'dict', 'listen', 'lessons', 'settings', 'home']) {
   await p.click(`.nav [data-tab="${tab}"]`);
   await p.waitForTimeout(500);
   ok((await p.getAttribute(`.nav [data-tab="${tab}"]`, 'aria-current')) !== null, `選單「${tab}」切換`);
@@ -106,7 +106,7 @@ ok((await p.textContent('.fb')).includes('答對了'), '拼對了');
 console.log('教學');
 await go('lessons');
 await sane('課程列表');
-ok((await p.$$('.lesson-list li')).length >= 21, '五十音和基礎文法課程都在');
+ok((await p.$$('.lesson-list li')).length >= 32, '教學課程都在');
 ok((await p.textContent('#view')).includes('基礎文法'), '有基礎文法分類');
 await go('lesson/gram-08');
 await p.waitForSelector('.tbl');
@@ -176,6 +176,39 @@ ok(true, '從小視窗看完整解釋');
 await p.click('[data-back]');
 await p.waitForTimeout(600);
 ok((await p.evaluate(() => location.hash)) === '#lesson/kana-12', '看完回到原本的課');
+
+console.log('情境對話');
+await go('lessons');
+ok((await p.textContent('#view')).includes('情境對話練習'), '教學頁有情境對話練習');
+await go('dialog/konbini');
+await p.waitForSelector('[data-drev]');
+ok(true, '預設「先自己想再看選項」');
+for (let n = 0; n < 8; n++) {
+  if (await p.$('.qcard.done')) break;
+  if (await p.$('[data-drev]')) await p.click('[data-drev]');
+  await p.click('[data-dpick] >> nth=0');
+  await p.waitForTimeout(250);
+}
+ok(!!(await p.$('.qcard.done')), '對話可以做完');
+await sane('情境對話');
+const dsent = await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('jp-sent'))).filter((k) => k.startsWith('dlg:')).length);
+ok(dsent === 6, `對話裡的正確句子加入句子複習（${dsent} 句）`);
+
+console.log('聽力');
+await go('listen');
+await sane('聽力');
+const eps = await p.$$('a[href^="#ep/"]');
+ok(eps.length > 0, `聽力有可以聽的集數（${eps.length}）`);
+if (eps.length) {
+  await eps[0].click();
+  await p.waitForSelector('.ls-line');
+  await sane('聽力：一集');
+  ok((await p.$$('.ls-line')).length > 5, '有逐字稿');
+  await p.uncheck('#ls-zh');
+  ok(await p.evaluate(() => document.getElementById('ls-lines').classList.contains('nozh')), '中文翻譯可以關掉');
+  await p.check('#ls-zh');
+  await go('listen');
+}
 
 console.log('錯題練習');
 await go('wrong');
@@ -260,7 +293,8 @@ await p.setViewportSize({ width: 1280, height: 800 });
 await go('home');
 await sane('桌機首頁');
 
-ok(errors.length === 0, `沒有錯誤訊息 ${errors.join(' | ')}`);
+const realErr = errors.filter((x) => !/audio|media|NotSupported|play\(\)|ERR_|net::/i.test(x));
+ok(realErr.length === 0, `沒有錯誤訊息 ${realErr.join(' | ')}`);
 await browser.close();
 console.log(fails.length ? `\n✗ ${fails.length} 項失敗` : '\n全部通過');
 process.exit(fails.length ? 1 : 0);

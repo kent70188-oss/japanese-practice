@@ -1,0 +1,135 @@
+// 情境對話練習（做法跟英文練習一樣）：對方說一句，你從 3 個回答選一個，選完說明為什麼
+// 預設「先自己想再看選項」；做完一個對話，你說的正確句子會進「句子複習」
+import * as store from './store.js';
+import { rubyHtml } from './ruby.js';
+import { speak } from './speak.js';
+import { today, seededShuffle } from './srs.js';
+import { $, esc, icon, toast } from './ui.js';
+
+let DLG = null;
+let cur = null; // { d, i（現在要回答的步驟）, ans: {步驟: 選了第幾個，0 是正確}, ord, rev, ok }
+export async function dialogs() {
+  DLG ||= await store.data('dialogs.json', { dialogs: [] });
+  return DLG.dialogs;
+}
+const nextR = (d, k) => {
+  while (k < d.steps.length && d.steps[k].t !== 'r') k++;
+  return k;
+};
+
+/** 教學頁上的對話列表 */
+export async function dialogShelf() {
+  const list = await dialogs();
+  if (!list.length) return '';
+  const done = await store.get('dialogs', {});
+  return `<section class="lesson-group"><h2>情境對話練習 <span class="muted small">${list.filter((d) => done[d.id]).length}/${list.length}</span></h2>
+    <p class="muted small">對方說一句，你選最合適的回答，選完會解釋為什麼（也會提醒敬語和常體用得對不對）。</p>
+    <ul class="lesson-list">${list.map((d) => `<li><a href="#dialog/${d.id}"><span class="check">${done[d.id] ? '✓' : esc(d.icon)}</span><span><b>${esc(d.title)}</b><small>${done[d.id] ? `選對 ${done[d.id].score}／${done[d.id].total}・` : ''}對象：${esc(d.who)}</small></span></a></li>`).join('')}</ul></section>`;
+}
+
+export async function renderDialog(root, id) {
+  const d = (await dialogs()).find((x) => x.id === id);
+  if (!d) {
+    root.innerHTML = '<p class="muted">找不到這個對話。</p>';
+    return;
+  }
+  if (!cur || cur.d.id !== id || cur.fresh) {
+    cur = { d, i: nextR(d, 0), ans: {}, ord: {}, rev: {}, ok: 0 };
+    const first = d.steps.find((s) => s.t === 'o');
+    if (first) setTimeout(() => speak(first.ja), 300);
+  }
+  await draw(root);
+}
+
+async function draw(root) {
+  const { d } = cur;
+  const think = (await store.settings()).thinkFirst !== false;
+  const bub = (s, me) => `<div class="dg-row ${me ? 'me' : ''}"><div class="dg-bub"><small>${me ? '你' : esc(d.who)}</small>
+    <p class="jp" lang="ja" data-lookup>${rubyHtml(s.ja)}</p><span class="dg-zh">${esc(s.zh)}</span>
+    <button class="icon-btn" data-say="${esc(s.ja)}" aria-label="聽這句"><span class="ic">${icon('speaker')}</span></button></div></div>`;
+  const out = [];
+  for (let k = 0; k < Math.min(cur.i + 1, d.steps.length); k++) {
+    const s = d.steps[k];
+    if (s.t === 'o') {
+      out.push(bub(s, false));
+      continue;
+    }
+    if (cur.ans[k] == null) {
+      if (think && !cur.rev[k]) {
+        out.push(`<div class="dg-ask"><p><b>先想想你會怎麼回答？</b></p><p class="muted small">可以先小聲講出來，想好再看選項。</p><button class="btn accent" data-drev="${k}">看選項</button></div>`);
+        continue;
+      }
+      const ord = (cur.ord[k] ||= seededShuffle([0, 1, 2], d.id + k + Date.now()));
+      const texts = [s.ja, ...s.wrong];
+      out.push(`<div class="dg-ask"><p class="muted small">你要怎麼回答？</p><div class="opts">${ord.map((o) => `<button class="opt jp" lang="ja" data-dpick="${k}:${o}">${rubyHtml(texts[o])}</button>`).join('')}</div></div>`);
+    } else {
+      out.push(bub(s, true));
+      const right = cur.ans[k] === 0;
+      out.push(`<div class="fb ${right ? 'ok' : 'bad'}"><b>${right ? '很好的回答！' : '你選了：'}</b>${right ? '' : `<span class="jp" lang="ja">${rubyHtml(s.wrong[cur.ans[k] - 1])}</span><br>`}${esc(s.why)}</div>`);
+    }
+  }
+  const total = d.steps.filter((s) => s.t === 'r').length;
+  const end = cur.i >= d.steps.length;
+  root.innerHTML = `<header class="page-head"><a class="btn subtle back" href="#lessons">← 教學</a></header>
+    <h1 class="dg-title">${esc(d.icon)} ${esc(d.title)}</h1>
+    <label class="chk"><input type="checkbox" id="dg-think" ${think ? 'checked' : ''}> 先自己想再看選項</label>
+    <p class="muted">${esc(d.intro)}</p>
+    <div class="dg">${out.join('')}</div>
+    ${end ? `<div class="qcard done"><h2>對話完成！</h2><p>${total} 個回答，選對 ${cur.ok} 個。你在這個對話裡說的句子，之後會在「句子複習」照遺忘曲線回來考你。</p>
+      <div class="q-actions"><button class="btn" data-dagain>再練一次</button><a class="btn accent" href="#lessons">回到教學</a></div></div>` : ''}`;
+  $('#dg-think', root).onchange = async (e) => {
+    const s = await store.get('settings', {});
+    await store.set('settings', { ...s, thinkFirst: e.target.checked });
+    draw(root);
+  };
+}
+
+async function pick(root, k, o) {
+  if (cur.ans[k] != null) return;
+  cur.ans[k] = o;
+  if (o === 0) cur.ok++;
+  const s = cur.d.steps[k];
+  speak(s.ja);
+  cur.i = nextR(cur.d, k + 1);
+  const nextO = cur.d.steps[k + 1];
+  if (nextO?.t === 'o') setTimeout(() => speak(nextO.ja), 2400);
+  if (cur.i >= cur.d.steps.length) await finish();
+  await draw(root);
+  setTimeout(() => root.querySelector('.dg-ask:last-of-type, .qcard.done')?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 50);
+}
+
+async function finish() {
+  const { d } = cur;
+  const total = d.steps.filter((x) => x.t === 'r').length;
+  const done = await store.get('dialogs', {});
+  done[d.id] = { score: Math.max(cur.ok, done[d.id]?.score || 0), total, at: today() };
+  await store.set('dialogs', done);
+  const sent = await store.get('sent', {});
+  d.steps.forEach((x, n) => {
+    const id = `dlg:${d.id}#${n}`;
+    if (x.t === 'r' && !sent[id]) sent[id] = { jp: x.ja, zh: x.zh, from: `情境對話：${d.title}`, due: today(), st: 0, n: 0, w: 0 };
+  });
+  await store.set('sent', sent);
+  const log = await store.get('log', {});
+  const day = (log[today()] ||= {});
+  day.lessons = (day.lessons || 0) + 1;
+  await store.set('log', log);
+  toast('對話完成！你說的句子已加入句子複習');
+}
+
+export function dialogClick(e, root) {
+  const r = e.target.closest('[data-drev]');
+  if (r) return (cur.rev[r.dataset.drev] = true), draw(root), true;
+  const p = e.target.closest('[data-dpick]');
+  if (p) {
+    const [k, o] = p.dataset.dpick.split(':').map(Number);
+    pick(root, k, o);
+    return true;
+  }
+  if (e.target.closest('[data-dagain]')) {
+    cur.fresh = true;
+    renderDialog(root, cur.d.id);
+    return true;
+  }
+  return false;
+}

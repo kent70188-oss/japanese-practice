@@ -1,0 +1,211 @@
+"""聽力：抓 Podcast 新集數 → AI 聽寫日文逐字稿（含時間）→ 假名注音 → 翻成繁體中文。
+在 GitHub Actions 每 2 小時跑一次（.github/workflows/update.yml）。
+
+用法：python desktop/tools/podcast_build.py <data 資料夾> [--minutes 60] [--per-show 2]
+
+輸出：
+- data/podcast/index.json：{updated, shows: [{id, title, zh, level, mins, site, eps: [{id, t, tz, d, dur, audio, tr}]}]}
+  tr：0 還沒有逐字稿、1 有逐字稿、-1 整集沒有聲音（聽不到話）
+- data/podcast/<節目>/<集>.json：{id, t, tz, audio, dur, lines: [{s, e, ja, zh}]}
+  ja 裡的 {漢字|かな} 是注音；s、e 是這句開始、結束的秒數
+
+聽寫用 faster-whisper 的 small 模型（多語言版，指定日文）。逐字稿是 AI 聽寫的，可能有錯字。
+"""
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tools"))
+from core.translate import S, translate_many  # noqa: E402
+from furigana import annotate  # noqa: E402
+
+# 節目（都確認過 RSS 公開、適合學習者、還在更新；見 MAINTAINING.md「聽力來源」）
+FEEDS = [
+    {"id": "teppei", "title": "Nihongo con Teppei（初級）", "zh": "鐵平的初級日文 Podcast：每集約 5 分鐘，聊日常話題", "level": "初級", "rss": "http://nihongoconteppei.com/feed/podcast", "site": "https://nihongoconteppei.com/"},
+    {"id": "sally", "title": "Learn Japanese with Sally", "zh": "日文老師 Sally：每集 3～4 分鐘的短篇", "level": "初級", "rss": "https://anchor.fm/s/105e002f8/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/sally-japanese"},
+    {"id": "shun", "title": "Japanese with Shun", "zh": "N5～N4 程度，慢速清楚，約 11～16 分鐘", "level": "N5～N4", "rss": "https://feeds.redcircle.com/e8ab057c-683d-4375-a197-2dcc42d4f851", "site": "https://redcircle.com/shows/japanese-with-shun"},
+    {"id": "shun-oyasumi", "title": "Oyasumi Japanese with Shun", "zh": "Shun 老師的睡前慢速日文，N5～N4", "level": "N5～N4", "rss": "https://feeds.redcircle.com/fe1d6a62-5655-4d08-8b11-8001116304ce", "site": "https://redcircle.com/shows/oyasumi-japanese-with-shun"},
+    {"id": "easyjp", "title": "EASY JAPANESE PODCAST", "zh": "MASA 和 ASAMI 的生活日文，約 10 分鐘", "level": "初中級", "rss": "https://feed.podbean.com/easyjapanese/feed.xml", "site": "https://easyjapanese.podbean.com/"},
+    {"id": "momoko", "title": "Momoko To Nihongo（あさラジオ）", "zh": "生活話題，約 15～18 分鐘", "level": "初中級", "rss": "https://anchor.fm/s/14f00410/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/momoko-to-nihongo"},
+    {"id": "noriko", "title": "Learn Japanese with Noriko", "zh": "Noriko 老師和來賓聊天，約 20 分鐘，中級", "level": "中級", "rss": "https://anchor.fm/s/1380f800/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/japanese-with-noriko"},
+]
+KEEP = 10  # 每個節目列出最新幾集
+ITUNES = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
+MODEL = "small"
+
+
+def eid(guid):
+    return hashlib.sha1(guid.encode()).hexdigest()[:12]
+
+
+def secs(d):
+    if not d:
+        return 0
+    if d.isdigit():
+        return int(d)
+    n = 0
+    for p in d.split(":"):
+        n = n * 60 + int(float(p or 0))
+    return n
+
+
+def https(u):
+    return re.sub(r"^http://", "https://", u or "")
+
+
+def fetch_feed(f):
+    r = S.get(f["rss"], timeout=40)
+    r.raise_for_status()
+    ch = ET.fromstring(r.content).find("channel")
+    eps = []
+    for it in ch.findall("item"):
+        enc = it.find("enclosure")
+        if enc is None or not enc.get("url"):
+            continue
+        guid = it.findtext("guid") or enc.get("url")
+        try:
+            d = parsedate_to_datetime(it.findtext("pubDate")).astimezone(timezone.utc).strftime("%Y-%m-%d")
+        except Exception:  # noqa: BLE001
+            d = ""
+        eps.append({"id": eid(guid), "t": (it.findtext("title") or "").strip(), "d": d, "dur": secs(it.findtext(ITUNES + "duration") or ""), "audio": https(enc.get("url"))})
+    eps.sort(key=lambda e: e["d"], reverse=True)
+    return eps[:KEEP]
+
+
+_model = None
+
+
+def transcribe(audio_url):
+    """下載音檔 → 16 kHz 單聲道 → Whisper 聽寫。回傳 [(開始, 結束, 文字)]"""
+    global _model
+    import numpy as np
+
+    with tempfile.TemporaryDirectory() as tmp:
+        src = Path(tmp) / "a"
+        with S.get(audio_url, timeout=120, stream=True) as r:
+            r.raise_for_status()
+            with open(src, "wb") as fp:
+                for chunk in r.iter_content(1 << 16):
+                    fp.write(chunk)
+        raw = Path(tmp) / "a.raw"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-ac", "1", "-ar", "16000", "-f", "f32le", str(raw)], check=True)
+        audio = np.fromfile(raw, dtype=np.float32)
+    if _model is None:
+        from faster_whisper import WhisperModel
+
+        _model = WhisperModel(MODEL, device="cpu", compute_type="int8")
+    segs, _ = _model.transcribe(audio, language="ja", vad_filter=True, beam_size=1, condition_on_previous_text=False)
+    return [(round(s.start, 2), round(s.end, 2), s.text.strip()) for s in segs if s.text.strip()], len(audio) / 16000
+
+
+def to_lines(segs):
+    """把很短的片段併到下一句（一句至少約 1.5 秒或 8 個字），避免畫面上一堆碎句"""
+    out = []
+    for s, e, t in segs:
+        if out and (out[-1]["e"] - out[-1]["s"] < 1.5 or len(out[-1]["ja"]) < 8) and not re.search(r"[。？！?!]$", out[-1]["ja"]):
+            out[-1]["e"] = e
+            out[-1]["ja"] += t
+        else:
+            out.append({"s": s, "e": e, "ja": t})
+    return out
+
+
+def main():
+    args = sys.argv[1:]
+    data = Path(args[0])
+    minutes = float(args[args.index("--minutes") + 1]) if "--minutes" in args else 60
+    per_show = int(args[args.index("--per-show") + 1]) if "--per-show" in args else 2
+    deadline = time.time() + minutes * 60
+    pdir = data / "podcast"
+    pdir.mkdir(parents=True, exist_ok=True)
+    idx_file = pdir / "index.json"
+    old = {s["id"]: s for s in json.loads(idx_file.read_text("utf-8")).get("shows", [])} if idx_file.exists() else {}
+    shows = []
+    for f in FEEDS:
+        prev = {e["id"]: e for e in (old.get(f["id"]) or {}).get("eps", [])}
+        try:
+            eps = fetch_feed(f)
+            print(f"✓ {f['title']}：{len(eps)} 集")
+        except Exception as e:  # noqa: BLE001
+            print(f"✗ {f['title']} 抓不到 RSS：{str(e)[:100]}")
+            eps = list(prev.values())
+        for e in eps:
+            p = prev.get(e["id"], {})
+            e["tr"] = p.get("tr", 0) if (pdir / f["id"] / f"{e['id']}.json").exists() or p.get("tr") == -1 else 0
+            e["tz"] = p.get("tz", "")
+        shows.append({k: f[k] for k in ("id", "title", "zh", "level", "site")} | {"eps": eps})
+    # 標題翻成中文
+    need = [e for s in shows for e in s["eps"] if not e.get("tz")]
+    if need:
+        for e, z in zip(need, translate_many([e["t"] for e in need])):
+            e["tz"] = z
+    # 聽寫：每個節目從最新的開始，一次最多 per_show 集，時間到就停（下次接著做）
+    todo = []
+    for rank in range(per_show):
+        for s in shows:
+            pend = [e for e in s["eps"] if e["tr"] == 0]
+            if rank < len(pend):
+                todo.append((s, pend[rank]))
+    done = 0
+    for s, e in todo:
+        if time.time() > deadline - 120:
+            print("時間到，剩下的下次再做")
+            break
+        t0 = time.time()
+        try:
+            segs, dur = transcribe(e["audio"])
+        except Exception as err:  # noqa: BLE001
+            print(f"✗ {s['id']} {e['t'][:30]} 聽寫失敗：{str(err)[:100]}")
+            continue
+        if not segs:
+            e["tr"] = -1
+            print(f"✗ {s['id']} {e['t'][:30]} 整集聽不到說話")
+            continue
+        lines = to_lines(segs)
+        zh = translate_many([l["ja"] for l in lines])
+        for l, z in zip(lines, zh):
+            l["zh"] = z
+            l["ja"] = annotate(l["ja"])
+        out = pdir / s["id"]
+        out.mkdir(exist_ok=True)
+        (out / f"{e['id']}.json").write_text(json.dumps({"id": e["id"], "t": e["t"], "tz": e["tz"], "audio": e["audio"], "dur": round(dur), "lines": lines}, ensure_ascii=False, separators=(",", ":")), "utf-8")
+        e["tr"] = 1
+        e["dur"] = e["dur"] or round(dur)
+        done += 1
+        miss = sum(1 for l in lines if not l["zh"])
+        print(f"✓ {s['id']} {e['t'][:30]}：{len(lines)} 句，{round(dur / 60, 1)} 分鐘，花 {round(time.time() - t0)} 秒" + (f"，{miss} 句沒翻譯" if miss else ""))
+    # 之前翻譯失敗的句子補翻
+    for s in shows:
+        for e in s["eps"]:
+            fp = pdir / s["id"] / f"{e['id']}.json"
+            if e["tr"] != 1 or not fp.exists() or time.time() > deadline:
+                continue
+            d = json.loads(fp.read_text("utf-8"))
+            miss = [l for l in d["lines"] if not l.get("zh")]
+            if miss:
+                plain = [re.sub(r"\{([^{}|]*)\|[^{}]*\}", r"\1", l["ja"]) for l in miss]
+                for l, z in zip(miss, translate_many(plain)):
+                    l["zh"] = z
+                fp.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    # 不在列表裡的舊集數刪掉（只留最新 KEEP 集）
+    for s in shows:
+        keep = {e["id"] for e in s["eps"]}
+        for fp in (pdir / s["id"]).glob("*.json") if (pdir / s["id"]).exists() else []:
+            if fp.stem not in keep:
+                fp.unlink()
+    idx_file.write_text(json.dumps({"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "shows": shows}, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    print(f"這次聽寫 {done} 集")
+
+
+if __name__ == "__main__":
+    main()
