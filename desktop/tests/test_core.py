@@ -1,0 +1,81 @@
+"""電腦版後端、資料完整性、教學內容、假名注音、變化形還原的測試。執行：cd desktop && python3 -m pytest -q tests"""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT.parent / "data"
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tools"))
+
+from core.backend import Backend  # noqa: E402
+from zhcheck import simplified_chars  # noqa: E402
+
+
+def test_kv_and_backup(tmp_path):
+    b = Backend(DATA, root=tmp_path)
+    assert b.kv_get("srs") is None
+    b.kv_set("srs", {"食べる|たべる": {"st": 1}})
+    b.kv_set("cloud", {"repo": "a/b", "token": "secret"})
+    d = b.backup_data()
+    assert d["app"] == "japanese-practice"
+    assert "jp-srs" in d["ls"]
+    assert "secret" not in json.dumps(d), "權杖不能進備份檔"
+    b.kv_set("srs", {})
+    b.import_backup_data(d)
+    assert b.kv_get("srs") == {"食べる|たべる": {"st": 1}}
+    assert b.kv_get("cloud")["token"] == "secret", "還原不會動到這台裝置的雲端設定"
+    with pytest.raises(ValueError):
+        b.import_backup_data({"app": "english-practice"})
+    with pytest.raises(ValueError):
+        b.kv_get("../x")
+
+
+def test_get_data_stays_inside(tmp_path):
+    b = Backend(DATA, root=tmp_path)
+    assert len(b.get_data("n5.json")) > 600
+    assert b.get_data("../desktop/app.py") is None
+
+
+def test_n5_list():
+    rows = json.loads((DATA / "n5.json").read_text("utf-8"))
+    assert len(rows) >= 650
+    keys = [r["w"] + "|" + r["r"] for r in rows]
+    assert len(keys) == len(set(keys)), "N5 單字重複"
+    assert all(r.get("id") for r in rows), "每個 N5 單字都要對到字典"
+    bad = simplified_chars("".join(r["zh"] for r in rows))
+    assert not bad, f"中文意思有簡體字：{bad}"
+
+
+def test_dictionary_has_zh_and_examples():
+    d = json.loads((DATA / "dict" / f"{ord('食') % 256:02x}.json").read_text("utf-8"))
+    assert d["食べる"][0]["z"] == "吃"
+    ex = json.loads((DATA / "ex" / f"{ord('食') % 256:02x}.json").read_text("utf-8"))
+    assert ex["食べる"]
+    zh = "".join(x[1] for f in (DATA / "ex").glob("*.json") for v in json.loads(f.read_text("utf-8")).values() for x in v)
+    assert not simplified_chars(zh), "例句翻譯有簡體字"
+
+
+def test_lessons():
+    import build_lessons
+
+    lessons = build_lessons.load()
+    assert not build_lessons.check(lessons)
+    assert sum(l["cat"] == "五十音與發音" for l in lessons) >= 12
+
+
+def test_furigana():
+    from furigana import annotate, plain
+
+    t = annotate("昨日、友達とご飯を食べました。")
+    assert "{食|た}べ" in t and "{友達|ともだち}" in t
+    assert plain(t) == "昨日、友達とご飯を食べました。"
+    assert annotate("{日本|にっぽん}へ行く") .startswith("{日本|にっぽん}"), "手寫的注音要保留"
+
+
+def test_js_units():
+    r = subprocess.run(["node", str(ROOT / "tests" / "unit.mjs")], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr

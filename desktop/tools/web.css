@@ -1,0 +1,6 @@
+/* 手機版（加到主畫面）額外的排版 */
+html.web body { overscroll-behavior-y: none; }
+html.web .nav-items a { -webkit-tap-highlight-color: transparent; }
+@media (display-mode: standalone) {
+  html.web .main { padding-top: calc(16px + env(safe-area-inset-top)); }
+}

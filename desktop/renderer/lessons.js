@@ -1,0 +1,261 @@
+// 教學：課程列表、每一課（說明、例句、3 題小測驗）、五十音表、五十音練習、句子複習
+import * as store from './store.js';
+import { ROWS, ROW_NAMES, BASIC, VOICED, YOON, toKata, romaOf } from './kana.js';
+import { rubyHtml, plain } from './ruby.js';
+import { speak } from './speak.js';
+import { answer, dueKeys, seededShuffle, today } from './srs.js';
+import { $, $$, esc, toast } from './ui.js';
+
+let LESSONS = null;
+export async function lessons() {
+  LESSONS ||= await store.data('lessons.json', { cats: [], lessons: [] });
+  return LESSONS;
+}
+
+// ---------- 五十音表 ----------
+function chartHtml(spec) {
+  if (spec === 'yoon') {
+    return `<div class="kana-grid yoon">${YOON.map(([k, r]) => `<button class="kcell" data-say="${k}" lang="ja"><b>${k}</b><small>${r}</small></button>`).join('')}</div>`;
+  }
+  const [kind, rows] = spec.split(':');
+  const conv = kind === 'kata' ? toKata : (s) => s;
+  return `<div class="kana-grid">${rows.split(',').map((row) => `<div class="krow"><span class="kname">${esc(ROW_NAMES[row] || row)}</span>${ROWS[row].map(([k, r]) => (k ? `<button class="kcell" data-say="${k}" lang="ja"><b>${conv(k)}</b><small>${r}</small></button>` : '<span class="kcell empty"></span>')).join('')}</div>`).join('')}</div>`;
+}
+const fillCharts = (root) => $$('[data-chart]', root).forEach((el) => (el.innerHTML = chartHtml(el.dataset.chart)));
+
+// ---------- 課程列表 ----------
+export async function renderLessons(root) {
+  const { cats, lessons: all } = await lessons();
+  const done = await store.get('lessons', {});
+  const sent = await store.get('sent', {});
+  const due = dueKeys(sent).length;
+  const next = all.find((l) => !done[l.id]);
+  const groups = cats.map((c) => [c, all.filter((l) => l.cat === c)]).filter(([, ls]) => ls.length);
+  root.innerHTML = `<header class="page-head"><h1>教學</h1></header>
+    <div class="tiles">
+      <a class="tile" href="#review"><b>句子複習</b><span>${due ? `${due} 句到期` : '今天沒有要複習的句子'}</span></a>
+      <a class="tile" href="#kana"><b>五十音表</b><span>點字聽發音</span></a>
+      <a class="tile" href="#drill"><b>五十音練習</b><span>看假名選拼音</span></a>
+    </div>
+    ${next ? `<a class="next-lesson" href="#lesson/${next.id}">下一課：<b>${esc(next.title)}</b> →</a>` : ''}
+    ${groups.map(([c, ls]) => `<section class="lesson-group"><h2>${esc(c)} <span class="muted small">${ls.filter((l) => done[l.id]).length}/${ls.length}</span></h2>
+      <ul class="lesson-list">${ls.map((l) => `<li><a href="#lesson/${l.id}" class="${done[l.id] ? 'done' : ''}"><span class="check">${done[l.id] ? '✓' : ''}</span><span><b>${esc(l.title)}</b><small>${esc(l.summary || '')}</small></span></a></li>`).join('')}</ul></section>`).join('')}
+    <p class="muted small">之後會陸續加入：基礎文法、日常會話句型、打工度假、動漫日劇常聽到的說法、易混淆的字（中文母語者容易誤會的漢字詞）、學習方法。</p>`;
+}
+
+// ---------- 一課 ----------
+let cur = null;
+export async function renderLesson(root, id) {
+  const { lessons: all } = await lessons();
+  const i = all.findIndex((l) => l.id === id);
+  const l = all[i];
+  if (!l) {
+    root.innerHTML = '<p class="muted">找不到這一課。</p>';
+    return;
+  }
+  const done = await store.get('lessons', {});
+  const qs = await store.get('lessonQuiz', {});
+  cur = { l, picks: qs[l.id] || [], next: all[i + 1] };
+  root.innerHTML = `<header class="page-head"><a class="btn subtle back" href="#lessons">← 教學</a></header>
+    <article class="lesson">
+      <div class="muted small">${esc(l.cat)}</div>
+      <h1>${esc(l.title)}</h1>
+      <div class="lesson-body" data-lookup>${l.body}</div>
+      <h2>例句</h2>
+      <div class="ex-list">${l.ex.map(([jp, zh]) => `<div class="ex"><div class="jp" lang="ja" data-lookup>${rubyHtml(jp)} <button class="icon-btn" data-say="${esc(jp)}" data-sentence="1" aria-label="唸這句">🔊</button></div><div class="zh">${esc(zh)}</div></div>`).join('')}</div>
+      <h2>小測驗</h2>
+      <div id="lq">${l.quiz.map((q, n) => quizQ(q, n, cur.picks[n])).join('')}</div>
+      <div id="lesson-end">${endHtml(done[l.id])}</div>
+    </article>`;
+  fillCharts(root);
+}
+
+function quizQ(q, n, pick) {
+  const answered = pick !== undefined && pick !== null;
+  return `<div class="lq" data-n="${n}"><p><b>${n + 1}.</b> ${rubyHtml(q.q)}</p>
+    <div class="opts">${q.o.map((o, k) => `<button class="opt ${answered && k === q.a ? 'right' : ''} ${answered && k === pick && k !== q.a ? 'wrong' : ''}" data-lq="${n}:${k}" ${answered ? 'disabled' : ''}>${rubyHtml(o)}</button>`).join('')}</div>
+    ${answered ? `<div class="fb ${pick === q.a ? 'ok' : 'bad'}">${pick === q.a ? '答對了！' : '答錯了。'}${esc(q.why)}</div>` : ''}</div>`;
+}
+
+function endHtml(isDone) {
+  const nx = cur.next ? `<a class="btn accent" href="#lesson/${cur.next.id}">下一課：${esc(cur.next.title)} →</a>` : '<a class="btn accent" href="#lessons">回到課程列表</a>';
+  if (isDone) return `<p class="done-note">✓ 已經學完這一課，例句已加入句子複習。</p><div class="q-actions wrap">${nx}</div>`;
+  return `<p class="muted small">3 題都做完就會記為學完，例句會加入「句子複習」，照遺忘曲線複習。</p>`;
+}
+
+async function pickLesson(n, k) {
+  const { l } = cur;
+  if (cur.picks[n] !== undefined && cur.picks[n] !== null) return;
+  cur.picks[n] = k;
+  const qs = await store.get('lessonQuiz', {});
+  qs[l.id] = cur.picks;
+  await store.set('lessonQuiz', qs);
+  const box = $(`.lq[data-n="${n}"]`);
+  box.outerHTML = quizQ(l.quiz[n], n, k);
+  if (k !== l.quiz[n].a) {
+    const wrong = await store.get('wrong', {});
+    const key = `lesson:${l.id}:${n}`;
+    const r = (wrong[key] ||= { kind: 'lesson', first: today(), n: 0 });
+    r.n++;
+    r.last = today();
+    r.hidden = false;
+    await store.set('wrong', wrong);
+  }
+  if (l.quiz.every((_, i) => cur.picks[i] !== undefined && cur.picks[i] !== null)) await finish();
+}
+
+async function finish() {
+  const { l } = cur;
+  const done = await store.get('lessons', {});
+  if (!done[l.id]) {
+    done[l.id] = today();
+    await store.set('lessons', done);
+    const sent = await store.get('sent', {});
+    l.ex.forEach(([jp, zh], n) => {
+      const id = `${l.id}#${n}`;
+      if (!sent[id]) sent[id] = { jp, zh, from: l.title, due: today(), st: 0, n: 0, w: 0 };
+    });
+    await store.set('sent', sent);
+    const log = await store.get('log', {});
+    const d = (log[today()] ||= {});
+    d.lessons = (d.lessons || 0) + 1;
+    await store.set('log', log);
+    toast('學完這一課了！例句已加入句子複習');
+  }
+  $('#lesson-end').innerHTML = endHtml(true);
+}
+
+// ---------- 五十音表頁 ----------
+export function renderKana(root, kind = 'hira') {
+  const conv = kind === 'kata' ? 'kata' : 'hira';
+  root.innerHTML = `<header class="page-head"><a class="btn subtle back" href="#lessons">← 教學</a><h1>五十音表</h1></header>
+    <div class="seg"><a href="#kana/hira" class="${conv === 'hira' ? 'on' : ''}">平假名</a><a href="#kana/kata" class="${conv === 'kata' ? 'on' : ''}">片假名</a></div>
+    <p class="muted small">點字可以聽發音。</p>
+    <h3>清音</h3>${chartHtml(`${conv}:${BASIC.join(',')}`)}
+    <h3>濁音、半濁音</h3>${chartHtml(`${conv}:${VOICED.join(',')}`)}
+    <h3>拗音</h3>${conv === 'kata' ? `<div class="kana-grid yoon">${YOON.map(([k, r]) => `<button class="kcell" data-say="${k}" lang="ja"><b>${toKata(k)}</b><small>${r}</small></button>`).join('')}</div>` : chartHtml('yoon')}
+    <p><a class="btn accent" href="#drill">開始五十音練習</a></p>`;
+}
+
+// ---------- 五十音練習 ----------
+const SETS = {
+  hb: ['平假名・清音', () => BASIC.flatMap((r) => ROWS[r].map((x) => x[0])).filter(Boolean)],
+  hv: ['平假名・濁音', () => VOICED.flatMap((r) => ROWS[r].map((x) => x[0])).filter(Boolean)],
+  hy: ['平假名・拗音', () => YOON.map((x) => x[0])],
+  kb: ['片假名・清音', () => BASIC.flatMap((r) => ROWS[r].map((x) => x[0])).filter(Boolean).map(toKata)],
+  kv: ['片假名・濁音', () => VOICED.flatMap((r) => ROWS[r].map((x) => x[0])).filter(Boolean).map(toKata)],
+  ky: ['片假名・拗音', () => YOON.map((x) => toKata(x[0]))],
+};
+let drill = null;
+
+export async function renderDrill(root, set) {
+  const stats = await store.get('drill', {});
+  if (!set || !SETS[set]) {
+    const weak = Object.entries(stats.miss || {}).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    root.innerHTML = `<header class="page-head"><a class="btn subtle back" href="#lessons">← 教學</a><h1>五十音練習</h1></header>
+      <p class="muted">看假名，選出正確的羅馬拼音。每次 20 題。</p>
+      <div class="tiles">${Object.entries(SETS).map(([k, [name]]) => `<a class="tile" href="#drill/${k}"><b>${name}</b><span>${stats.best?.[k] != null ? `最好成績 ${stats.best[k]}/20` : '還沒練過'}</span></a>`).join('')}</div>
+      ${weak.length ? `<h3>常錯的假名</h3><p class="weak-kana" lang="ja">${weak.map(([k, n]) => `<button class="kcell" data-say="${k}"><b>${k}</b><small>${romaOf(k)}・錯 ${n} 次</small></button>`).join('')}</p>` : ''}`;
+    return;
+  }
+  const pool = SETS[set][1]();
+  const qs = seededShuffle(pool, Date.now()).slice(0, 20);
+  drill = { set, qs, i: 0, right: 0, pool };
+  drawDrill(root);
+}
+
+function drawDrill(root) {
+  const d = drill;
+  if (d.i >= d.qs.length) {
+    root.innerHTML = `<header class="page-head"><a class="btn subtle back" href="#drill">← 五十音練習</a></header>
+      <div class="qcard done"><h2>${d.right} / ${d.qs.length}</h2><p>${d.right === d.qs.length ? '全對！太厲害了' : '答錯的假名會列在「常錯的假名」。'}</p>
+      <div class="q-actions"><a class="btn accent" href="#drill/${d.set}" data-again>再練一次</a><a class="btn subtle" href="#drill">換一組</a></div></div>`;
+    return;
+  }
+  const k = d.qs[d.i];
+  const right = romaOf(k);
+  const opts = seededShuffle([right, ...seededShuffle([...new Set(d.pool.map(romaOf))].filter((r) => r !== right), k + d.i).slice(0, 3)], k);
+  root.innerHTML = `<header class="page-head"><a class="btn subtle back" href="#drill">← 五十音練習</a><h1>${esc(SETS[d.set][0])}</h1></header>
+    <div class="progress"><div style="width:${(d.i / d.qs.length) * 100}%"></div></div>
+    <div class="qcard"><div class="big kana-big" lang="ja">${k}</div>
+    <div class="opts four">${opts.map((o) => `<button class="opt" data-drill="${o}">${o}</button>`).join('')}</div><div id="fb"></div></div>`;
+}
+
+async function pickDrill(root, o) {
+  const d = drill;
+  const k = d.qs[d.i];
+  const ok = o === romaOf(k);
+  $$('.opt', root).forEach((b) => {
+    b.disabled = true;
+    if (b.dataset.drill === romaOf(k)) b.classList.add('right');
+    else if (b.dataset.drill === o) b.classList.add('wrong');
+  });
+  speak(k);
+  const stats = await store.get('drill', {});
+  stats.miss ||= {};
+  if (ok) d.right++;
+  else stats.miss[k] = (stats.miss[k] || 0) + 1;
+  d.i++;
+  if (d.i >= d.qs.length) {
+    stats.best ||= {};
+    stats.best[d.set] = Math.max(stats.best[d.set] || 0, d.right);
+  }
+  await store.set('drill', stats);
+  setTimeout(() => drawDrill(root), ok ? 600 : 1400);
+}
+
+// ---------- 句子複習 ----------
+let rev = null;
+export async function renderReview(root) {
+  const sent = await store.get('sent', {});
+  const keys = dueKeys(sent, today(), 60);
+  rev = { keys, i: 0, shown: false };
+  drawReview(root, sent);
+}
+
+function drawReview(root, sent) {
+  const total = Object.keys(sent).length;
+  if (rev.i >= rev.keys.length) {
+    root.innerHTML = `<header class="page-head"><a class="btn subtle back" href="#lessons">← 教學</a><h1>句子複習</h1></header>
+      <div class="qcard done"><p>${rev.keys.length ? '今天的句子複習完了！' : total ? '今天沒有要複習的句子。' : '還沒有句子。學完一課教學，例句就會加進來。'}</p>
+      <p class="muted small">共 ${total} 句，照遺忘曲線排程（1、2、4、7、15、30 天，之後每 60 天）。</p></div>`;
+    return;
+  }
+  const s = sent[rev.keys[rev.i]];
+  root.innerHTML = `<header class="page-head"><a class="btn subtle back" href="#lessons">← 教學</a><h1>句子複習</h1><span class="muted small">${rev.i + 1} / ${rev.keys.length}</span></header>
+    <div class="qcard"><div class="muted small">${esc(s.from || '')}</div>
+    <div class="sentence jp" lang="ja" data-lookup>${rubyHtml(s.jp)}</div>
+    <button class="btn" data-say="${esc(s.jp)}" data-sentence="1">🔊 聽</button>
+    <div class="reveal ${rev.shown ? '' : 'hidden'}"><div class="zh big-zh">${esc(s.zh)}</div></div>
+    <div class="q-actions">${rev.shown ? '<button class="btn" data-rev="0">忘了</button><button class="btn accent" data-rev="1">記得</button>' : '<button class="btn accent" data-rev="show">想好了，看中文</button>'}</div>
+    <p class="muted small">先自己想這句是什麼意思，再看中文。</p></div>`;
+  if (!rev.shown) setTimeout(() => speak(s.jp), 250);
+}
+
+async function pickReview(root, v) {
+  const sent = await store.get('sent', {});
+  if (v === 'show') {
+    rev.shown = true;
+    return drawReview(root, sent);
+  }
+  const id = rev.keys[rev.i];
+  const { jp, zh, from } = sent[id];
+  sent[id] = { jp, zh, from, ...answer(sent[id], v === '1') };
+  await store.set('sent', sent);
+  rev.i++;
+  rev.shown = false;
+  drawReview(root, sent);
+}
+
+export function lessonsClick(e, root) {
+  const b = e.target.closest('[data-lq], [data-drill], [data-rev]');
+  if (!b) return false;
+  if (b.dataset.lq) {
+    const [n, k] = b.dataset.lq.split(':').map(Number);
+    pickLesson(n, k);
+  } else if (b.dataset.drill) pickDrill(root, b.dataset.drill);
+  else if (b.dataset.rev) pickReview(root, b.dataset.rev);
+  return true;
+}
+
+export { plain };

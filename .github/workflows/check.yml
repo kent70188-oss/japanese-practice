@@ -1,0 +1,24 @@
+name: 測試（每次推送）
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: pip install pytest fugashi unidic-lite opencc
+      - name: pytest＋JS 單元測試
+        run: cd desktop && python -m pytest -q tests
+      - name: 手機版全頁點擊（模擬 iPhone）
+        run: |
+          cd desktop && npm install --no-save playwright && npx playwright install --with-deps chromium
+          cd .. && (python -m http.server 8765 &) && sleep 2
+          node desktop/tests/_all.mjs

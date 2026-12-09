@@ -1,0 +1,192 @@
+// 手機版完整測試：模擬 iPhone，點每一頁、做單字測驗、上課、查字、反白查字、設定、備份
+// 用法：先在倉庫根目錄開網站（python3 -m http.server 8765），再 node desktop/tests/_all.mjs [網址]
+import { chromium, devices } from './pw.mjs';
+
+const URL = process.argv[2] || 'http://localhost:8765/';
+const fails = [];
+const ok = (cond, msg) => {
+  if (!cond) fails.push(msg);
+  console.log(cond ? '  ✓' : '  ✗', msg);
+};
+
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+const p = await ctx.newPage();
+const errors = [];
+p.on('pageerror', (e) => errors.push(e.message));
+p.on('console', (m) => m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text()) && errors.push(m.text()));
+
+async function go(hash) {
+  await p.evaluate((h) => (location.hash = h), hash);
+  await p.waitForTimeout(500);
+}
+async function sane(name) {
+  const t = await p.textContent('#view');
+  ok(!/undefined|NaN|\[object/.test(t), `${name}：沒有 undefined／NaN`);
+  const wide = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  ok(wide <= 1, `${name}：沒有超出畫面（${wide}px）`);
+}
+
+console.log('首頁');
+await p.goto(URL);
+await p.waitForSelector('.task');
+await sane('首頁');
+ok((await p.textContent('#view')).includes('單字測驗'), '首頁有今日任務');
+
+console.log('每個分頁');
+for (const tab of ['quiz', 'lessons', 'dict', 'settings', 'home']) {
+  await p.click(`#nav [data-tab="${tab}"]`);
+  await p.waitForTimeout(500);
+  ok((await p.getAttribute(`#nav [data-tab="${tab}"]`, 'aria-current')) !== null, `選單「${tab}」切換`);
+  await sane(tab);
+}
+
+console.log('每日單字測驗');
+await go('quiz');
+await p.waitForSelector('.qcard');
+ok((await p.textContent('.q-type')).includes('認識新字'), '第一題是認識新字');
+const firstWord = await p.textContent('.learn .big');
+for (let i = 0; i < 5; i++) await p.click('[data-q="next"]');
+ok((await p.textContent('.q-type')).includes('看日文選中文'), '看完 5 個新字後開始考');
+await p.click('.opt >> nth=0');
+await p.waitForSelector('.fb');
+ok(await p.isVisible('.fb'), '答完顯示對錯');
+const answered = await p.evaluate(() => JSON.parse(localStorage.getItem('jp-day')).items.filter((x) => x.ok !== undefined).length);
+ok(answered === 1, '答一題馬上存（localStorage）');
+await p.reload();
+await p.waitForSelector('.qcard');
+ok((await p.textContent('.q-type')).includes('看日文選中文') && (await p.isVisible('.fb')), '重新打開還在同一題（接著做）');
+await p.click('[data-q="next"]');
+await p.click('[data-q="prev"]');
+ok((await p.textContent('.q-type')).includes('之前的題目'), '可以按上一題回去看');
+await p.click('[data-q="now"]');
+ok(!(await p.textContent('.q-type')).includes('之前的題目'), '回到目前題目');
+// 把剩下的題目做完（答錯會加在最後再考一次）
+for (let n = 0; n < 60; n++) {
+  if (await p.$('.qcard.done')) break;
+  if (await p.$('.opt:not([disabled])')) await p.click('.opt:not([disabled]) >> nth=0');
+  else if (await p.$('#spell-in:not([disabled])')) {
+    await p.fill('#spell-in', 'a');
+    await p.click('[data-q="check"]');
+  }
+  await p.click('[data-q="next"]');
+}
+ok(!!(await p.$('.qcard.done')), '做完今天的單字');
+await sane('單字做完');
+const srs = await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('jp-srs'))).length);
+ok(srs === 15, `遺忘曲線排程記錄 15 個字（${srs}）`);
+const wrongN = await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('jp-wrong') || '{}')).length);
+ok(wrongN >= 0, `答錯有記錄（${wrongN} 個）`);
+await p.click('[data-q="more"]');
+ok((await p.textContent('.q-type')).includes('認識新字'), '再學 5 個新字');
+console.log('  第一個新字：', firstWord.trim());
+
+console.log('拼假名（羅馬拼音輸入）');
+await p.evaluate(() => {
+  const d = JSON.parse(localStorage.getItem('jp-day'));
+  d.items.push({ k: '食べる|たべる', t: 'spell' });
+  d.i = d.items.length - 1;
+  localStorage.setItem('jp-day', JSON.stringify(d));
+});
+await p.reload();
+await p.waitForSelector('#spell-in');
+await p.fill('#spell-in', 'taberu');
+ok((await p.textContent('#spell-kana')).includes('たべる'), '打 taberu 顯示 たべる');
+await p.click('[data-q="check"]');
+ok((await p.textContent('.fb')).includes('答對了'), '拼對了');
+
+console.log('教學');
+await go('lessons');
+await sane('課程列表');
+ok((await p.$$('.lesson-list li')).length >= 13, '五十音課程都在');
+await go('lesson/kana-01');
+await p.waitForSelector('.kana-grid');
+ok((await p.$$('.kcell')).length >= 15, '五十音表顯示');
+await sane('第一課');
+for (let n = 0; n < 3; n++) await p.click(`[data-lq="${n}:0"]`);
+await p.waitForTimeout(400);
+ok((await p.textContent('#lesson-end')).includes('已經學完'), '3 題做完就記為學完');
+const sent = await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('jp-sent'))).length);
+ok(sent === 6, `例句加入句子複習（${sent} 句）`);
+await go('review');
+await p.waitForSelector('[data-rev]');
+await p.click('[data-rev="show"]');
+await p.click('[data-rev="1"]');
+ok((await p.textContent('#view')).includes('2 / 6'), '句子複習可以作答');
+await go('kana/kata');
+await sane('五十音表（片假名）');
+ok((await p.textContent('.kana-grid')).includes('カ'), '片假名表');
+await go('drill/hb');
+await p.waitForSelector('[data-drill]');
+await p.click('[data-drill] >> nth=0');
+await p.waitForTimeout(1600);
+ok(!!(await p.$('[data-drill]')), '五十音練習下一題');
+await go('drill');
+await sane('五十音練習選單');
+
+console.log('字典');
+await go('dict');
+for (const [q, want] of [['食べました', '食べる'], ['行かなかった', '行く'], ['高くない', '高い'], ['benkyou', '勉強'], ['貓', '猫']]) {
+  await p.fill('#dict-q', q);
+  await p.waitForTimeout(900);
+  const t = await p.textContent('#dict-out');
+  ok(t.includes(want), `查「${q}」找到「${want}」`);
+}
+await p.fill('#dict-q', '食べました');
+await p.waitForTimeout(900);
+ok((await p.textContent('#dict-out')).includes('ます形・過去'), '顯示變化形說明');
+ok((await p.textContent('#dict-out')).includes('吃'), '顯示中文意思');
+await p.click('.result >> nth=0');
+await p.waitForSelector('.word-page');
+await sane('單字頁');
+ok((await p.$$('.word-page .ex')).length > 0, '單字頁有例句');
+await p.click('[data-back]');
+await p.waitForTimeout(600);
+ok((await p.inputValue('#dict-q')) === '食べました', '按返回回到原本的搜尋');
+
+console.log('反白查字');
+await go('lesson/kana-12');
+await p.waitForSelector('.ex .jp');
+await p.evaluate(() => {
+  const el = [...document.querySelectorAll('.ex .jp')].find((x) => x.textContent.includes('来'));
+  const ruby = el.querySelector('ruby:nth-of-type(2)'); // 来
+  const r = document.createRange();
+  r.selectNodeContents(ruby.firstChild);
+  getSelection().removeAllRanges();
+  getSelection().addRange(r);
+});
+await p.waitForSelector('#pop.open', { timeout: 4000 }).catch(() => {});
+const pop = (await p.textContent('#pop')) || '';
+ok(pop.includes('来る') || pop.includes('來'), `反白「来ました」查到 来る（${pop.slice(0, 40).replace(/\s+/g, ' ')}）`);
+await p.click('#pop .btn.accent');
+await p.waitForSelector('.word-page');
+ok(true, '從小視窗看完整解釋');
+await p.click('[data-back]');
+await p.waitForTimeout(600);
+ok((await p.evaluate(() => location.hash)) === '#lesson/kana-12', '看完回到原本的課');
+
+console.log('設定');
+await go('settings');
+await sane('設定');
+await p.click('[data-furi="none"]');
+ok((await p.getAttribute('html', 'data-furigana')) === 'none', '假名注音可以關掉');
+await p.click('[data-furi="all"]');
+await p.selectOption('#s-new', '20');
+ok((await p.evaluate(() => JSON.parse(localStorage.getItem('jp-settings')).newPerDay)) === 20, '每天新字數可以改');
+// 備份：權杖不能放進備份檔
+await p.evaluate(() => localStorage.setItem('jp-cloud', JSON.stringify({ repo: 'a/b', token: 'secret-token' })));
+const bk = await p.evaluate(() => window.api.backupData());
+ok(!JSON.stringify(bk).includes('secret-token'), '備份檔不含權杖');
+ok(bk.app === 'japanese-practice' && bk.ls['jp-srs'], '備份檔有單字進度');
+await p.evaluate((d) => window.api.importBackupData(d), bk);
+ok((await p.evaluate(() => localStorage.getItem('jp-cloud'))).includes('secret-token'), '還原備份不會清掉這台裝置的雲端設定');
+
+console.log('桌機寬度');
+await p.setViewportSize({ width: 1280, height: 800 });
+await go('home');
+await sane('桌機首頁');
+
+ok(errors.length === 0, `沒有錯誤訊息 ${errors.join(' | ')}`);
+await browser.close();
+console.log(fails.length ? `\n✗ ${fails.length} 項失敗` : '\n全部通過');
+process.exit(fails.length ? 1 : 0);

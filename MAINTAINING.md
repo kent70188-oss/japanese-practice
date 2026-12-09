@@ -1,0 +1,70 @@
+# 日文練習（手機版）維護說明
+
+給接手的人（或新的 Claude 對話）：看完這份就知道網站怎麼運作、怎麼檢查、怎麼修。架構照「英文練習」（kent70188-oss/english-practice）。
+
+- 網站：https://kent70188-oss.github.io/japanese-practice/（GitHub Pages，main 分支根目錄）
+- 使用者：Sebastian（全名 Sebastian Gaius Cennius），母語中文（台灣），日文從零開始，目標 JLPT N4、去日本打工度假、看懂動漫日劇。用 iPhone，手機版最重要；電腦版是 Windows。
+- 全部使用繁體中文、台灣用語（畫面、翻譯、說明都不能出現簡體字或大陸用語）。日文的漢字照日文寫（学、会 這些是日文，不算簡體）。
+- 例句裡代表「我」的人名用 Sebastian（片假名 セバスチャン）。
+- **只改 `desktop/` 裡的原始碼**，再用 `desktop/tools/build_web.py` 建出手機版到根目錄。
+
+## 檔案結構
+
+| 位置 | 內容 |
+|---|---|
+| 根目錄的 `*.js`、`*.css`、`index.html`、`sw.js` | 建置好的網頁（`desktop/renderer/` 加上手機版的 `bridge.js`、`web.css`、`sw.js`）。直接改這裡會被下次建置蓋掉。 |
+| `data/dict/`、`data/dictx/` | 字典（JMdict），依第一個字的編碼 % 256 分檔。`dict/` 是常用字＋N5（約 13 MB，手機可下載離線用），`dictx/` 是其他字，常用字查不到才讀。詞條 `z` 是自己寫的中文意思（目前只有 N5）。 |
+| `data/ex/` | 例句（Tatoeba 有中文翻譯的句子，OpenCC 轉台灣用字，`{漢字\|かな}` 是注音） |
+| `data/n5.json` | 每日單字測驗的 N5 單字（來源 `desktop/content/n5_words.txt`） |
+| `data/lessons.json` | 教學課程（來源 `desktop/content/lessons/*.json`） |
+| `desktop/renderer/` | 畫面（手機、電腦共用）：`app.js` 換頁和首頁、`quiz.js` 每日單字、`lessons.js` 教學／五十音／句子複習、`dict.js` 字典、`pop.js` 反白查字、`deinflect.js` 變化形還原、`kana.js` 假名和羅馬拼音、`ruby.js` 假名注音、`srs.js` 遺忘曲線、`settings.js`、`cloud.js` 雲端備份 |
+| `desktop/core/` | 電腦版後端（`backend.py`：讀 data、存紀錄、備份） |
+| `desktop/content/` | **自己寫的內容**：N5 單字中文意思、教學課程 |
+| `desktop/tools/` | 建置：`build_dict.py`（字典、例句、N5）、`build_lessons.py`（教學，會檢查格式和簡體字）、`build_web.py`（手機版）、`furigana.py`（自動注音，fugashi＋unidic-lite）、`zhcheck.py`（簡體字檢查）、`make_icons.py` |
+| `desktop/tests/` | `test_core.py`（pytest）、`unit.mjs`（JS 單元測試）、`_all.mjs`（Playwright 模擬 iPhone 全頁點擊） |
+| `desktop/README.md` | 最上面的「下一版（尚未發布）」記錄還沒打包的改動 |
+
+## 資料建置
+
+```
+cd desktop
+pip install fugashi unidic-lite opencc pytest pillow --break-system-packages
+python3 tools/build_dict.py ../data       # 會把 JMdict、Tatoeba 下載到 desktop/.cache（不進 Git）
+python3 tools/build_lessons.py ../data    # 改教學內容後跑這個就好
+python3 tools/build_web.py ..             # 建手機版到倉庫根目錄
+```
+
+自己寫的內容（教學、例句）寫 `{漢字|かな}` 可以指定注音；沒寫的會自動加（AI 讀音偶爾會錯，看到錯就手動寫）。
+
+## 測試（每次改完都要跑）
+
+```
+cd desktop && python3 -m pytest -q tests
+cd .. && python3 -m http.server 8765 &      # 在倉庫根目錄
+node desktop/tests/_all.mjs                 # 需要 playwright（desktop 裡 npm install playwright && npx playwright install chromium）
+```
+
+## 使用者資料（都只存在使用者的裝置）
+
+- 手機版：localStorage 的 `jp-*`：`settings` 設定、`srs` 每個 N5 單字的遺忘曲線狀態、`day` 今天的題目（每答一題就存）、`wrong` 錯題、`lessons` 學完的課、`lessonQuiz` 課程小測驗答案、`sent` 句子複習、`drill` 五十音練習、`log` 每天的學習紀錄、`cloud` 雲端備份設定。
+- 電腦版：`%APPDATA%\日文練習\kv-<名稱>.json`，內容跟手機版一樣，備份格式相同 `{app: "japanese-practice", version, ls}`，可以互相匯入。
+- 雲端備份：`renderer/cloud.js`，存到使用者自己的 GitHub **Private** 倉庫的 `backups/`（公開倉庫會拒絕）。權杖只存在裝置上（`jp-cloud`），**不會放進備份檔**。
+
+## 遺忘曲線
+
+間隔 1、2、4、7、15、30 天，之後每 60 天；答錯回到第一關（隔天再考）。每天新字預設 15 個（設定可改），複習最多 60 題。題型隨熟練度變難：看日文選中文 → 看漢字選讀音／聽發音 → 看中文選日文 → 拼假名。
+
+## 規則（使用者的要求）
+
+- 使用者說「下次改」→ 記在 `desktop/README.md` 的「下一版（尚未發布）」，先不要打包。回報問題或說「開始做」→ 直接修好並推送。
+- 電腦版只有使用者說要打包時才打包。刪除舊的 release 檔案之前要先問。
+- 權杖不能貼在對話裡；公開倉庫不能有任何密碼或權杖。
+- 不要再提的功能：盲聽、跟讀錄音、聽寫模式、匯入電影字幕、Netflix 相關、只放連結的影片平台、印成 PDF、緊急狀況卡、拍照翻譯。
+- 內容只能用合法來源：字典、例句用開放授權並標示出處；JLPT 官方範例題只能參考方向，題目自己出；教學、例句、測驗、對話全部自己寫。影片只放官方 YouTube 頻道可以嵌入的，不下載、不轉載。
+
+## 推送
+
+```
+git -c user.name="kent70188-oss" -c user.email="kent70188-oss@users.noreply.github.com" commit -m "…"
+git pull --rebase && git push origin main
+```
