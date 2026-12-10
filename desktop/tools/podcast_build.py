@@ -47,6 +47,10 @@ FEEDS = [
     {"id": "kanami", "title": "Kanami Sensei の Nihongo: Beginners", "zh": "合格日文老師 Kanami，給完全零基礎（N5 以前）的超慢速日文，約 10 分鐘，官網有免費文字稿", "level": "初級", "rss": "https://feeds.transistor.fm/kanami-sensei-nihongo-beginners", "site": "https://www.japademy.com/japanese-listening-practice"},
     {"id": "sayuri", "title": "にほんごタイム（Learn Japanese with Sayuri）", "zh": "Sayuri 用慢速 N5 程度日文介紹日本文化、新聞和生活，約 10～13 分鐘，部落格有文字稿", "level": "初級", "rss": "https://anchor.fm/s/d9ef502c/podcast/rss", "site": "https://blog.nihongo-sayuri.com/"},
     {"id": "emi", "title": "CHOTTO NIHONGO（Easy Japanese Podcast with Emi-sensei）", "zh": "Emi 老師慢速聊日本生活（麥當勞、一個人唱 KTV、寫信），N4～N3，約 9～16 分鐘", "level": "N4～N3", "rss": "https://anchor.fm/s/fb53d094/podcast/rss", "site": "https://en-nihongo.com/podcast"},
+    {"id": "storytime", "title": "Nihongo Storytime for Beginners（Noriko）", "zh": "Noriko 用簡單日文講自己的生活小故事，約 5～8 分鐘，每週更新，說明欄附內容理解小測驗", "level": "初級", "rss": "https://anchor.fm/s/830fdf4c/podcast/rss", "site": "https://learnjapanesewithnoriko.com/"},
+    {"id": "kanami-n5", "title": "Kanami Sensei の Nihongo: JLPT N5", "zh": "Kanami 老師用慢速 N5 日文聊搭電車、唱 KTV、學校生活，約 9～13 分鐘", "level": "N5～N4", "rss": "https://feeds.transistor.fm/kanami-sensei-nihongo-jlpt-n5", "site": "https://www.japademy.com/japanese-listening-practice"},
+    {"id": "kanami-n4", "title": "Kanami Sensei の Nihongo: JLPT N4", "zh": "Kanami 老師用 N4 程度的自然日文聊咖啡店、零食、擬聲詞，約 9～15 分鐘", "level": "N4～N3", "rss": "https://feeds.transistor.fm/kanami-sensei-nihongo-jlpt-n4", "site": "https://www.japademy.com/japanese-listening-practice"},
+    {"id": "sakura", "title": "Learn Japanese with Sakura!", "zh": "Sakura 用日文聊晚上的習慣、賞花、「大丈夫」的用法，N5～N3，約 8～20 分鐘", "level": "N5～N4", "rss": "https://anchor.fm/s/1033b72f8/podcast/rss", "site": "https://resources.letsnihongojp.com/"},
 ]
 KEEP = 10  # 每個節目列出最新幾集
 ITUNES = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
@@ -83,6 +87,14 @@ def keep_kanji(src, zh):
         return zh
     for m, k in zip(reversed(lat), reversed(runs)):
         zh = zh[: m.start()] + k + zh[m.end():]
+    return zh
+
+
+def fix_no(src, zh):
+    """原標題是「#1627 …」，翻譯常變成「第1627章」：改回 #1627"""
+    m = re.match(r"\s*#(\d+)", src or "")
+    if m:
+        zh = re.sub(r"^\s*第\s*" + m.group(1) + r"\s*[章集期話回號]\s*", f"#{m.group(1)} ", zh)
     return zh
 
 
@@ -194,7 +206,7 @@ def main():
             e["tz"] = keep_kanji(title_src(e["t"]), z)
     for s in shows:
         for e in s["eps"]:
-            e["tz"] = tw(e.get("tz", ""), convert=False)
+            e["tz"] = fix_no(e["t"], tw(e.get("tz", ""), convert=False))
     # 聽寫：每個節目從最新的開始，一次最多 per_show 集，時間到就停（下次接著做）
     todo = []
     for rank in range(per_show):

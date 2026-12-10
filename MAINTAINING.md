@@ -111,8 +111,12 @@ git pull --rebase && git push origin main
 | Kanami Sensei の Nihongo: Beginners | https://feeds.transistor.fm/kanami-sensei-nihongo-beginners | N5 以前，約 10～13 分鐘，約每月 | 超慢速、官網有免費文字稿，2026-12-10 22:30 加入 |
 | にほんごタイム（Learn Japanese with Sayuri） | https://anchor.fm/s/d9ef502c/podcast/rss | N5 程度，約 10～13 分鐘 | 說明有繁體中文，部落格有文字稿，2026-12-10 22:30 加入 |
 | CHOTTO NIHONGO（Emi-sensei） | https://anchor.fm/s/fb53d094/podcast/rss | N4～N3，約 9～16 分鐘 | 2026-12-10 22:30 加入 |
+| Nihongo Storytime for Beginners（Noriko） | https://anchor.fm/s/830fdf4c/podcast/rss | 初級，約 5～8 分鐘，每週 | 2026-12-11 04:30 加入 |
+| Kanami Sensei の Nihongo: JLPT N5 | https://feeds.transistor.fm/kanami-sensei-nihongo-jlpt-n5 | N5，約 9～13 分鐘 | 2026-12-11 04:30 加入 |
+| Kanami Sensei の Nihongo: JLPT N4 | https://feeds.transistor.fm/kanami-sensei-nihongo-jlpt-n4 | N4，約 9～15 分鐘 | 2026-12-11 04:30 加入 |
+| Learn Japanese with Sakura! | https://anchor.fm/s/1033b72f8/podcast/rss | N5～N3，約 8～20 分鐘 | 2026-12-11 04:30 加入 |
 
-不採用（2026-12-10 看過）：YAHHO! First Japanese with Kimi（用英文講解為主）、NIHONGO CANDY（主要用英文講解，AI 用日文聽寫會出錯）、YUYUの日本語Podcast（每集 40～50 分鐘，太長）、Okkei Japanese Podcast（偏中高級、20～40 分鐘）、やさしい日本語じかん（Megumi，每集 20～38 分鐘，太長）。
+不採用（2026-12-10 看過）：YAHHO! First Japanese with Kimi（用英文講解為主）、NIHONGO CANDY（主要用英文講解，AI 用日文聽寫會出錯）、YUYUの日本語Podcast（每集 40～50 分鐘，太長）、Okkei Japanese Podcast（偏中高級、20～40 分鐘）、やさしい日本語じかん（Megumi，每集 20～38 分鐘，太長）、NIHONGO CANDY（主要用英文講解）、Japanese Coach Ryo（新聞，偏中級，文字稿要付費）。
 
 之後可以考慮：Japanese Go 日本語ゴー（https://feeds.acast.com/public/shows/65ceb39bf7b2590016aef974，N3 程度、約 11 分鐘），等程度到 N4 以上再加。
 

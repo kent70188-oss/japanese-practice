@@ -357,3 +357,7 @@ ruby rt { font-size: .5em; color: var(--text-2); user-select: none; -webkit-user
 .ls-bar .icon-btn { font-size: 13px; font-weight: 600; }
 .sc-ex { margin-top: 4px; font-size: 16px; line-height: 1.8; }
 .sc-item { align-items: flex-start; }
+
+/* 弱點卡片的按鈕：課名很長時換行，不超出畫面 */
+.weak-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.weak-btns .btn { max-width: 100%; white-space: normal; text-align: left; overflow-wrap: anywhere; }

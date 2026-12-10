@@ -34,6 +34,8 @@ def tw(s, convert=True):
         s = _cc.convert(s)
     for a, b in TW_FIX.items():
         s = s.replace(a, b)
+    # 台灣用「」當引號（翻譯常給 “ ”）
+    s = re.sub(r"“([^“”]*)”", r"「\1」", s)
     return s
 
 
