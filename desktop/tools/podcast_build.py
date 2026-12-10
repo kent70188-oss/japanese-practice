@@ -238,14 +238,14 @@ def main():
                 continue
             raw = fp.read_text("utf-8")
             d = json.loads(raw)
-            for l in d["lines"]:  # 之前翻得不像中文的，清掉重翻
-                if l.get("zh") and bad_zh(l["ja"], l["zh"]):
-                    l["zh"] = ""
-            miss = [l for l in d["lines"] if not l.get("zh")]
+            # 沒翻的，和之前翻得不像中文、還沒重翻過的（rt＝已經換來源重翻過，翻不好也不再重翻）
+            miss = [l for l in d["lines"] if not l.get("zh") or (not l.get("rt") and bad_zh(l["ja"], l["zh"]))]
             if miss:
                 plain = [re.sub(r"\{([^{}|]*)\|[^{}]*\}", r"\1", l["ja"]) for l in miss]
                 for l, z in zip(miss, translate_many(plain)):
-                    l["zh"] = z
+                    if l.get("zh"):
+                        l["rt"] = 1
+                    l["zh"] = z or l.get("zh", "")
             # 台灣用語表更新過的話，舊的翻譯也一起改
             for l in d["lines"]:
                 l["zh"] = tw(l.get("zh", ""), convert=False)

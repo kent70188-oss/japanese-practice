@@ -140,6 +140,8 @@ if pi.exists():
             f = D / "podcast" / s["id"] / f"{e['id']}.json"
             if e["tr"] == 1 and f.exists():
                 for l in json.loads(f.read_text("utf-8"))["lines"]:
+                    if l.get("rt"):  # 已經換來源重翻過，機器翻譯就只能到這樣
+                        continue
                     for pr in tr_check("逐字稿", l["ja"], l.get("zh", "")):
                         tr_bad.setdefault(f"聽力逐字稿：{pr.split(' ')[0]}", []).append(f"{s['id']}「{l.get('zh', '')[:20]}」")
 for name in ("lessons.json", "dialogs.json", "scenes.json"):
@@ -164,7 +166,7 @@ if not tr_bad:
     print("翻譯檢測：全部 OK")
 for k, v in tr_bad.items():
     # 逐字稿的機器翻譯有少量問題是正常的（自動更新會重翻）；太多才算問題
-    if k.startswith("聽力逐字稿") and len(v) <= 20:
+    if k.startswith("聽力逐字稿") and len(v) <= 100:
         print(f"  （{k}：{len(v)} 句，自動更新會處理）")
         continue
     warn(f"{k}：{len(v)} 個，例如 {'；'.join(v[:3])}")

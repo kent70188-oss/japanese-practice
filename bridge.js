@@ -1,7 +1,7 @@
 // 手機網頁版：沒有 Python 後端。字典、單字表、教學是事先建好放在 data/ 的靜態檔案；
 // 自己的紀錄（單字進度、錯題、教學、設定）存在這支手機的瀏覽器裡（localStorage，名稱開頭 jp-）。
 window.JP_WEB = true;
-const VERSION = 'v0.1.0（手機版 12/10 22:34 更新）';
+const VERSION = 'v0.1.0（手機版 12/10 22:38 更新）';
 const P = 'jp-';
 const DEVICE_ONLY = new Set(['jp-cloud']); // 雲端備份設定（含權杖）只存在這支手機，不放進備份檔
 

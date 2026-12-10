@@ -110,10 +110,13 @@ def translate_lines(lines, skip=()):
                 res = ["" for _ in lines]
                 for i, g in zip(idx, got):
                     res[i] = "" if bad_zh(lines[i], g) else tw(g)
+                keep = {i: tw(g) for i, g in zip(idx, got) if g}  # 每個來源都翻不好時，至少留這個
                 redo = [i for i in idx if not res[i]]
                 if redo and len(skip) < len(PROVIDERS) - 1:
                     for i, g in zip(redo, translate_lines([lines[i] for i in redo], skip=(*skip, name))):
                         res[i] = g
+                for i in redo:
+                    res[i] = res[i] or keep.get(i, "")
                 return res
             raise RuntimeError("沒有回傳翻譯")
         except Exception as e:  # noqa: BLE001

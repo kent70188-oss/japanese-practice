@@ -80,6 +80,8 @@ git -c user.name="kent70188-oss" -c user.email="kent70188-oss@users.noreply.gith
 git pull --rebase && git push origin main
 ```
 
+逐字稿每一句可能有 `rt: 1`：表示這句翻得不像中文、已經換翻譯來源重翻過一次，之後不再一直重翻（自檢也不再算它）。
+
 ## 聽力來源
 
 下面的節目已經加進 podcast_build.py 的 FEEDS（2026-12-10）。翻譯用的是免費的非官方網頁翻譯介面（Google、Microsoft Edge、MyMemory，跟英文練習一樣），可能偶爾被擋，翻不出來的句子下次自動補翻。
