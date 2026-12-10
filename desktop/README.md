@@ -6,6 +6,8 @@
 
 ## 下一版（尚未發布）
 
+- 例行檢查（12/10 16:30）：新增教學 4 課：日期和星期、中文母語者容易誤會的漢字詞（二）、到區公所登記住址、去診所看病。新增情境對話「居酒屋點餐」。聽力新增 3 個節目：Slow Japanese、サイドクエストラジオ、J-Files。修正：機器翻譯偶爾沒翻（留著日文）或翻成英文（約 2%），現在會自動換另一個翻譯來源重翻，舊的也會在下次自動更新時重翻；「指令碼」「劇集」改成「文字稿」「節目」。
+
 - 例行檢查（12/10 10:30）：新增教學 4 課：た形和「〜たことがあります」、在餐廳和居酒屋點餐、口語縮短的說法（てる、ちゃう、なきゃ、じゃん）、零基礎怎麼用這個 App 每天學（新分類「學習方法」）。新增情境對話「打電話跟店長請病假」。聽力新增 3 個節目：Japanese Study Lab Podcast、Chiaki's Nihongo Café、Real Japanese Podcast with Kiki。例行檢查的資料完整性加上聽力（翻譯缺漏、簡體字、時間軸倒退、唸太快、對到比例）。
 
 - 新增「聽力」（選單）：7 個適合學習者的日文 Podcast（Nihongo con Teppei、Learn Japanese with Sally、Japanese with Shun、Oyasumi Japanese with Shun、EASY JAPANESE PODCAST、Momoko To Nihongo、Learn Japanese with Noriko）。GitHub Actions 每 2 小時抓新集數，用 AI（faster-whisper）聽寫日文逐字稿和時間，翻成中文、加假名注音。每一句可以點播、長按查字，中文可以關掉，可以下載到手機離線聽，會記住上次聽到哪裡。首頁今日任務多了「聽力」（聽 5 分鐘以上算完成），這 7 天報告多了聽力分鐘數。

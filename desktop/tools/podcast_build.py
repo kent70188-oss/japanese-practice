@@ -26,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
-from core.translate import S, translate_many, tw  # noqa: E402
+from core.translate import S, bad_zh, translate_many, tw  # noqa: E402
 from furigana import annotate  # noqa: E402
 
 # 節目（都確認過 RSS 公開、適合學習者、還在更新；見 MAINTAINING.md「聽力來源」）
@@ -40,6 +40,9 @@ FEEDS = [
     {"id": "studylab", "title": "Japanese Study Lab Podcast【N5-4】", "zh": "N5～N4 程度，每集 4～5 分鐘，配合初級課本的主題", "level": "N5～N4", "rss": "https://anchor.fm/s/11691a110/podcast/rss", "site": "https://creators.spotify.com/pod/show/japanese-study-lab"},
     {"id": "chiaki", "title": "Chiaki's Nihongo Café", "zh": "Chiaki 用簡單日文聊日本文化的「為什麼」，約 11～12 分鐘", "level": "初中級", "rss": "https://anchor.fm/s/1050734a0/podcast/rss", "site": "https://creators.spotify.com/pod/show/chiaki-nihongo-cafe"},
     {"id": "kiki", "title": "Real Japanese Podcast with Kiki", "zh": "N4～N3，日本日常生活的口語小故事，約 10～13 分鐘，練習聽動漫日劇裡那種自然說法", "level": "N4～N3", "rss": "https://anchor.fm/s/11447d500/podcast/rss", "site": "https://creators.spotify.com/pod/show/kiki-japanese"},
+    {"id": "slowjp", "title": "Slow Japanese", "zh": "合格日文老師 Akari 慢速講各種話題，初級到中級，約 10 分鐘", "level": "初中級", "rss": "https://anchor.fm/s/6ad2a4a0/podcast/rss", "site": "https://creators.spotify.com/pod/show/slowjapanese"},
+    {"id": "sidequest", "title": "サイドクエストラジオ（Side Quest Radio）", "zh": "N5～N4，慢速清楚，兩位主持人聊遊戲和新聞，約 10～11 分鐘", "level": "N5～N4", "rss": "https://anchor.fm/s/11ac13f0c/podcast/rss", "site": "https://creators.spotify.com/pod/show/sidequestradio"},
+    {"id": "jfiles", "title": "J-Files: Learn Japanese with Stories", "zh": "用簡單日文說有趣的故事，N5～N2，約 14～17 分鐘", "level": "初中級", "rss": "https://anchor.fm/s/117012710/podcast/rss", "site": "https://creators.spotify.com/pod/show/j-files"},
     {"id": "noriko", "title": "Learn Japanese with Noriko", "zh": "Noriko 老師和來賓聊天，約 20 分鐘，中級", "level": "中級", "rss": "https://anchor.fm/s/1380f800/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/japanese-with-noriko"},
 ]
 KEEP = 10  # 每個節目列出最新幾集
@@ -198,6 +201,9 @@ def main():
                 continue
             raw = fp.read_text("utf-8")
             d = json.loads(raw)
+            for l in d["lines"]:  # 之前翻得不像中文的，清掉重翻
+                if l.get("zh") and bad_zh(l["ja"], l["zh"]):
+                    l["zh"] = ""
             miss = [l for l in d["lines"] if not l.get("zh")]
             if miss:
                 plain = [re.sub(r"\{([^{}|]*)\|[^{}]*\}", r"\1", l["ja"]) for l in miss]

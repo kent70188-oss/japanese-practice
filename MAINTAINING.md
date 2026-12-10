@@ -94,7 +94,11 @@ git pull --rebase && git push origin main
 | Chiaki's Nihongo Café | https://anchor.fm/s/1050734a0/podcast/rss | 初中級，約 11～12 分鐘，每 2 週 | 2026-12-10 加入 |
 | Real Japanese Podcast with Kiki | https://anchor.fm/s/11447d500/podcast/rss | N4～N3，約 10～13 分鐘，每週 | 口語、日常生活，2026-12-10 加入 |
 
-不採用（2026-12-10 看過）：NIHONGO CANDY（主要用英文講解，AI 用日文聽寫會出錯）、YUYUの日本語Podcast（每集 40～50 分鐘，太長）、Okkei Japanese Podcast（偏中高級、20～40 分鐘）。
+| Slow Japanese | https://anchor.fm/s/6ad2a4a0/podcast/rss | A1～B1，約 10 分鐘，每週 | 2026-12-10 16:30 加入 |
+| サイドクエストラジオ（Side Quest Radio） | https://anchor.fm/s/11ac13f0c/podcast/rss | N5～N4，約 10～11 分鐘 | 新節目（目前 3 集），2026-12-10 16:30 加入 |
+| J-Files: Learn Japanese with Stories | https://anchor.fm/s/117012710/podcast/rss | N5～N2，約 14～17 分鐘，每週 | 故事型，2026-12-10 16:30 加入 |
+
+不採用（2026-12-10 看過）：YAHHO! First Japanese with Kimi（用英文講解為主）、NIHONGO CANDY（主要用英文講解，AI 用日文聽寫會出錯）、YUYUの日本語Podcast（每集 40～50 分鐘，太長）、Okkei Japanese Podcast（偏中高級、20～40 分鐘）。
 
 之後可以考慮：Japanese Go 日本語ゴー（https://feeds.acast.com/public/shows/65ceb39bf7b2590016aef974，N3 程度、約 11 分鐘），等程度到 N4 以上再加。
 

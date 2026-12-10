@@ -88,6 +88,9 @@ if pi.exists():
             L = d["lines"]
             n_line += len(L)
             n_nozh += sum(1 for l in L if not l.get("zh"))
+            n_badzh = sum(1 for l in L if l.get("zh") and (len(re.findall(r"[\u3040-\u30ff]", l["zh"])) > 2 or sum(c.isascii() and c.isalpha() for c in l["zh"]) > 0.6 * len(l["zh"].replace(" ", ""))))
+            if n_badzh:
+                print(f"  （{s['id']} {e['t'][:20]}：{n_badzh} 句翻譯不像中文，下次自動更新會重翻）")
             if any(b["s"] < a["s"] for a, b in zip(L, L[1:])):
                 warn(f"聽力：{s['id']} {e['t'][:20]} 時間軸倒退")
             fast = [l for l in L if l["e"] > l["s"] and len(re.sub(r"\{([^{}|]*)\|[^{}]*\}", r"\1", l["ja"])) / (l["e"] - l["s"]) > 14]

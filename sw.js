@@ -1,6 +1,6 @@
 // 手機版離線：App 本身（程式、畫面、教學、單字表）安裝時就整包存進手機，沒有網路也能打開；
 // 查過的字典資料會順便存一份，「設定 → 離線使用」可以把常用字典一次下載。
-const BUILD = 'cab1a54f57';
+const BUILD = '48d0ce5cdb';
 const APP = 'jp-app-' + BUILD;
 const DATA = 'jp-data';
 const APP_FILES = ["./", "app.js", "book.js", "bridge.js", "cloud.js", "deinflect.js", "dialogs.js", "dict.js", "icon-180.png", "icon-192.png", "icon-512.png", "index.html", "kana.js", "lessons.js", "listen.js", "manifest.json", "pop.js", "quiz.js", "ruby.js", "settings.js", "speak.js", "srs.js", "store.js", "styles.css", "sw-reg.js", "ui.js", "web.css", "words.js", "wrong.js"];

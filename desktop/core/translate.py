@@ -18,7 +18,7 @@ _cc = None
 # 機器翻譯常出現的大陸用語 → 台灣用語
 TW_FIX = {"視頻": "影片", "軟件": "軟體", "質量": "品質", "信息": "資訊", "網絡": "網路", "屏幕": "螢幕", "打印": "列印", "默認": "預設", "鼠標": "滑鼠",
           "土豆": "馬鈴薯", "出租車": "計程車", "公交車": "公車", "地鐵": "捷運", "自行車": "腳踏車", "米飯": "白飯", "牛奶咖啡": "拿鐵", "甚麼": "什麼",
-          "這裏": "這裡", "那裏": "那裡", "哪裏": "哪裡", "裏面": "裡面", "型別": "類型", "物件": "物品", "牙疼": "牙齒痛", "頭疼": "頭痛", "播客": "Podcast", "日語": "日文", "能量水平": "精神", "水平": "程度", "博客": "部落格", "短信": "簡訊", "手機號": "手機號碼", "U盤": "隨身碟"}
+          "這裏": "這裡", "那裏": "那裡", "哪裏": "哪裡", "裏面": "裡面", "型別": "類型", "物件": "物品", "牙疼": "牙齒痛", "頭疼": "頭痛", "播客": "Podcast", "日語": "日文", "能量水平": "精神", "水平": "程度", "博客": "部落格", "短信": "簡訊", "手機號": "手機號碼", "U盤": "隨身碟", "指令碼": "文字稿", "劇集": "節目", "檢視": "看看"}
 
 
 def tw(s, convert=True):
@@ -76,10 +76,22 @@ def _mymemory(lines):
 
 
 PROVIDERS = [("Google", _gtx), ("Microsoft", _microsoft), ("MyMemory", _mymemory)]
+KANA = re.compile(r"[\u3040-\u309f\u30a0-\u30ff]")
 
 
-def translate_lines(lines):
-    """一次翻譯多行，回傳一樣行數的中文（翻不出來的是空字串）"""
+def bad_zh(src, zh):
+    """翻譯結果不像中文：還留著假名（沒翻），或幾乎全是英文字母（翻成英文了）"""
+    if not zh:
+        return True
+    if len(KANA.findall(zh)) > 2:
+        return True
+    letters = sum(c.isascii() and c.isalpha() for c in zh)
+    src_letters = sum(c.isascii() and c.isalpha() for c in src or "")
+    return letters > 0.6 * len(zh.replace(" ", "")) and src_letters < 0.5 * len((src or "").replace(" ", ""))
+
+
+def translate_lines(lines, skip=()):
+    """一次翻譯多行，回傳一樣行數的中文（翻不出來的是空字串）。翻得不像中文的句子換下一個來源再試"""
     lines = [re.sub(r"\s+", " ", l or "").strip() for l in lines]
     idx = [i for i, l in enumerate(lines) if l]
     if not idx:
@@ -87,12 +99,18 @@ def translate_lines(lines):
     todo = [lines[i] for i in idx]
     now = time.time()
     for name, fn in sorted(PROVIDERS, key=lambda p: _down.get(p[0], 0) >= now):
+        if name in skip:
+            continue
         try:
             got = fn(todo)
             if len(got) == len(todo) and sum(1 for g in got if g) >= max(1, len(todo) // 2):
                 res = ["" for _ in lines]
                 for i, g in zip(idx, got):
-                    res[i] = tw(g)
+                    res[i] = "" if bad_zh(lines[i], g) else tw(g)
+                redo = [i for i in idx if not res[i]]
+                if redo and len(skip) < len(PROVIDERS) - 1:
+                    for i, g in zip(redo, translate_lines([lines[i] for i in redo], skip=(*skip, name))):
+                        res[i] = g
                 return res
             raise RuntimeError("沒有回傳翻譯")
         except Exception as e:  # noqa: BLE001
