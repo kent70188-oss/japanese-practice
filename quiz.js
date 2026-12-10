@@ -222,7 +222,7 @@ function showResult(it, w) {
     <div class="fb-word"><span class="jp" lang="ja">${rubyHtml(wordRuby(w.w, w.r))}</span>　<span lang="ja">${esc(w.r)}</span>　${esc(w.zh)}
     <button class="icon-btn" data-say="${esc(w.r)}" data-word="1" aria-label="發音"><span class="ic">${icon('speaker')}</span></button></div>
     ${it.t === 'spell' && !it.ok ? `<div class="small">你寫的：<span lang="ja">${esc(it.typed || '')}</span></div>` : ''}</div>
-    <div class="q-actions"><a class="btn subtle" href="#word/${w.id}/${encodeURIComponent(w.w)}">查字典</a><button class="btn accent" data-q="next">下一題</button></div>`;
+    <div class="q-actions"><a class="btn subtle" href="${w.id ? `#word/${w.id}/${encodeURIComponent(w.w)}` : `#dict/${encodeURIComponent(w.w)}`}">查字典</a><button class="btn accent" data-q="next">下一題</button></div>`;
 }
 
 async function submit(value) {

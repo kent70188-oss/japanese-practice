@@ -19,6 +19,8 @@
 | `data/n5.json` | 每日單字測驗的 N5 單字（來源 `desktop/content/n5_words.txt`） |
 | `data/lessons.json` | 教學課程（來源 `desktop/content/lessons/*.json`） |
 | `data/dialogs.json` | 情境對話練習（來源 `desktop/content/dialogs.txt`，格式寫在檔案開頭；`desktop/tools/build_dialogs.py` 建置和檢查） |
+| `data/scenes.json` | 場景單字（來源 `desktop/content/scenes/<代號>.txt`，`build_scenes.py` 建置和檢查：25～35 個字、例句要有該字、讀音用平假名） |
+| `data/exsay/` | AI 語音（Kokoro 日文 jf_alpha，`.github/workflows/ex-audio.yml` 每小時跑 `desktop/tools/ex_audio.py`）。檔名是文字（去掉注音）的 FNV-1a 64 位元雜湊，App 的 speak.js `exId()` 一樣；index.json 是錄好的清單。使用者要求所有聲音都用 AI 語音，沒錄到的才用裝置內建語音。 |
 | `data/podcast/` | 聽力：`index.json` 節目和集數，`<節目>/<集>.json` 逐字稿（GitHub Actions `update.yml` 每 2 小時跑 `desktop/tools/podcast_build.py`：抓 RSS、faster-whisper small 聽寫日文、翻成中文、加注音；節目清單在 podcast_build.py 的 FEEDS） |
 | `desktop/renderer/` | 畫面（手機、電腦共用）：`app.js` 換頁和首頁、`quiz.js` 每日單字、`lessons.js` 教學／五十音／句子複習、`dict.js` 字典、`pop.js` 反白查字、`deinflect.js` 變化形還原、`kana.js` 假名和羅馬拼音、`ruby.js` 假名注音、`srs.js` 遺忘曲線、`settings.js`、`cloud.js` 雲端備份、`wrong.js` 錯題練習、`words.js` 單字頁、`book.js` 單字本、`dialogs.js` 情境對話、`listen.js` 聽力 |
 | `desktop/core/` | 電腦版後端（`backend.py`：讀 data、存紀錄、備份） |

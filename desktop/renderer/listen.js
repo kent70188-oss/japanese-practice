@@ -22,8 +22,12 @@ async function offlineSet() {
 }
 
 // ---------- 節目列表 ----------
+// 程度篩選：零基礎先聽初級的比較不會挫折
+const LEVELS = { beginner: ['初級', 'N5～N4'], mid: ['初級', 'N5～N4', '初中級', 'N4～N3'] };
 export async function renderListen(root) {
   const idx = await podIndex();
+  const lv = (await store.settings()).listenLevel || 'beginner';
+  const shows = idx.shows.filter((s) => !LEVELS[lv] || LEVELS[lv].includes(s.level));
   const pos = await store.get('listen', {});
   const last = Object.entries(pos).sort((a, b) => (b[1].at || 0) - (a[1].at || 0))[0];
   let lastHtml = '';
@@ -37,7 +41,8 @@ export async function renderListen(root) {
   root.innerHTML = `<header class="page-head"><h1>聽力</h1></header>
     <p class="page-sub">適合學習者的日文 Podcast。每一集都有 AI 聽寫的日文逐字稿和中文翻譯，點句子就從那裡播，長按日文可以查字。AI 聽寫可能有少數錯字。</p>
     ${lastHtml}
-    ${idx.shows.length ? idx.shows.map((s) => {
+    <div class="seg" role="tablist">${[['beginner', '初級'], ['mid', '初級＋初中級'], ['all', '全部']].map(([v, n]) => `<button data-lslv="${v}" aria-selected="${lv === v}">${n}<span class="count">${idx.shows.filter((s) => !LEVELS[v] || LEVELS[v].includes(s.level)).length}</span></button>`).join('')}</div>
+    ${shows.length ? shows.map((s) => {
       const ready = s.eps.filter((e) => e.tr === 1);
       return `<section class="lesson-group"><h2>${esc(s.title)} <span class="tag soft">${esc(s.level)}</span></h2><p class="muted small">${esc(s.zh)}</p>
         <ul class="lesson-list">${ready.slice(0, 3).map((e) => epRow(s, e, pos)).join('') || '<li><span class="muted small" style="padding:10px 14px;display:block">AI 正在聽寫最新的集數，晚一點再來看。</span></li>'}</ul>
@@ -229,6 +234,15 @@ async function toggleOffline(ev) {
     toast('這個節目的網站不允許下載音檔，只能連網聽', 5000);
   }
   b.disabled = false;
+}
+
+export async function listenLevelClick(e, root) {
+  const b = e.target.closest('[data-lslv]');
+  if (!b) return false;
+  const s = await store.get('settings', {});
+  await store.set('settings', { ...s, listenLevel: b.dataset.lslv });
+  await renderListen(root);
+  return true;
 }
 
 export function listenClick(e) {

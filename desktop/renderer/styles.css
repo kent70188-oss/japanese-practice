@@ -354,3 +354,5 @@ ruby rt { font-size: .5em; color: var(--text-2); user-select: none; -webkit-user
 .ls-play .ic svg { fill: currentColor; }
 .ls-time { font-size: 12px; color: var(--text-2); width: 38px; text-align: right; }
 .ls-bar .icon-btn { font-size: 13px; font-weight: 600; }
+.sc-ex { margin-top: 4px; font-size: 16px; line-height: 1.8; }
+.sc-item { align-items: flex-start; }

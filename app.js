@@ -2,7 +2,7 @@
 import * as store from './store.js';
 import { $, esc, toast, icon, fillIcons, applyTheme } from './ui.js';
 import { setFuriganaMode } from './ruby.js';
-import { speak, setRate } from './speak.js';
+import { speak, setRate, loadExAudio } from './speak.js';
 import { renderQuiz, quizClick, todayStatus } from './quiz.js';
 import { renderLessons, renderLesson, renderKana, renderDrill, renderReview, lessonsClick, lessons } from './lessons.js';
 import { renderDict, renderWord, clickBook } from './dict.js';
@@ -11,7 +11,8 @@ import { renderWrong, wrongClick, wrongItems, updateBadge, openCat } from './wro
 import { renderWords, wordsClick, quizCard } from './words.js';
 import { getBook } from './book.js';
 import { renderDialog, dialogClick } from './dialogs.js';
-import { renderListen, renderShow, renderEp, listenClick } from './listen.js';
+import { renderScene, sceneClick } from './scenes.js';
+import { renderListen, renderShow, renderEp, listenClick, listenLevelClick } from './listen.js';
 import { initPop } from './pop.js';
 import { today, addDays } from './srs.js';
 
@@ -32,11 +33,12 @@ const ROUTES = {
   word: (el, id, hint) => renderWord(el, id, hint ? decodeURIComponent(hint) : ''),
   settings: renderSettings,
   dialog: (el, id) => renderDialog(el, id),
+  scene: (el, id) => renderScene(el, id),
   listen: renderListen,
   show: (el, id) => renderShow(el, id),
   ep: (el, s, e) => renderEp(el, s, e),
 };
-const TAB_OF = { quiz: 'words', dialog: 'lessons', show: 'listen', ep: 'listen', lesson: 'lessons', kana: 'lessons', drill: 'lessons', review: 'lessons', word: 'dict' };
+const TAB_OF = { quiz: 'words', scene: 'words', dialog: 'lessons', show: 'listen', ep: 'listen', lesson: 'lessons', kana: 'lessons', drill: 'lessons', review: 'lessons', word: 'dict' };
 
 let lastHash = null;
 async function route() {
@@ -185,7 +187,9 @@ async function onClick(e) {
   if (page === 'wrong' && (await wrongClick(e, view()))) return;
   if (page === 'words' && (await wordsClick(e, view()))) return;
   if (page === 'dialog' && dialogClick(e, view())) return;
+  if (page === 'scene' && (await sceneClick(e, view()))) return;
   if (page === 'ep' && listenClick(e)) return;
+  if (page === 'listen' && (await listenLevelClick(e, view()))) return;
   if (['lesson', 'drill', 'review'].includes(page)) lessonsClick(e, view());
 }
 
@@ -202,6 +206,7 @@ async function start() {
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', async () => applyTheme((await store.settings()).theme));
   setFuriganaMode(st.furigana);
   setRate(st.rate);
+  loadExAudio();
   fillIcons(document);
   document.addEventListener('click', onClick);
   window.addEventListener('hashchange', route);

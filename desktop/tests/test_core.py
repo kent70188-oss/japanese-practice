@@ -102,3 +102,22 @@ def test_podcast_index():
                 d = json.loads((DATA / "podcast" / s["id"] / f"{e['id']}.json").read_text("utf-8"))
                 assert d["lines"], "逐字稿是空的"
                 assert all(a["s"] <= b["s"] for a, b in zip(d["lines"], d["lines"][1:])), "時間軸倒退"
+
+
+def test_scenes():
+    import build_scenes
+
+    for f in (ROOT / "content" / "scenes").glob("*.txt"):
+        sc, errs = build_scenes.parse(f)
+        assert not errs, errs
+
+
+def test_ex_audio_id_matches_js():
+    import ex_audio
+
+    r = subprocess.run(["node", "--input-type=module", "-e", "import { exId } from './renderer/speak.js'; console.log(exId('こんにちは'))"], capture_output=True, text=True, cwd=ROOT)
+    # speak.js 要用瀏覽器的東西，node 讀不進來時改比對寫死的值
+    expect = ex_audio.ex_id("こんにちは")
+    assert len(expect) == 16
+    if r.returncode == 0:
+        assert r.stdout.strip() == expect

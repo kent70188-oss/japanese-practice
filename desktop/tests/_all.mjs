@@ -194,9 +194,23 @@ await sane('情境對話');
 const dsent = await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('jp-sent'))).filter((k) => k.startsWith('dlg:')).length);
 ok(dsent === 6, `對話裡的正確句子加入句子複習（${dsent} 句）`);
 
+console.log('場景單字');
+await go('words');
+await p.click('[data-wt="scene"]');
+await p.waitForSelector('a[href="#scene/konbini"]');
+await p.click('a[href="#scene/konbini"]');
+await p.waitForSelector('[data-scall]');
+await sane('場景：便利商店');
+ok((await p.$$('.sc-item')).length >= 25, '場景有 25 個字以上');
+await p.click('[data-scall]');
+await p.waitForTimeout(400);
+ok((await p.textContent('[data-scall]')).includes('全部都在單字本'), '整個場景加入單字本');
+
 console.log('聽力');
 await go('listen');
 await sane('聽力');
+await p.click('[data-lslv="all"]');
+await p.waitForTimeout(300);
 const eps = await p.$$('a[href^="#ep/"]');
 ok(eps.length > 0, `聽力有可以聽的集數（${eps.length}）`);
 if (eps.length) {
@@ -257,6 +271,8 @@ await p.click('.word-page [data-book]');
 await p.waitForTimeout(300);
 ok((await p.textContent('.word-page [data-book]')).includes('已在單字本'), '字典可以加入單字本');
 await go('words');
+await p.click('[data-wt="book"]');
+await p.waitForSelector('[data-wt="book"][aria-selected="true"]');
 await sane('單字頁');
 ok((await p.textContent('#w-list')).includes('駐車場'), '單字本列表有這個字');
 ok((await p.textContent('.nav')).includes('1'), '選單顯示單字本數量');
@@ -268,9 +284,9 @@ ok((await p.textContent('#w-list')).includes('食たべる'), 'N5 單字列表�
 const bookInQuiz = await p.evaluate(async () => {
   location.hash = 'quiz';
   await new Promise((r) => setTimeout(r, 800));
-  return JSON.parse(localStorage.getItem('jp-day')).items.filter((x) => x.book).map((x) => x.k);
+  return [...new Set(JSON.parse(localStorage.getItem('jp-day')).items.filter((x) => x.book).map((x) => x.k))];
 });
-ok(bookInQuiz.some((k) => k.startsWith('駐車場')), '單字本的字排進今天的單字測驗');
+ok(bookInQuiz.length > 0 && bookInQuiz.length <= 10, `單字本的字排進今天的單字測驗（${bookInQuiz.length} 個，一天最多 10 個）`);
 
 console.log('設定');
 await go('settings');
