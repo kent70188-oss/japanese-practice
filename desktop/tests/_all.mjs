@@ -26,7 +26,44 @@ async function nextQ() {
   await p.click('[data-q="next"]');
   await p.waitForFunction((v) => document.querySelector('.qcard.done') || document.querySelector('.qcard')?.dataset.view !== v, v);
 }
+// 按鈕排版、使用檢測：字被擋住、跑出畫面、標籤折行、按鈕太小、沒有名稱的按鈕
+async function layout(name) {
+  const bad = await p.evaluate(() => {
+    const out = [];
+    const vw = window.innerWidth;
+    const vis = (el) => {
+      const r = el.getBoundingClientRect();
+      const st = getComputedStyle(el);
+      return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none' && !el.closest('[aria-hidden="true"], .hidden');
+    };
+    const label = (el) => (el.innerText || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 20);
+    for (const el of document.querySelectorAll('#view button, #view a.btn, #view .opt, #view select, #view .tag, .nav a')) {
+      if (!vis(el)) continue;
+      const r = el.getBoundingClientRect();
+      const inNav = !!el.closest('.nav');
+      // 文字被截斷（按鈕裡的字比按鈕寬）
+      if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflowX !== 'auto') out.push(`字被擋住：${label(el)}`);
+      // 跑出畫面（選單可以左右滑動，不算）
+      if (!inNav && (r.right > vw + 1 || r.left < -1)) out.push(`超出畫面：${label(el)}`);
+      // 小標籤不能折成兩行
+      if (el.classList.contains('tag') && r.height > parseFloat(getComputedStyle(el).lineHeight) * 1.6) out.push(`標籤折行：${label(el)}`);
+      // 按鈕太小不好按（至少 30px 高）
+      if (el.matches('button, a.btn, .opt') && !el.classList.contains('tag') && r.height < 30) out.push(`按鈕太小（${Math.round(r.height)}px）：${label(el)}`);
+      // 按鈕要有文字或 aria-label（螢幕閱讀器、自己也看得懂）
+      if (el.matches('button, a.btn') && !label(el)) out.push('有按鈕沒有名稱');
+    }
+    // 選單每個按鈕的字都完整
+    for (const a of document.querySelectorAll('.nav a')) if (a.scrollWidth > a.clientWidth + 2) out.push(`選單字被擋住：${label(a)}`);
+    // 頁面最下面的東西不能被下方選單蓋住（要捲得到）
+    const view = document.getElementById('view');
+    const nav = document.querySelector('.nav').getBoundingClientRect();
+    if (view.getBoundingClientRect().bottom > nav.top + 1 && innerWidth <= 760) out.push('頁面底部被選單蓋住');
+    return [...new Set(out)];
+  });
+  ok(bad.length === 0, `${name}：按鈕排版和使用沒問題${bad.length ? '：' + bad.slice(0, 5).join('、') : ''}`);
+}
 async function sane(name) {
+  await layout(name);
   const t = await p.textContent('#view');
   ok(!/undefined|NaN|\[object/.test(t), `${name}：沒有 undefined／NaN`);
   const wide = await p.evaluate(() => Math.max(document.documentElement.scrollWidth - window.innerWidth, document.getElementById('view').scrollWidth - document.getElementById('view').clientWidth));
@@ -303,6 +340,15 @@ ok(!JSON.stringify(bk).includes('secret-token'), '備份檔不含權杖');
 ok(bk.app === 'japanese-practice' && bk.ls['jp-srs'], '備份檔有單字進度');
 await p.evaluate((d) => window.api.importBackupData(d), bk);
 ok((await p.evaluate(() => localStorage.getItem('jp-cloud'))).includes('secret-token'), '還原備份不會清掉這台裝置的雲端設定');
+
+console.log('小螢幕（iPhone SE，320px 寬）');
+await p.setViewportSize({ width: 320, height: 640 });
+for (const h of ['home', 'words', 'wrong', 'dict', 'listen', 'lessons', 'lesson/gram-08', 'dialog/konbini', 'scene/izakaya', 'settings']) {
+  await go(h);
+  await p.waitForTimeout(400);
+  await sane(`小螢幕：${h}`);
+}
+await p.setViewportSize({ width: 390, height: 844 });
 
 console.log('桌機寬度');
 await p.setViewportSize({ width: 1280, height: 800 });

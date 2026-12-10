@@ -103,3 +103,69 @@ if pi.exists():
                 warn(f"聽力：{s['id']} {e['t'][:20]} 翻譯有簡體字 {''.join(bad_zh)}")
     print(f"聽力：{len(idx['shows'])} 個節目，{n_ep} 集有逐字稿，{n_line} 句，{n_nozh} 句還沒翻譯（更新：{idx.get('updated')}）")
     print("資料完整性（含聽力）：", "全部 OK" if not bad else f"{bad} 個問題")
+
+
+# ---------- 翻譯檢測 ----------
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from core.translate import TW_FIX, bad_zh  # noqa: E402
+
+MAINLAND = [k for k in TW_FIX if k not in ("這裏", "那裏", "哪裏", "裏面", "甚麼")]
+ROMAJI = re.compile(r"[A-Za-z]*[āīūēōĀĪŪĒŌ][A-Za-z]*")
+
+
+def tr_check(where, src, zh):
+    """回傳這句翻譯的問題（空清單＝沒問題）"""
+    probs = []
+    if not zh:
+        return probs
+    if bad_zh(src, zh):
+        probs.append("不像中文（沒翻或翻成英文）")
+    m = [k for k in MAINLAND if k in zh]
+    if m:
+        probs.append("大陸用語 " + "、".join(m))
+    if ROMAJI.search(zh):
+        probs.append("出現羅馬拼音亂碼 " + ROMAJI.search(zh).group(0))
+    parts = [x.strip() for x in re.split(r"[|｜]", zh) if x.strip()]
+    if len(parts) >= 2 and len(set(parts)) < len(parts):
+        probs.append("同一句翻了兩次")
+    return probs
+
+
+tr_bad = {}
+if pi.exists():
+    for s in idx["shows"]:
+        for e in s["eps"]:
+            for pr in tr_check("標題", e["t"], e.get("tz", "")):
+                tr_bad.setdefault(f"聽力標題：{pr}", []).append(f"{s['id']}「{e.get('tz', '')[:24]}」")
+            f = D / "podcast" / s["id"] / f"{e['id']}.json"
+            if e["tr"] == 1 and f.exists():
+                for l in json.loads(f.read_text("utf-8"))["lines"]:
+                    for pr in tr_check("逐字稿", l["ja"], l.get("zh", "")):
+                        tr_bad.setdefault(f"聽力逐字稿：{pr.split(' ')[0]}", []).append(f"{s['id']}「{l.get('zh', '')[:20]}」")
+for name in ("lessons.json", "dialogs.json", "scenes.json"):
+    fp = D / name
+    if not fp.exists():
+        continue
+    txt = fp.read_text("utf-8")
+    m = [k for k in MAINLAND if k in txt]
+    if m:
+        tr_bad.setdefault(f"{name}：大陸用語", []).append("、".join(m))
+ex_m = {}
+for f in (D / "ex").glob("*.json"):
+    for v in json.loads(f.read_text("utf-8")).values():
+        for _, z in v:
+            for k in MAINLAND:
+                if k in z:
+                    ex_m[k] = ex_m.get(k, 0) + 1
+if ex_m:
+    tr_bad.setdefault("字典例句：大陸用語", []).append("、".join(f"{k} {n} 句" for k, n in ex_m.items()))
+print("=== 翻譯檢測 ===")
+if not tr_bad:
+    print("翻譯檢測：全部 OK")
+for k, v in tr_bad.items():
+    # 逐字稿的機器翻譯有少量問題是正常的（自動更新會重翻）；太多才算問題
+    if k.startswith("聽力逐字稿") and len(v) <= 20:
+        print(f"  （{k}：{len(v)} 句，自動更新會處理）")
+        continue
+    warn(f"{k}：{len(v)} 個，例如 {'；'.join(v[:3])}")
+print("全部檢查：", "全部 OK" if not bad else f"{bad} 個問題")

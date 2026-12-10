@@ -28,6 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT))
 from furigana import annotate  # noqa: E402
 
 SOURCES = {
@@ -156,7 +157,9 @@ TW_FIX = {"甚麼": "什麼", "這裏": "這裡", "那裏": "那裡", "哪裏": 
 def tw(s):
     for a, b in TW_FIX.items():
         s = s.replace(a, b)
-    return s
+    from core.translate import tw as tw2  # 跟聽力翻譯共用同一張台灣用語表
+
+    return tw2(s, convert=False)
 
 
 def build_examples(cache, keys):
