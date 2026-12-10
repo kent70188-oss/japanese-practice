@@ -9,6 +9,11 @@ import { $, $$, esc, icon, toast } from './ui.js';
 const OFF = 'jp-offline';
 const P = { show: null, ep: null, data: null, audio: null, cur: -1, follow: true, lastSave: 0, heard: 0, lastT: 0 };
 const fmt = (s) => `${Math.floor((s || 0) / 60)}:${String(Math.floor((s || 0) % 60)).padStart(2, '0')}`;
+// 更新時間改成台灣時間
+const twTime = (s) => {
+  const d = new Date(s.replace(/T(\d\d:\d\d)Z$/, 'T$1:00Z'));
+  return isNaN(d) ? s : d.toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+};
 const dlabel = (d) => (d ? d.slice(5).replace('-', '/') : '');
 
 export async function podIndex() {
@@ -48,14 +53,14 @@ export async function renderListen(root) {
         <ul class="lesson-list">${ready.slice(0, 3).map((e) => epRow(s, e, pos)).join('') || '<li><span class="muted small" style="padding:10px 14px;display:block">AI 正在聽寫最新的集數，晚一點再來看。</span></li>'}</ul>
         ${s.eps.length > 3 ? `<p><a class="btn subtle sm" href="#show/${s.id}">全部 ${s.eps.length} 集 →</a></p>` : ''}</section>`;
     }).join('') : '<div class="empty"><b>節目還在準備中</b>第一次自動更新完成後，這裡就會出現節目和逐字稿。</div>'}
-    <p class="muted small credit">節目屬於各自的製作者，App 只是播放節目公開的 RSS 音檔；逐字稿和中文翻譯由 AI 產生，僅供學習參考。${idx.updated ? `更新時間：${esc(idx.updated.replace('T', ' ').replace('Z', ' UTC'))}` : ''}</p>`;
+    <p class="muted small credit">節目屬於各自的製作者，App 只是播放節目公開的 RSS 音檔；逐字稿和中文翻譯由 AI 產生，僅供學習參考。${idx.updated ? `更新時間：${esc(twTime(idx.updated))}` : ''}</p>`;
 }
 
 function epRow(s, e, pos) {
   const p = pos[`${s.id}/${e.id}`];
   const st = e.tr === 1 ? '' : e.tr === -1 ? '・沒有聲音' : '・AI 聽寫中';
   const prog = p ? (p.done ? '・✓ 聽完了' : `・聽到 ${fmt(p.t)}`) : '';
-  const body = `<span class="check">${p?.done ? '✓' : ''}</span><span><b>${esc(e.tz || e.t)}</b><small>${e.tz && e.tz !== e.t ? `<span lang="ja">${esc(e.t)}</span><br>` : ''}${dlabel(e.d)}${e.dur ? `・${Math.round(e.dur / 60)} 分鐘` : ''}${st}${prog}</small></span>`;
+  const body = `${p?.done ? '<span class="check">✓</span>' : ''}<span><b>${esc(e.tz || e.t)}</b><small>${e.tz && e.tz !== e.t ? `<span lang="ja">${esc(e.t)}</span><br>` : ''}${dlabel(e.d)}${e.dur ? `・${Math.round(e.dur / 60)} 分鐘` : ''}${st}${prog}</small></span>`;
   return e.tr === 1 ? `<li><a href="#ep/${s.id}/${e.id}">${body}</a></li>` : `<li><span style="display:flex;gap:10px;padding:10px 14px;opacity:.6">${body}</span></li>`;
 }
 

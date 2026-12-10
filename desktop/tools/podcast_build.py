@@ -50,6 +50,22 @@ ITUNES = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
 MODEL = "small"
 
 
+TZV = 2  # 標題翻譯的做法改了就加 1，舊的標題會重翻
+JA = re.compile(r"[\u3040-\u30ff\u4e00-\u9fff]")
+BOILER = re.compile(r"(?i)(japanese|nihongo)\s*(podcast|listening|radio)|podcast for (beginners|listening)|listening practice|^\s*japanese\s*$")
+
+
+def title_src(t):
+    """標題常是「英文｜日文」或後面接節目名稱：只拿最有內容的一段來翻，避免翻成兩次一樣的句子"""
+    t = re.sub(r"【[^】]*(Podcast|Listening|Japanese)[^】]*】", "", t)
+    parts = [p.strip() for p in re.split(r"\s[|｜/]\s|｜", t) if p.strip()]
+    parts = [p for p in parts if not BOILER.search(p)] or parts[:1]
+    ja = [p for p in parts if JA.search(re.sub(r"【[^】]*】|\[[^\]]*\]", "", p))]
+    s = ja[0] if ja else parts[0]
+    s = re.sub(r"[（(][ぁ-んー]+[）)]", "", s)  # 立冬（りっとう）→ 立冬：括號裡的讀音不用翻
+    return s.strip() or t
+
+
 def eid(guid):
     return hashlib.sha1(guid.encode()).hexdigest()[:12]
 
@@ -148,12 +164,13 @@ def main():
         for e in eps:
             p = prev.get(e["id"], {})
             e["tr"] = p.get("tr", 0) if (pdir / f["id"] / f"{e['id']}.json").exists() or p.get("tr") == -1 else 0
-            e["tz"] = p.get("tz", "")
+            e["tz"] = p.get("tz", "") if p.get("tzv") == TZV else ""
+            e["tzv"] = TZV
         shows.append({k: f[k] for k in ("id", "title", "zh", "level", "site")} | {"eps": eps})
     # 標題翻成中文
     need = [e for s in shows for e in s["eps"] if not e.get("tz")]
     if need:
-        for e, z in zip(need, translate_many([e["t"] for e in need])):
+        for e, z in zip(need, translate_many([title_src(e["t"]) for e in need])):
             e["tz"] = z
     for s in shows:
         for e in s["eps"]:

@@ -49,6 +49,7 @@ async function route() {
   const fn = ROUTES[name] || renderHome;
   const tab = TAB_OF[name] || name;
   document.querySelectorAll('.nav [data-tab]').forEach((b) => b.toggleAttribute('aria-current', b.dataset.tab === tab));
+  document.querySelector('.nav [aria-current]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   const el = view();
   el.dataset.page = name;
   try {
