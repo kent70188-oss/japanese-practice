@@ -74,7 +74,7 @@ git pull --rebase && git push origin main
 
 ## 聽力來源
 
-下面 7 個節目已經加進 podcast_build.py 的 FEEDS（2026-12-10）。翻譯用的是免費的非官方網頁翻譯介面（Google、Microsoft Edge、MyMemory，跟英文練習一樣），可能偶爾被擋，翻不出來的句子下次自動補翻。
+下面的節目已經加進 podcast_build.py 的 FEEDS（2026-12-10）。翻譯用的是免費的非官方網頁翻譯介面（Google、Microsoft Edge、MyMemory，跟英文練習一樣），可能偶爾被擋，翻不出來的句子下次自動補翻。
 
 ### 已加入
 
@@ -89,6 +89,12 @@ git pull --rebase && git push origin main
 | Oyasumi Japanese with Shun | https://feeds.redcircle.com/fe1d6a62-5655-4d08-8b11-8001116304ce | N5～N4，約 12～16 分鐘，約每 2～3 週 | 跟 Japanese with Shun 同一位老師，睡前慢慢聽的版本（2026-12-10 確認） |
 | Learn Japanese with Sally | https://anchor.fm/s/105e002f8/podcast/rss | 初級，約 3～4 分鐘，幾乎每天 | 很短，適合當每日一集（2026-12-10 確認） |
 | Momoko To Nihongo（あさラジオ） | https://anchor.fm/s/14f00410/podcast/rss | 初中級，約 15～18 分鐘，每月 1～2 集 | 生活話題（2026-12-10 確認） |
+
+| Japanese Study Lab Podcast【N5-4】 | https://anchor.fm/s/11691a110/podcast/rss | N5～N4，約 4～5 分鐘，不定期 | 2026-12-10 加入 |
+| Chiaki's Nihongo Café | https://anchor.fm/s/1050734a0/podcast/rss | 初中級，約 11～12 分鐘，每 2 週 | 2026-12-10 加入 |
+| Real Japanese Podcast with Kiki | https://anchor.fm/s/11447d500/podcast/rss | N4～N3，約 10～13 分鐘，每週 | 口語、日常生活，2026-12-10 加入 |
+
+不採用（2026-12-10 看過）：NIHONGO CANDY（主要用英文講解，AI 用日文聽寫會出錯）、YUYUの日本語Podcast（每集 40～50 分鐘，太長）、Okkei Japanese Podcast（偏中高級、20～40 分鐘）。
 
 之後可以考慮：Japanese Go 日本語ゴー（https://feeds.acast.com/public/shows/65ceb39bf7b2590016aef974，N3 程度、約 11 分鐘），等程度到 N4 以上再加。
 

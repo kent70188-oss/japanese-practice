@@ -37,6 +37,9 @@ FEEDS = [
     {"id": "shun-oyasumi", "title": "Oyasumi Japanese with Shun", "zh": "Shun 老師的睡前慢速日文，N5～N4", "level": "N5～N4", "rss": "https://feeds.redcircle.com/fe1d6a62-5655-4d08-8b11-8001116304ce", "site": "https://redcircle.com/shows/oyasumi-japanese-with-shun"},
     {"id": "easyjp", "title": "EASY JAPANESE PODCAST", "zh": "MASA 和 ASAMI 的生活日文，約 10 分鐘", "level": "初中級", "rss": "https://feed.podbean.com/easyjapanese/feed.xml", "site": "https://easyjapanese.podbean.com/"},
     {"id": "momoko", "title": "Momoko To Nihongo（あさラジオ）", "zh": "生活話題，約 15～18 分鐘", "level": "初中級", "rss": "https://anchor.fm/s/14f00410/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/momoko-to-nihongo"},
+    {"id": "studylab", "title": "Japanese Study Lab Podcast【N5-4】", "zh": "N5～N4 程度，每集 4～5 分鐘，配合初級課本的主題", "level": "N5～N4", "rss": "https://anchor.fm/s/11691a110/podcast/rss", "site": "https://creators.spotify.com/pod/show/japanese-study-lab"},
+    {"id": "chiaki", "title": "Chiaki's Nihongo Café", "zh": "Chiaki 用簡單日文聊日本文化的「為什麼」，約 11～12 分鐘", "level": "初中級", "rss": "https://anchor.fm/s/1050734a0/podcast/rss", "site": "https://creators.spotify.com/pod/show/chiaki-nihongo-cafe"},
+    {"id": "kiki", "title": "Real Japanese Podcast with Kiki", "zh": "N4～N3，日本日常生活的口語小故事，約 10～13 分鐘，練習聽動漫日劇裡那種自然說法", "level": "N4～N3", "rss": "https://anchor.fm/s/11447d500/podcast/rss", "site": "https://creators.spotify.com/pod/show/kiki-japanese"},
     {"id": "noriko", "title": "Learn Japanese with Noriko", "zh": "Noriko 老師和來賓聊天，約 20 分鐘，中級", "level": "中級", "rss": "https://anchor.fm/s/1380f800/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/japanese-with-noriko"},
 ]
 KEEP = 10  # 每個節目列出最新幾集

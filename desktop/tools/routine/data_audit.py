@@ -65,3 +65,38 @@ for f in (D / "ex").glob("*.json"):
                 warn(f"例句翻譯有簡體字（{k}）：{z}")
 print(f"字典例句 {nex} 句")
 print("資料完整性：", "全部 OK" if not bad else f"{bad} 個問題")
+
+# ---------- 聽力 ----------
+pi = D / "podcast" / "index.json"
+if pi.exists():
+    idx = json.loads(pi.read_text("utf-8"))
+    n_ep = n_line = n_nozh = 0
+    for s in idx["shows"]:
+        if not s["eps"]:
+            warn(f"聽力：{s['title']} 一集都沒有（RSS 可能失效）")
+        for e in s["eps"]:
+            if e["tr"] == -1:
+                print(f"  （{s['id']} {e['t'][:20]} 整集聽不到說話）")
+            if e["tr"] != 1:
+                continue
+            f = D / "podcast" / s["id"] / f"{e['id']}.json"
+            if not f.exists():
+                warn(f"聽力：{s['id']} {e['id']} 標記有逐字稿但檔案不見了")
+                continue
+            d = json.loads(f.read_text("utf-8"))
+            n_ep += 1
+            L = d["lines"]
+            n_line += len(L)
+            n_nozh += sum(1 for l in L if not l.get("zh"))
+            if any(b["s"] < a["s"] for a, b in zip(L, L[1:])):
+                warn(f"聽力：{s['id']} {e['t'][:20]} 時間軸倒退")
+            fast = [l for l in L if l["e"] > l["s"] and len(re.sub(r"\{([^{}|]*)\|[^{}]*\}", r"\1", l["ja"])) / (l["e"] - l["s"]) > 14]
+            if len(fast) > max(3, len(L) // 10):
+                warn(f"聽力：{s['id']} {e['t'][:20]} 有 {len(fast)} 句唸太快（每秒超過 14 字，可能對時錯誤）")
+            if d.get("dur") and L and L[-1]["e"] < d["dur"] * 0.6:
+                warn(f"聽力：{s['id']} {e['t'][:20]} 逐字稿只對到 {round(L[-1]['e'] / d['dur'] * 100)}%")
+            bad_zh = simplified_chars("".join(l.get("zh", "") for l in L))
+            if bad_zh:
+                warn(f"聽力：{s['id']} {e['t'][:20]} 翻譯有簡體字 {''.join(bad_zh)}")
+    print(f"聽力：{len(idx['shows'])} 個節目，{n_ep} 集有逐字稿，{n_line} 句，{n_nozh} 句還沒翻譯（更新：{idx.get('updated')}）")
+    print("資料完整性（含聽力）：", "全部 OK" if not bad else f"{bad} 個問題")

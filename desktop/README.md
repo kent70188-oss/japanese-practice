@@ -6,6 +6,8 @@
 
 ## 下一版（尚未發布）
 
+- 例行檢查（12/10 10:30）：新增教學 4 課：た形和「〜たことがあります」、在餐廳和居酒屋點餐、口語縮短的說法（てる、ちゃう、なきゃ、じゃん）、零基礎怎麼用這個 App 每天學（新分類「學習方法」）。新增情境對話「打電話跟店長請病假」。聽力新增 3 個節目：Japanese Study Lab Podcast、Chiaki's Nihongo Café、Real Japanese Podcast with Kiki。例行檢查的資料完整性加上聽力（翻譯缺漏、簡體字、時間軸倒退、唸太快、對到比例）。
+
 - 新增「聽力」（選單）：7 個適合學習者的日文 Podcast（Nihongo con Teppei、Learn Japanese with Sally、Japanese with Shun、Oyasumi Japanese with Shun、EASY JAPANESE PODCAST、Momoko To Nihongo、Learn Japanese with Noriko）。GitHub Actions 每 2 小時抓新集數，用 AI（faster-whisper）聽寫日文逐字稿和時間，翻成中文、加假名注音。每一句可以點播、長按查字，中文可以關掉，可以下載到手機離線聽，會記住上次聽到哪裡。首頁今日任務多了「聽力」（聽 5 分鐘以上算完成），這 7 天報告多了聽力分鐘數。
 - 新增「情境對話練習」（教學頁）：便利商店結帳、在車站問路和轉車、打工面試（居酒屋）。預設先自己想再看選項，選完說明為什麼（含敬語和常體）；做完後你說的句子進句子複習。
 - 新增教學「打工與生活」3 課：租房子、去銀行開戶、辦手機門號。
