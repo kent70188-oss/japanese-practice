@@ -44,13 +44,16 @@ FEEDS = [
     {"id": "sidequest", "title": "サイドクエストラジオ（Side Quest Radio）", "zh": "N5～N4，慢速清楚，兩位主持人聊遊戲和新聞，約 10～11 分鐘", "level": "N5～N4", "rss": "https://anchor.fm/s/11ac13f0c/podcast/rss", "site": "https://creators.spotify.com/pod/show/sidequestradio"},
     {"id": "jfiles", "title": "J-Files: Learn Japanese with Stories", "zh": "用簡單日文說有趣的故事，N5～N2，約 14～17 分鐘", "level": "初中級", "rss": "https://anchor.fm/s/117012710/podcast/rss", "site": "https://creators.spotify.com/pod/show/j-files"},
     {"id": "noriko", "title": "Learn Japanese with Noriko", "zh": "Noriko 老師和來賓聊天，約 20 分鐘，中級", "level": "中級", "rss": "https://anchor.fm/s/1380f800/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/japanese-with-noriko"},
+    {"id": "kanami", "title": "Kanami Sensei の Nihongo: Beginners", "zh": "合格日文老師 Kanami，給完全零基礎（N5 以前）的超慢速日文，約 10 分鐘，官網有免費文字稿", "level": "初級", "rss": "https://feeds.transistor.fm/kanami-sensei-nihongo-beginners", "site": "https://www.japademy.com/japanese-listening-practice"},
+    {"id": "sayuri", "title": "にほんごタイム（Learn Japanese with Sayuri）", "zh": "Sayuri 用慢速 N5 程度日文介紹日本文化、新聞和生活，約 10～13 分鐘，部落格有文字稿", "level": "初級", "rss": "https://anchor.fm/s/d9ef502c/podcast/rss", "site": "https://blog.nihongo-sayuri.com/"},
+    {"id": "emi", "title": "CHOTTO NIHONGO（Easy Japanese Podcast with Emi-sensei）", "zh": "Emi 老師慢速聊日本生活（麥當勞、一個人唱 KTV、寫信），N4～N3，約 9～16 分鐘", "level": "N4～N3", "rss": "https://anchor.fm/s/fb53d094/podcast/rss", "site": "https://en-nihongo.com/podcast"},
 ]
 KEEP = 10  # 每個節目列出最新幾集
 ITUNES = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
 MODEL = "small"
 
 
-TZV = 2  # 標題翻譯的做法改了就加 1，舊的標題會重翻
+TZV = 3  # 標題翻譯的做法改了就加 1，舊的標題會重翻
 JA = re.compile(r"[\u3040-\u30ff\u4e00-\u9fff]")
 BOILER = re.compile(r"(?i)(japanese|nihongo)\s*(podcast|listening|radio)|podcast for (beginners|listening)|listening practice|^\s*japanese\s*$")
 
@@ -64,6 +67,23 @@ def title_src(t):
     s = ja[0] if ja else parts[0]
     s = re.sub(r"[（(][ぁ-んー]+[）)]", "", s)  # 立冬（りっとう）→ 立冬：括號裡的讀音不用翻
     return s.strip() or t
+
+
+KANJI_RUN = re.compile(r"[一-龯々]{2,}")
+LATIN_RUN = re.compile(r"[A-Za-zÀ-ž]+(?:[ -][A-Za-zÀ-ž]+)*")
+
+
+def keep_kanji(src, zh):
+    """英文標題裡夾一串漢字（例如「5 Basic Kanji 行来止立歩」），翻譯常把漢字變成羅馬拼音：換回原本的漢字"""
+    runs = [k for k in KANJI_RUN.findall(src) if k not in zh]
+    if not runs or JA.search(re.sub(r"[一-龯々]", "", src)):
+        return zh
+    lat = [m for m in LATIN_RUN.finditer(zh) if m.group(0).lower() not in src.lower()]
+    if len(lat) != len(runs):
+        return zh
+    for m, k in zip(reversed(lat), reversed(runs)):
+        zh = zh[: m.start()] + k + zh[m.end():]
+    return zh
 
 
 def eid(guid):
@@ -171,7 +191,7 @@ def main():
     need = [e for s in shows for e in s["eps"] if not e.get("tz")]
     if need:
         for e, z in zip(need, translate_many([title_src(e["t"]) for e in need])):
-            e["tz"] = z
+            e["tz"] = keep_kanji(title_src(e["t"]), z)
     for s in shows:
         for e in s["eps"]:
             e["tz"] = tw(e.get("tz", ""), convert=False)

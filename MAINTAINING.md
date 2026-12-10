@@ -106,7 +106,11 @@ git pull --rebase && git push origin main
 | サイドクエストラジオ（Side Quest Radio） | https://anchor.fm/s/11ac13f0c/podcast/rss | N5～N4，約 10～11 分鐘 | 新節目（目前 3 集），2026-12-10 16:30 加入 |
 | J-Files: Learn Japanese with Stories | https://anchor.fm/s/117012710/podcast/rss | N5～N2，約 14～17 分鐘，每週 | 故事型，2026-12-10 16:30 加入 |
 
-不採用（2026-12-10 看過）：YAHHO! First Japanese with Kimi（用英文講解為主）、NIHONGO CANDY（主要用英文講解，AI 用日文聽寫會出錯）、YUYUの日本語Podcast（每集 40～50 分鐘，太長）、Okkei Japanese Podcast（偏中高級、20～40 分鐘）。
+| Kanami Sensei の Nihongo: Beginners | https://feeds.transistor.fm/kanami-sensei-nihongo-beginners | N5 以前，約 10～13 分鐘，約每月 | 超慢速、官網有免費文字稿，2026-12-10 22:30 加入 |
+| にほんごタイム（Learn Japanese with Sayuri） | https://anchor.fm/s/d9ef502c/podcast/rss | N5 程度，約 10～13 分鐘 | 說明有繁體中文，部落格有文字稿，2026-12-10 22:30 加入 |
+| CHOTTO NIHONGO（Emi-sensei） | https://anchor.fm/s/fb53d094/podcast/rss | N4～N3，約 9～16 分鐘 | 2026-12-10 22:30 加入 |
+
+不採用（2026-12-10 看過）：YAHHO! First Japanese with Kimi（用英文講解為主）、NIHONGO CANDY（主要用英文講解，AI 用日文聽寫會出錯）、YUYUの日本語Podcast（每集 40～50 分鐘，太長）、Okkei Japanese Podcast（偏中高級、20～40 分鐘）、やさしい日本語じかん（Megumi，每集 20～38 分鐘，太長）。
 
 之後可以考慮：Japanese Go 日本語ゴー（https://feeds.acast.com/public/shows/65ceb39bf7b2590016aef974，N3 程度、約 11 分鐘），等程度到 N4 以上再加。
 
