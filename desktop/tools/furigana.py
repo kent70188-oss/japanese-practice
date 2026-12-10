@@ -12,7 +12,19 @@ READING_FIX = {("私", "わたくし"): "わたし", ("日本", "にっぽん"):
 PRE = {f"{d}曜日": f"{{{d}曜日|{r}ようび}}" for d, r in zip("月火水木金土日", ["げつ", "か", "すい", "もく", "きん", "ど", "にち"])}
 PRE |= {"一日": "{一日|いちにち}", "二日": "{二日|ふつか}", "三日": "{三日|みっか}", "四日": "{四日|よっか}", "五日": "{五日|いつか}", "六日": "{六日|むいか}",
         "七日": "{七日|なのか}", "八日": "{八日|ようか}", "九日": "{九日|ここのか}", "十日": "{十日|とおか}", "二十日": "{二十日|はつか}", "一人": "{一人|ひとり}", "二人": "{二人|ふたり}"}
-PRE_RE = re.compile("|".join(sorted(map(re.escape, PRE), key=len, reverse=True)))
+# 阿拉伯數字的日期、人數（Podcast 逐字稿常寫成 1日、2人）
+for _d, _r in zip(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "20"], ["いちにち", "ふつか", "みっか", "よっか", "いつか", "むいか", "なのか", "ようか", "ここのか", "とおか", "はつか"]):
+    PRE[f"{_d}日"] = f"{{{_d}日|{_r}}}"
+PRE |= {"1人": "{1人|ひとり}", "2人": "{2人|ふたり}", "14日": "{14日|じゅうよっか}", "24日": "{24日|にじゅうよっか}"}
+# 〜日間（三日間 みっかかん）、一日中（いちにちじゅう）
+for _k, _v in list(PRE.items()):
+    if _k.endswith("日") and not _k.endswith("曜日"):
+        _w, _r = _v[1:-1].split("|")
+        PRE[_k + "間"] = f"{{{_w}間|{_r}かん}}"
+        if _r == "いちにち":
+            PRE[_k + "中"] = f"{{{_w}中|いちにちじゅう}}"
+# 前面還有數字（十一日、11日、21日）就不是這些特別念法
+PRE_RE = re.compile(r"(?<![0-9０-９〇一二三四五六七八九十百])(?:" + "|".join(sorted(map(re.escape, PRE), key=len, reverse=True)) + ")")
 KANJI = re.compile(r"[㐀-鿿豈-﫿々〆ヶ]")
 _tagger = None
 
@@ -65,6 +77,7 @@ def annotate(text):
         return text
     # 已經寫好注音的部分以外，先換掉固定說法
     text = "".join(seg if k % 2 else PRE_RE.sub(lambda m: PRE[m.group(0)], seg) for k, seg in enumerate(re.split(r"(\{[^{}|]*\|[^{}]*\})", text)))
+    text = "".join(seg if k % 2 else re.sub(r"(?<=[0-9])月(?![曜日])", "{月|がつ}", re.sub(r"(?<=[0-9])日", "{日|にち}", seg)) for k, seg in enumerate(re.split(r"(\{[^{}|]*\|[^{}]*\})", text)))
     out = []
     for k, seg in enumerate(re.split(r"(\{[^{}|]*\|[^{}]*\})", text)):
         if k % 2 == 1 or not KANJI.search(seg):

@@ -85,6 +85,9 @@ def bad_zh(src, zh):
         return True
     if len(KANA.findall(zh)) > 2:
         return True
+    # 假名的字被翻成羅馬拼音（例如 はず → hazu）：原文沒有的英文字
+    if not re.search(r"[A-Za-z]", src or "") and re.search(r"\b[a-z]{3,}\b", zh):
+        return True
     letters = sum(c.isascii() and c.isalpha() for c in zh)
     src_letters = sum(c.isascii() and c.isalpha() for c in src or "")
     return letters > 0.6 * len(zh.replace(" ", "")) and src_letters < 0.5 * len((src or "").replace(" ", ""))
