@@ -38,6 +38,7 @@ export async function renderListen(root, sid, eid) {
   const shows = idx.shows.filter((s) => inLevel(s, lv));
   L.sid = want ? want.id : shows.find((s) => s.id === (P.show?.id || st.listenShow))?.id || shows[0]?.id || null;
   if (eid) L.open = eid;
+  else if (P.ep && !L.open && L.sid === P.show?.id) L.open = P.ep.id;
   else if (L.open && !idx.shows.find((s) => s.id === L.sid)?.eps.some((e) => e.id === L.open)) L.open = null;
   const s = idx.shows.find((x) => x.id === L.sid);
 
@@ -382,9 +383,54 @@ export function listenInput(e) {
   return true;
 }
 
-// 離開聽力頁：記住聽到哪裡，停止播放；放大的逐字稿收起來
+// ---------- 換到別的頁面：繼續播放，最上面留一條播放列（跟英文練習一樣） ----------
+// 暫停／繼續、回到聽力、✕ 關閉（停止播放）；手機上往上滑也可以關閉
+const mp = document.createElement('div');
+mp.id = 'mini-player';
+mp.className = 'hidden';
+mp.innerHTML = '<button class="mp-play" aria-label="暫停">❚❚</button><div class="mp-t"><b></b><span></span></div><button class="mp-back">回到聽力</button><button class="mp-close" aria-label="關閉播放列（停止播放）">✕</button>';
+document.body.append(mp);
+const onListenPage = () => ['listen', 'show', 'ep'].includes($('#view')?.dataset.page);
+function tickMini() {
+  const a = P.audio;
+  const show = !!a && !onListenPage() && (a.currentTime > 0 || !a.paused) && !a.ended;
+  mp.classList.toggle('hidden', !show);
+  document.body.classList.toggle('has-mini', show);
+  if (!show) return;
+  mp.querySelector('b').textContent = P.ep.tz || P.ep.t;
+  mp.querySelector('span').textContent = `${P.show.title}　${fmt(a.currentTime)}${a.duration ? ` / ${fmt(a.duration)}` : ''}${a.paused ? '　已暫停' : ''}`;
+  const pb = mp.querySelector('.mp-play');
+  pb.textContent = a.paused ? '▶' : '❚❚';
+  pb.setAttribute('aria-label', a.paused ? '繼續播放' : '暫停');
+}
+setInterval(tickMini, 500);
+mp.addEventListener('click', (e) => {
+  const a = P.audio;
+  if (e.target.closest('.mp-play') && a) a.paused ? a.play().catch(() => toast('播放不了，請檢查網路')) : a.pause();
+  if (e.target.closest('.mp-close')) stopAudio();
+  if (e.target.closest('.mp-back') && P.ep) location.hash = `#ep/${P.show.id}/${P.ep.id}`;
+  tickMini();
+});
+let sy = null;
+mp.addEventListener('touchstart', (e) => (sy = e.touches[0].clientY), { passive: true });
+mp.addEventListener('touchmove', (e) => {
+  if (sy == null) return;
+  const dy = e.touches[0].clientY - sy;
+  mp.style.transform = dy < 0 ? `translateY(${dy}px)` : '';
+  mp.style.opacity = dy < 0 ? String(Math.max(0.2, 1 + dy / 80)) : '';
+}, { passive: true });
+mp.addEventListener('touchend', (e) => {
+  const dy = (e.changedTouches[0]?.clientY ?? sy) - sy;
+  sy = null;
+  mp.style.transform = '';
+  mp.style.opacity = '';
+  if (dy < -40) stopAudio(), tickMini();
+});
+
+// 換頁時：記住聽到哪裡（不停止播放）；放大的逐字稿收起來
 export function leaveListen() {
   L.big = false;
-  stopAudio();
+  savePos();
+  setTimeout(tickMini, 0);
 }
-export const afterListenRender = markOffline;
+export const afterListenRender = () => (tickMini(), markOffline());

@@ -442,3 +442,15 @@ body:has(.tr-box.big) .nav, body:has(.tr-box.big) #nav-fab { display: none !impo
 /* 放大／縮小：有框、字是主色，一眼看得到 */
 .tr-tools .tr-bigbtn { height: 34px; padding: 0 14px; border: 1.5px solid var(--accent); border-radius: 17px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-weight: 700; }
 .tr-tools .tr-bigbtn:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+
+/* 正在聽的節目：換到別的頁面時固定在最上面（跟英文練習一樣） */
+#mini-player { position: fixed; left: 8px; right: 8px; top: calc(6px + env(safe-area-inset-top)); z-index: 70; display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 8px; border: 1px solid var(--stroke); border-radius: 12px; background: var(--card); box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+#mini-player.hidden { display: none; }
+#mini-player .mp-t { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 18px; }
+#mini-player .mp-t b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mini-player .mp-t span { font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mini-player button { flex: none; height: 38px; border: 0; border-radius: 19px; background: var(--layer); color: var(--text); font: 600 14px var(--font); padding: 0 12px; cursor: pointer; }
+#mini-player .mp-play { width: 42px; padding: 0; background: var(--accent); color: var(--on-accent); font-size: 16px; }
+#mini-player .mp-close { width: 38px; padding: 0; font-size: 16px; color: var(--text-2); background: transparent; }
+body.has-mini #view { padding-top: calc(62px + env(safe-area-inset-top)); }
+@media (min-width: 761px) { #mini-player { left: auto; right: 16px; top: 12px; width: 420px; } }

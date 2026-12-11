@@ -288,9 +288,21 @@ if (trs.length) {
   await p.click('[data-trbig]');
   await p.waitForTimeout(300);
   ok(await p.evaluate(() => !document.getElementById('tr-box').classList.contains('big')), '縮小：回到原本的版面');
-  await p.click('[data-pod="pp"]').catch(() => {});
+  // 換到別的頁面：繼續播放，最上面有播放列（跟英文練習一樣）
+  await p.evaluate(() => document.querySelector('[data-pod="pp"]')?.getAttribute('aria-label') === '播放' && document.querySelector('[data-pod="pp"]').click());
+  await go('words');
+  await p.waitForTimeout(1200);
+  const mini = await p.evaluate(() => ({ show: !document.getElementById('mini-player').classList.contains('hidden'), t: document.querySelector('#mini-player b')?.textContent }));
+  ok(mini.show && mini.t, `換到別的頁面：上方有正在聽的播放列（${mini.t}）`);
+  await sane('有播放列時的單字頁');
+  await p.click('#mini-player .mp-back');
+  await p.waitForTimeout(1200);
+  ok(await p.evaluate(() => location.hash.startsWith('#ep/') && !document.getElementById('pod-player').classList.contains('hidden') && document.getElementById('mini-player').classList.contains('hidden')), '按「回到聽力」：回到聽力頁，播放列在上面');
   await go('home');
-  ok(await p.evaluate(() => !document.querySelector('#pod-player')), '離開聽力頁就停止播放');
+  await p.waitForTimeout(800);
+  await p.click('#mini-player .mp-close');
+  await p.waitForTimeout(800);
+  ok(await p.evaluate(() => document.getElementById('mini-player').classList.contains('hidden')), '按 ✕：停止播放，播放列收起來');
 }
 
 console.log('錯題練習');
