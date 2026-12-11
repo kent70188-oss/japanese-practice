@@ -178,16 +178,9 @@ def transcribe(audio_url):
     return [(round(s.start, 2), round(s.end, 2), s.text.strip()) for s in segs if s.text.strip()], len(audio) / 16000
 
 
-def english_only(t):
-    return len(re.findall(r"[ぁ-んァ-ン一-龯]", t)) <= 1 and sum(c.isascii() and c.isalpha() for c in t) >= 10
-
-
 def to_lines(segs):
     """把很短的片段併到下一句（一句至少約 1.5 秒或 8 個字），避免畫面上一堆碎句"""
     out = []
-    # 節目中間插播的英文廣告（Whisper 會照聽寫成英文）：整句幾乎都是英文字母就不要
-    # （整句幾乎沒有日文、只有英文的才拿掉；日文夾英文的句子保留）
-    segs = [(s, e, t) for s, e, t in segs if not english_only(t)]
     for s, e, t in segs:
         if out and (out[-1]["e"] - out[-1]["s"] < 1.5 or len(out[-1]["ja"]) < 8) and not re.search(r"[。？！?!]$", out[-1]["ja"]):
             out[-1]["e"] = e
