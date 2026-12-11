@@ -12,7 +12,7 @@ import { renderWords, wordsClick, quizCard } from './words.js';
 import { getBook } from './book.js';
 import { renderDialog, dialogClick } from './dialogs.js';
 import { renderScene, sceneClick } from './scenes.js';
-import { renderListen, renderShow, renderEp, listenClick, listenLevelClick } from './listen.js';
+import { renderListen, listenClick, listenChange, listenInput, leaveListen, afterListenRender } from './listen.js';
 import { initPop } from './pop.js';
 import { today, addDays } from './srs.js';
 
@@ -34,9 +34,9 @@ const ROUTES = {
   settings: renderSettings,
   dialog: (el, id) => renderDialog(el, id),
   scene: (el, id) => renderScene(el, id),
-  listen: renderListen,
-  show: (el, id) => renderShow(el, id),
-  ep: (el, s, e) => renderEp(el, s, e),
+  listen: (el) => renderListen(el).then(afterListenRender),
+  show: (el, id) => renderListen(el, id).then(afterListenRender),
+  ep: (el, s, e) => renderListen(el, s, e).then(afterListenRender),
 };
 const TAB_OF = { quiz: 'words', scene: 'words', dialog: 'lessons', show: 'listen', ep: 'listen', lesson: 'lessons', kana: 'lessons', drill: 'lessons', review: 'lessons', word: 'dict' };
 
@@ -51,6 +51,8 @@ async function route() {
   document.querySelectorAll('.nav [data-tab]').forEach((b) => b.toggleAttribute('aria-current', b.dataset.tab === tab));
   document.querySelector('.nav [aria-current]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   const el = view();
+  // 離開聽力頁就停止播放（記住聽到哪裡）
+  if (['listen', 'show', 'ep'].includes(el.dataset.page) && !['listen', 'show', 'ep'].includes(name)) leaveListen();
   el.dataset.page = name;
   try {
     await fn(el, ...args);
@@ -189,8 +191,7 @@ async function onClick(e) {
   if (page === 'words' && (await wordsClick(e, view()))) return;
   if (page === 'dialog' && dialogClick(e, view())) return;
   if (page === 'scene' && (await sceneClick(e, view()))) return;
-  if (page === 'ep' && listenClick(e)) return;
-  if (page === 'listen' && (await listenLevelClick(e, view()))) return;
+  if (['listen', 'show', 'ep'].includes(page) && (await listenClick(e, view()))) return;
   if (['lesson', 'drill', 'review'].includes(page)) lessonsClick(e, view());
 }
 
@@ -243,3 +244,11 @@ start();
   }, { capture: true, passive: true });
   addEventListener('hashchange', () => showNav(true));
 }
+
+// 聽力：選節目、改速度、拖動進度
+document.addEventListener('change', (e) => {
+  if (['listen', 'show', 'ep'].includes(view().dataset.page)) listenChange(e, view());
+});
+document.addEventListener('input', (e) => {
+  if (['listen', 'show', 'ep'].includes(view().dataset.page)) listenInput(e);
+});

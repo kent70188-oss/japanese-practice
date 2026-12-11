@@ -248,19 +248,49 @@ ok((await p.textContent('[data-scall]')).includes('全部都在單字本'), '整
 console.log('聽力');
 await go('listen');
 await sane('聽力');
+ok((await p.$$('.m-lgroups [data-lslv]')).length === 3, '聽力：上面有程度選項（初級、初級＋初中級、全部）');
 await p.click('[data-lslv="all"]');
-await p.waitForTimeout(300);
-const eps = await p.$$('a[href^="#ep/"]');
-ok(eps.length > 0, `聽力有可以聽的集數（${eps.length}）`);
-if (eps.length) {
-  await eps[0].click();
-  await p.waitForSelector('.ls-line');
-  await sane('聽力：一集');
-  ok((await p.$$('.ls-line')).length > 5, '有逐字稿');
-  await p.uncheck('#ls-zh');
-  ok(await p.evaluate(() => document.getElementById('ls-lines').classList.contains('nozh')), '中文翻譯可以關掉');
-  await p.check('#ls-zh');
-  await go('listen');
+await p.waitForTimeout(400);
+const nShow = (await p.$$('#pod-feed option')).length;
+ok(nShow > 3, `聽力：節目選單有 ${nShow} 個節目`);
+// 換節目
+const shows = await p.$$eval('#pod-feed option', (os) => os.map((o) => o.value));
+await p.selectOption('#pod-feed', shows[1]);
+await p.waitForTimeout(400);
+ok((await p.$$('.pod-ep')).length > 0, '聽力：換節目後有集數卡片');
+const trs = await p.$$('[data-tr]');
+ok(trs.length > 0, `聽力有可以看逐字稿的集數（${trs.length}）`);
+if (trs.length) {
+  await trs[0].click();
+  await p.waitForSelector('.tr-line');
+  await sane('聽力：逐字稿');
+  ok((await p.$$('.tr-line')).length > 5, '有逐字稿');
+  ok(/收起逐字稿/.test(await p.textContent('.pod-ep.on')), '點標題打開逐字稿，卡片上顯示「收起逐字稿」');
+  await p.click('[data-trmode="ja"]');
+  ok(await p.evaluate(() => getComputedStyle(document.querySelector('.tr-zh')).display === 'none'), '只看日文：中文藏起來');
+  await p.click('[data-trmode="zh"]');
+  ok(await p.evaluate(() => getComputedStyle(document.querySelector('.tr-ja')).display === 'none'), '中文翻譯：日文藏起來');
+  await p.click('[data-trmode="both"]');
+  const s0 = await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.tr-ja')).fontSize));
+  await p.click('[data-trsize="2"]');
+  ok((await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.tr-ja')).fontSize))) > s0, 'A＋ 字變大');
+  await p.click('[data-trsize="-2"]');
+  // 播放：上方出現播放列（倒退 10 秒、速度）
+  await p.click('.pod-ep.on [data-ep]');
+  await p.waitForTimeout(800);
+  ok(await p.evaluate(() => !document.getElementById('pod-player').classList.contains('hidden') && !!document.querySelector('[data-pod="back10"]') && !!document.getElementById('pod-rate')), '按 🔊 播放：上方出現播放列（倒退 10 秒、速度）');
+  await sane('聽力：播放中');
+  // 放大到整個畫面
+  await p.click('[data-trbig]');
+  await p.waitForTimeout(300);
+  const big = await p.evaluate(() => { const r = document.getElementById('tr-box').getBoundingClientRect(); return { full: r.top <= 1 && r.height >= innerHeight - 2, nav: getComputedStyle(document.querySelector('.nav')).display, trp: !!document.querySelector('[data-trp]') }; });
+  ok(big.full && big.nav === 'none' && big.trp, `放大：逐字稿佔滿整個畫面、選單收起來、有播放／暫停 ${JSON.stringify(big)}`);
+  await p.click('[data-trbig]');
+  await p.waitForTimeout(300);
+  ok(await p.evaluate(() => !document.getElementById('tr-box').classList.contains('big')), '縮小：回到原本的版面');
+  await p.click('[data-pod="pp"]').catch(() => {});
+  await go('home');
+  ok(await p.evaluate(() => !document.querySelector('#pod-player')), '離開聽力頁就停止播放');
 }
 
 console.log('錯題練習');
