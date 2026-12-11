@@ -70,14 +70,16 @@
     }
     return (have = s);
   }
+  // 最多每 3 秒存一次進度（下載到一半關掉 App，下次接著下載）
   let saveT = null;
   const remember = () => {
-    clearTimeout(saveT);
+    if (saveT) return;
     saveT = setTimeout(() => {
+      saveT = null;
       try {
         localStorage.setItem(HAVE_KEY, JSON.stringify([...have]));
       } catch {}
-    }, 1500);
+    }, 3000);
   };
   // 清單上沒有、但其實已經在手機裡的（以前查字典時順便存的）：下載前先看一下，不重複下載
   const inCache = async (c, u) => !!(await c.match(u).catch(() => null));
