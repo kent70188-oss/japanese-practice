@@ -1,3 +1,15 @@
 /* 手機網頁版（加到主畫面）額外的排版；主要的手機排版在 styles.css 的 @media (max-width: 760px) */
 html.web body { overscroll-behavior-y: none; }
 html.web .nav a { -webkit-tap-highlight-color: transparent; }
+
+/* 離線使用 */
+#off-box .row-f { display: flex; align-items: center; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+#off-box input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); }
+.off-list { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.off-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 12px; border: 1px solid var(--stroke); border-radius: 8px; background: var(--layer); }
+.off-list b { font-size: 15px; }
+.off-list small { grid-column: 1; color: var(--text-2); font-size: 13px; }
+.off-list span { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 13px; white-space: nowrap; }
+.off-ok { color: #2e9d58; font-weight: 600; }
+.off-bar { display: block; height: 6px; border-radius: 3px; background: var(--stroke); overflow: hidden; margin: 6px 0; }
+.off-bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }

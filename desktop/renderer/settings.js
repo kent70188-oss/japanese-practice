@@ -44,8 +44,7 @@ export async function renderSettings(root) {
   </section>
   ${window.JP_WEB ? `<section class="card">
     <h2>離線使用</h2>
-    <p class="muted small">App 本身已經存在手機裡，沒網路也能打開。查過的字會順便存起來；想要沒網路也能查所有常用字，可以一次下載常用字典和例句（約 15 MB）。</p>
-    <div class="q-actions wrap"><button class="btn" id="off-dl">下載常用字典</button></div><p class="muted small" id="off-msg"></p>
+    <div id="off-box"><p class="muted small">讀取中…</p></div>
   </section>` : ''}
   <section class="card">
     <h2>備份</h2>
@@ -106,35 +105,6 @@ export async function renderSettings(root) {
       toast(err.message || String(err));
     }
   };
-  $('#off-dl', root)?.addEventListener('click', async (e) => {
-    const b = e.target;
-    const msg = $('#off-msg', root);
-    b.disabled = true;
-    const files = ['n5.json', 'lessons.json'];
-    for (let i = 0; i < 256; i++) {
-      const h = i.toString(16).padStart(2, '0');
-      files.push(`dict/${h}.json`, `ex/${h}.json`);
-    }
-    let done = 0;
-    let bad = 0;
-    const next = async () => {
-      while (files.length) {
-        const f = files.shift();
-        try {
-          const c = await caches.open('jp-data');
-          const r = await fetch('data/' + f, { cache: 'no-cache' });
-          if (r.ok) await c.put(new URL('data/' + f, location.href).href, r);
-          else bad++;
-        } catch {
-          bad++;
-        }
-        done++;
-        if (msg.isConnected) msg.textContent = `下載中… ${done} / 514`;
-      }
-    };
-    await Promise.all([next(), next(), next(), next()]);
-    if (msg.isConnected) msg.textContent = bad ? `完成，但有 ${bad} 個檔案沒下載成功，可以再按一次。` : '下載好了，沒網路也能查常用字。';
-    b.disabled = false;
-  });
+  window.JP_OFFLINE?.render();
   cloud.mount($('#cloud-box', root));
 }

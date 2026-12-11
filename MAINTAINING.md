@@ -41,6 +41,15 @@ python3 tools/build_web.py ..             # 建手機版到倉庫根目錄
 
 自己寫的內容（教學、例句）寫 `{漢字|かな}` 可以指定注音；沒寫的會自動加（AI 讀音偶爾會錯，看到錯就手動寫）。
 
+## 手機版離線（desktop/tools/web_offline.js、web_sw.js）
+
+- 打開 App 4 秒後在背景自動下載（設定可關）。依序五包：教學／單字／常用字典／例句（約 16 MB）→ 聽力逐字稿（約 6 MB）→ 完整字典（約 67 MB）→ 例句 AI 語音（約 230 MB）→ Podcast 音檔（每個節目最新 N 集，預設 3 集）。
+- 清單每次從網站最新資料算（podcast/index.json、exsay/index.json），新集數、新語音會自動補；Podcast 音檔只留最新 N 集，舊的自動刪。
+- 已存的檔案記在 localStorage `jp-offline-have`（例句語音兩萬多個檔，列出整個快取會出錯），每次隨機抽查幾個還在不在。
+- Podcast 音檔要對方網站允許跨網站下載（CORS）才存得了；不允許的節目（anchor／Spotify、blubrry 等）會記在 `jp-offline-blocked`，一週後再試，設定頁會列出來。不另外轉存別人的音檔。
+- 沒網路時 service worker 從手機播放音檔，支援拖動進度條（分段讀取）。
+- 測試：`node desktop/tests/_offline.mjs [網址]`（真的整包下載再斷網測，要 20～40 分鐘，不在例行檢查裡跑）。
+
 ## 自檢內容（desktop/tools/routine/check.sh）
 
 - 資料完整性（data_audit.py）：字典分檔、N5、教學、對話、場景、聽力（翻譯缺漏、時間軸、唸太快、對到比例）。

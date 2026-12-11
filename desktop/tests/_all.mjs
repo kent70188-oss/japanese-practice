@@ -70,6 +70,8 @@ async function sane(name) {
   ok(wide <= 1, `${name}：沒有超出畫面（${wide}px）`);
 }
 
+// 這個測試不要真的把幾百 MB 資料下載進來（離線下載另外用 _offline.mjs 測）
+await p.addInitScript(() => { if (!localStorage.getItem('jp-offline')) localStorage.setItem('jp-offline', JSON.stringify({ auto: false, eps: 3 })); });
 console.log('首頁');
 await p.goto(URL);
 await p.waitForSelector('.today-card');
@@ -340,6 +342,13 @@ ok(!JSON.stringify(bk).includes('secret-token'), '備份檔不含權杖');
 ok(bk.app === 'japanese-practice' && bk.ls['jp-srs'], '備份檔有單字進度');
 await p.evaluate((d) => window.api.importBackupData(d), bk);
 ok((await p.evaluate(() => localStorage.getItem('jp-cloud'))).includes('secret-token'), '還原備份不會清掉這台裝置的雲端設定');
+
+if (/^https?:/.test(URL)) {
+  await go('settings');
+  await p.waitForFunction(() => document.querySelectorAll('#off-box .off-list li').length >= 5, null, { timeout: 15000 }).catch(() => {});
+  const off = await p.evaluate(() => ({ n: document.querySelectorAll('#off-box .off-list li').length, auto: !!document.querySelector('#off-auto'), eps: !!document.querySelector('#off-eps') }));
+  ok(off.n >= 5 && off.auto && off.eps, `設定：離線使用有自動下載開關、Podcast 集數和 5 包資料的狀態（${off.n}）`);
+}
 
 console.log('小螢幕（iPhone SE，320px 寬）');
 await p.setViewportSize({ width: 320, height: 640 });

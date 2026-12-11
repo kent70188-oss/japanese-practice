@@ -27,6 +27,7 @@ for item in (ROOT / "renderer").iterdir():
 stamp = time.strftime("%m/%d %H:%M", time.gmtime(time.time() + 8 * 3600))  # 台灣時間
 (out / "bridge.js").write_text((ROOT / "tools" / "bridge_web.js").read_text("utf-8").replace("__VERSION__", f"v{VERSION}（手機版 {stamp} 更新）"), "utf-8")
 shutil.copyfile(ROOT / "tools" / "web.css", out / "web.css")
+shutil.copyfile(ROOT / "tools" / "web_offline.js", out / "web_offline.js")
 
 h = (out / "index.html").read_text("utf-8")
 h = h.replace('<html lang="zh-Hant"', '<html lang="zh-Hant" class="web"', 1)
@@ -40,7 +41,7 @@ h = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*/>', '''<meta name="
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="icon-180.png" />''', h, count=1, flags=re.S)
 h = h.replace('<link rel="stylesheet" href="styles.css" />', '<link rel="stylesheet" href="styles.css" />\n  <link rel="stylesheet" href="web.css" />', 1)
-h = h.replace('<script type="module" src="app.js"></script>', '<script type="module" src="app.js"></script>\n  <script src="sw-reg.js"></script>')
+h = h.replace('<script type="module" src="app.js"></script>', '<script type="module" src="app.js"></script>\n  <script src="sw-reg.js"></script>\n  <script src="web_offline.js"></script>')
 (out / "index.html").write_text(h, "utf-8")
 
 (out / "manifest.json").write_text(json.dumps({
