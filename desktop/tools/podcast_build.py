@@ -64,7 +64,7 @@ ITUNES = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
 MODEL = "small"
 
 
-TZV = 3  # 標題翻譯的做法改了就加 1，舊的標題會重翻
+TZV = 4  # 標題翻譯的做法改了就加 1，舊的標題會重翻
 JA = re.compile(r"[\u3040-\u30ff\u4e00-\u9fff]")
 BOILER = re.compile(r"(?i)(japanese|nihongo)\s*(podcast|listening|radio)|podcast for (beginners|listening)|listening practice|^\s*japanese\s*$")
 
@@ -209,8 +209,14 @@ def main():
     # 標題翻成中文
     need = [e for s in shows for e in s["eps"] if not e.get("tz")]
     if need:
-        for e, z in zip(need, translate_many([title_src(e["t"]) for e in need])):
-            e["tz"] = keep_kanji(title_src(e["t"]), z)
+        src = [title_src(e["t"]) for e in need]
+        # 英文標題裡夾的漢字（例如「Learn 5 Basic Kanji 走向回入出」）先換成記號，翻完再放回去，免得被翻成別的意思
+        runs = [KANJI_RUN.findall(s) if not JA.search(re.sub(r"[一-龯々]", "", s)) else [] for s in src]
+        masked = [s if not r else re.sub(KANJI_RUN, lambda m, it=iter(range(1, 99)): f"[{next(it)}]", s) for s, r in zip(src, runs)]
+        for e, s, r, z in zip(need, src, runs, translate_many(masked)):
+            for k, run in enumerate(r, 1):
+                z = z.replace(f"[{k}]", run).replace(f"［{k}］", run)
+            e["tz"] = keep_kanji(s, z)
     for s in shows:
         for e in s["eps"]:
             e["tz"] = fix_no(e["t"], tw(e.get("tz", ""), convert=False))
