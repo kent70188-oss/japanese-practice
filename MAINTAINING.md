@@ -135,8 +135,11 @@ git pull --rebase && git push origin main
 | japanese_Kirin（Slow Japanese Radio） | https://anchor.fm/s/108d4cda4/podcast/rss | N5～N4，約 5～7 分鐘，很頻繁 | 2026-12-11 16:30 加入 |
 | にほんごストーリー（Yuzu） | https://anchor.fm/s/10013f1e0/podcast/rss | A1～B1，約 5～9 分鐘，隔週 | 說明欄有文字稿，2026-12-11 16:30 加入 |
 | Japanese Go 日本語ゴー | https://feeds.acast.com/public/shows/65ceb39bf7b2590016aef974 | N3，約 10～12 分鐘 | 2026-12-11 16:30 加入 |
+| Japanese with Teppei and Noriko | https://teppeinorikojapanese.com/feed/podcast/ | N4～N3，兩位老師對話，每週 | 2026-12-11 22:30 加入 |
+| Japanese Study Lab【Intermediate (N3)】 | https://anchor.fm/s/11691ea80/podcast/rss | N3～N2，約 8～12 分鐘 | 2026-12-11 22:30 加入 |
+| Keisuke Real Japanese Podcast | https://anchor.fm/s/118636c6c/podcast/rss | N4～N3，約 12～20 分鐘；`maxmin: 25` 不收一小時的長篇 | 2026-12-11 22:30 加入 |
 
-不採用（2026-12-10 看過）：YAHHO! First Japanese with Kimi（用英文講解為主）、NIHONGO CANDY（主要用英文講解，AI 用日文聽寫會出錯）、YUYUの日本語Podcast（每集 40～50 分鐘，太長）、Okkei Japanese Podcast（偏中高級、20～40 分鐘）、やさしい日本語じかん（Megumi，每集 20～38 分鐘，太長）、NIHONGO CANDY（主要用英文講解）、Japanese Coach Ryo（新聞，偏中級，文字稿要付費）、Japanese Podcast – Easy Everyday News（每集 17～35 分鐘，太長）、OHAYO NIHONGO（每集 1 分鐘、以跟讀為主）、Learn Japanese Through Stories（長篇朗讀，每集 30 分鐘）。
+不採用（2026-12-10 看過）：YAHHO! First Japanese with Kimi（用英文講解為主）、NIHONGO CANDY（主要用英文講解，AI 用日文聽寫會出錯）、YUYUの日本語Podcast（每集 40～50 分鐘，太長）、Okkei Japanese Podcast（偏中高級、20～40 分鐘）、やさしい日本語じかん（Megumi，每集 20～38 分鐘，太長）、NIHONGO CANDY（主要用英文講解）、Japanese Coach Ryo（新聞，偏中級，文字稿要付費）、Japanese Podcast – Easy Everyday News（每集 17～35 分鐘，太長）、OHAYO NIHONGO（每集 1 分鐘、以跟讀為主）、Learn Japanese Through Stories（長篇朗讀，每集 30 分鐘）、Immersive Japanese（主要用英文講解）。
 
 之後可以考慮：Japanese Go 日本語ゴー（https://feeds.acast.com/public/shows/65ceb39bf7b2590016aef974，N3 程度、約 11 分鐘），等程度到 N4 以上再加。
 

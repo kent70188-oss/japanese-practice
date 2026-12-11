@@ -58,6 +58,9 @@ FEEDS = [
     {"id": "kirin", "title": "japanese_Kirin（Slow Japanese Radio）", "zh": "Kirin 用慢速日文聊日本學校打掃、便當、社團和口語「やばい」，約 5～7 分鐘，更新很頻繁", "level": "N5～N4", "rss": "https://anchor.fm/s/108d4cda4/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/japanese-kirin"},
     {"id": "yuzu", "title": "にほんごストーリー（Learn Japanese Through Stories with Yuzu）", "zh": "Yuzu 用為學習者寫的小故事練聽力，每集標 A1～B1，約 5～9 分鐘，說明欄有完整文字稿和文法重點", "level": "初級", "rss": "https://anchor.fm/s/10013f1e0/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/yuzu-nihongo"},
     {"id": "japanesego", "title": "Japanese Go 日本語ゴー", "zh": "用日文聊運動、放鬆時間、食慾等生活話題，N3 程度，約 10～12 分鐘", "level": "N4～N3", "rss": "https://feeds.acast.com/public/shows/65ceb39bf7b2590016aef974", "site": "https://shows.acast.com/japanese-go"},
+    {"id": "teppeinoriko", "title": "Japanese with Teppei and Noriko", "zh": "Teppei 和 Noriko 兩位老師用自然的日文聊天（季節、日常、日文檢定），可以聽到真實的對話節奏，約 10～20 分鐘，每週", "level": "N4～N3", "rss": "https://teppeinorikojapanese.com/feed/podcast/", "site": "https://teppeinorikojapanese.com/"},
+    {"id": "studylab-n3", "title": "Japanese Study Lab【Intermediate (N3)】", "zh": "Mayu 用 N3 程度日文聊日本生活（北海道和東京的生活費、交日本朋友、住英國的經驗），約 8～12 分鐘", "level": "N3～N2", "rss": "https://anchor.fm/s/11691ea80/podcast/rss", "site": "https://japanesestudylab-mayu.my.canva.site/"},
+    {"id": "keisuke", "title": "Keisuke Real Japanese Podcast", "zh": "Keisuke 用慢速、口語的日文聊自己的生活和目標，約 12～20 分鐘（一小時的長篇不收）", "level": "N4～N3", "rss": "https://anchor.fm/s/118636c6c/podcast/rss", "site": "https://www.youtube.com/channel/UC_oxp4uQA1ShxPDpcrMhvpwz", "maxmin": 25},
 ]
 KEEP = 10  # 每個節目列出最新幾集
 ITUNES = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
@@ -139,6 +142,9 @@ def fetch_feed(f):
         except Exception:  # noqa: BLE001
             d = ""
         eps.append({"id": eid(guid), "t": (it.findtext("title") or "").strip(), "d": d, "dur": secs(it.findtext(ITUNES + "duration") or ""), "audio": https(enc.get("url"))})
+    # 節目設定了 maxmin：太長的集數（例如一小時的特別篇）不要，聽寫太花時間、對初學者也太長
+    if f.get("maxmin"):
+        eps = [e for e in eps if not e["dur"] or e["dur"] <= f["maxmin"] * 60]
     eps.sort(key=lambda e: e["d"], reverse=True)
     return eps[:KEEP]
 
