@@ -118,11 +118,11 @@ function renderTr() {
   box.className = `tr-box mode-${L.mode} ${L.big ? 'big' : ''}`;
   box.style.setProperty('--tr-size', `${L.size}px`);
   box.innerHTML = `<div class="tr-tools">
-      ${L.big ? `<button class="btn subtle sm" data-trbig>縮小</button><button class="btn accent sm" data-trp>${isPlaying && !P.audio.paused ? '❚❚ 暫停' : '▶ 播放'}</button>` : ''}
+      ${L.big ? `<button class="btn sm tr-bigbtn" data-trbig>⤡ 縮小</button><button class="btn accent sm" data-trp>${isPlaying && !P.audio.paused ? '❚❚ 暫停' : '▶ 播放'}</button>` : ''}
       <button class="chip" data-trmode="both" aria-pressed="${L.mode === 'both'}">中日對照</button><button class="chip" data-trmode="ja" aria-pressed="${L.mode === 'ja'}">只看日文</button><button class="chip" data-trmode="zh" aria-pressed="${L.mode === 'zh'}">中文翻譯</button>
       <span class="tr-sep"></span>
       <button class="btn subtle sm" data-trsize="-2" aria-label="字變小">A−</button><button class="btn subtle sm" data-trsize="2" aria-label="字變大">A＋</button>
-      ${L.big ? '' : '<button class="btn subtle sm" data-trbig>放大</button>'}
+      ${L.big ? '' : '<button class="btn sm tr-bigbtn" data-trbig>⤢ 放大</button>'}
     </div>
     <div class="tr-seek"><span id="trs-cur">${isPlaying ? fmt(P.audio.currentTime) : '0:00'}</span><input type="range" id="trs-range" min="0" max="${dur}" step="0.5" value="${isPlaying ? P.audio.currentTime : 0}" aria-label="播放進度（可以拖動）"><span id="trs-dur">${fmt(dur)}</span></div>
     <button class="tr-now-fab hidden" data-trnow>回到正在唸的句子</button>

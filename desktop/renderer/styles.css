@@ -438,3 +438,7 @@ body:has(.tr-box.big) .nav, body:has(.tr-box.big) #nav-fab { display: none !impo
 
 .chip { height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid var(--stroke); background: var(--card); color: var(--text); cursor: pointer; font: 600 13px var(--font); }
 .chip[aria-pressed="true"] { background: var(--accent); border-color: transparent; color: var(--on-accent); }
+
+/* 放大／縮小：有框、字是主色，一眼看得到 */
+.tr-tools .tr-bigbtn { height: 34px; padding: 0 14px; border: 1.5px solid var(--accent); border-radius: 17px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-weight: 700; }
+.tr-tools .tr-bigbtn:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); }

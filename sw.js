@@ -1,7 +1,7 @@
 // 手機版離線：App 本身（程式、畫面、教學、單字表）安裝時就整包存進手機，沒有網路也能打開；
 // 打開 App 會在背景把所有資料（字典、例句語音、聽力逐字稿、Podcast 最新幾集音檔）存進手機（web_offline.js），
 // 沒網路時從這裡拿；音檔支援拖動進度條。
-const BUILD = '5b05ccdf81';
+const BUILD = '6c7516afff';
 const APP = 'jp-app-' + BUILD;
 const DATA = 'jp-data';
 const APP_FILES = ["./", "app.js", "book.js", "bridge.js", "cloud.js", "deinflect.js", "dialogs.js", "dict.js", "icon-180.png", "icon-192.png", "icon-512.png", "index.html", "kana.js", "lessons.js", "listen.js", "manifest.json", "pop.js", "quiz.js", "ruby.js", "scenes.js", "settings.js", "speak.js", "srs.js", "store.js", "styles.css", "sw-reg.js", "ui.js", "web.css", "web_offline.js", "words.js", "wrong.js"];
