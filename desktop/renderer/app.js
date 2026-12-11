@@ -220,3 +220,26 @@ async function start() {
 }
 
 start();
+
+// 手機下方選單（跟英文練習一樣）：往下捲自動收起，往上捲或按右下角「選單」叫出來
+{
+  const mobile = () => matchMedia('(max-width: 760px)').matches;
+  const fab = document.createElement('button');
+  fab.id = 'nav-fab';
+  fab.setAttribute('aria-label', '打開選單');
+  fab.innerHTML = '<span>☰</span>選單';
+  document.body.append(fab);
+  const showNav = (show) => document.body.classList.toggle('nav-hidden', !show && mobile());
+  fab.onclick = () => showNav(true);
+  const lastY = new WeakMap();
+  document.addEventListener('scroll', (e) => {
+    const el = e.target === document ? document.scrollingElement : e.target;
+    if (!el || !mobile() || el.closest?.('.nav')) return;
+    const y = el.scrollTop;
+    const prev = lastY.get(el) ?? 0;
+    if (y > prev + 8 && y > 60) showNav(false);
+    else if (y < prev - 8 || y < 20) showNav(true);
+    lastY.set(el, y);
+  }, { capture: true, passive: true });
+  addEventListener('hashchange', () => showNav(true));
+}

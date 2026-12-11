@@ -303,16 +303,21 @@ ruby rt { font-size: .5em; color: var(--text-2); user-select: none; -webkit-user
 @media (max-width: 760px) {
   body { flex-direction: column; height: 100dvh; }
   .main { order: 1; flex: 1; min-height: 0; margin: 0; border: 0; border-radius: 0; }
-  .nav { order: 2; width: auto; flex-direction: row; padding: 0 0 env(safe-area-inset-bottom); border-top: 1px solid var(--stroke); background: var(--card); z-index: 50;
-    overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  .nav::-webkit-scrollbar { display: none; }
+  /* 下方選單（跟英文練習一樣）：選項可以左右滑動，設定固定在最右邊；往下捲自動收起，右下角「選單」叫出來 */
+  .nav { order: 2; position: fixed; left: 0; right: 0; bottom: 0; width: auto; flex-direction: row; padding: 0 0 env(safe-area-inset-bottom); border-top: 1px solid var(--stroke); background: var(--card); z-index: 50; transition: transform .25s ease, opacity .25s; }
+  .main { padding-bottom: calc(60px + env(safe-area-inset-bottom)); transition: padding .25s; }
+  body.nav-hidden .nav { transform: translateY(110%); opacity: 0; pointer-events: none; }
+  body.nav-hidden .main { padding-bottom: 0; }
   .nav .app-title { display: none; }
-  /* 選單可以左右滑動（跟英文練習一樣），每個按鈕固定寬度，字不會被擠掉 */
-  .nav-items, .nav-items.bottom { flex-direction: row; gap: 0; flex: 0 0 auto; margin: 0; }
-  .nav a, .nav-items.bottom a { flex: 0 0 64px; flex-direction: column; justify-content: center; gap: 2px; height: 58px; padding: 4px 0; font-size: 11px; border-radius: 0; text-align: center; white-space: nowrap; }
-  .nav a .ic { width: 24px; height: 24px; }
+  .nav-items { flex-direction: row; gap: 0; flex: 1; min-width: 0; margin: 0; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .nav-items::-webkit-scrollbar { display: none; }
+  .nav-items.bottom { flex: 0 0 auto; overflow: visible; }
+  /* 一般 iPhone 寬度六個選項剛好放得下（平均分）；更窄的手機才需要左右滑 */
+  .nav a { flex: 1 0 auto; min-width: 52px; flex-direction: column; justify-content: center; gap: 2px; height: 58px; padding: 6px 2px; font-size: 12px; border-radius: 0; text-align: center; white-space: nowrap; scroll-snap-align: start; }
+  .nav-items.bottom a { flex: 0 0 60px; min-width: 60px; border-left: 1px solid var(--stroke); }
+  .nav a .ic { width: 26px; height: 26px; }
   .nav a[aria-current] { background: transparent; color: var(--accent); }
-  .nav a[aria-current]::before { left: 14px; right: 14px; top: 0; bottom: auto; width: auto; height: 3px; }
+  .nav a[aria-current]::before { left: 16px; right: 16px; top: 0; bottom: auto; width: auto; height: 3px; }
   .nav .badge { position: absolute; top: 4px; right: 8px; font-size: 10px; margin: 0; }
   .page { padding: 16px 14px 40px; padding-top: calc(16px + env(safe-area-inset-top)); }
   .page-head h1 { font-size: 24px; line-height: 32px; }
@@ -361,3 +366,16 @@ ruby rt { font-size: .5em; color: var(--text-2); user-select: none; -webkit-user
 /* 弱點卡片的按鈕：課名很長時換行，不超出畫面 */
 .weak-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .weak-btns .btn { max-width: 100%; white-space: normal; text-align: left; overflow-wrap: anywhere; }
+
+/* 「下一課」按鈕：課名放第二行，太長會換行，不會超出按鈕 */
+.btn.next-btn { height: auto; min-height: 44px; padding: 8px 16px; flex-direction: column; align-items: flex-start; gap: 2px; white-space: normal; text-align: left; max-width: 100%; }
+.btn.next-btn small { font-size: 13px; font-weight: 400; opacity: .9; overflow-wrap: anywhere; }
+
+#nav-fab { display: none; }
+@media (max-width: 760px) {
+  #nav-fab { display: flex; flex-direction: column; align-items: center; justify-content: center; position: fixed; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 49; width: 56px; height: 56px; border: 0; border-radius: 50%; background: var(--accent); color: #fff; font: 600 11px/14px var(--font); box-shadow: 0 6px 18px rgba(0,0,0,.25); transform: scale(0); transition: transform .2s; }
+  #nav-fab span { font-size: 20px; line-height: 20px; }
+  body.nav-hidden #nav-fab { transform: scale(1); }
+  body.nav-hidden .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { .nav, #nav-fab { transition: none !important; } }

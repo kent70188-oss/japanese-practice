@@ -348,6 +348,44 @@ for (const h of ['home', 'words', 'wrong', 'dict', 'listen', 'lessons', 'lesson/
   await p.waitForTimeout(400);
   await sane(`小螢幕：${h}`);
 }
+// 「下一課」按鈕：找下一課課名最長的幾課，標成學完（會出現「下一課」按鈕），看按鈕的字有沒有超出
+{
+  const saved = await p.evaluate(() => localStorage.getItem('jp-lessons'));
+  const ls = await p.evaluate(async () => { const d = await (await fetch('data/lessons.json')).json(); return (Array.isArray(d) ? d : d.lessons).map((l) => ({ id: l.id, t: l.title })); });
+  const long = ls.slice(0, -1).map((l, i) => ({ id: l.id, n: ls[i + 1].t.length })).sort((a, b) => b.n - a.n).slice(0, 3);
+  const done = Object.fromEntries(ls.slice(0, -1).map((l) => [l.id, true]));
+  delete done[long[0].id];  // 首頁和課程列表的「繼續下一課」會指到課名很長的那一課
+  await p.evaluate((d) => localStorage.setItem('jp-lessons', JSON.stringify(d)), done);
+  for (const h of ['lessons', 'home', ...long.slice(1).map((l) => `lesson/${l.id}`)]) {
+    await go(h);
+    await p.waitForTimeout(400);
+    await sane(`小螢幕「下一課」：${h}`);
+  }
+  const nb = await p.evaluate(() => [...document.querySelectorAll('.next-btn')].map((b) => b.getBoundingClientRect()).every((r) => r.right <= innerWidth + 1));
+  ok(nb, '小螢幕：「下一課」按鈕沒有超出畫面');
+  await p.evaluate((s) => (s === null ? localStorage.removeItem('jp-lessons') : localStorage.setItem('jp-lessons', s)), saved);
+}
+// 下方選單（跟英文練習一樣）：選項照順序、可以左右滑動，設定固定在最右邊看得到；往下捲收起、按「選單」叫回來
+{
+  await go('lessons');
+  const nav = await p.evaluate(() => {
+    const as = [...document.querySelectorAll('.nav-items:not(.bottom) a')];
+    const set = document.querySelector('.nav-items.bottom a').getBoundingClientRect();
+    const sc = document.querySelector('.nav-items:not(.bottom)');
+    return { lefts: as.map((a) => a.offsetLeft), set: [set.left, set.right], w: innerWidth, scroll: sc.scrollWidth > sc.clientWidth ? getComputedStyle(sc).overflowX : 'fit' };
+  });
+  ok(nav.lefts.every((x, i) => i === 0 || x > nav.lefts[i - 1]), '小螢幕：下方選單照順序排');
+  ok(nav.set[1] <= nav.w + 1 && nav.set[0] > nav.w - 80, `小螢幕：設定固定在最右邊 ${nav.set}`);
+  ok(nav.scroll === 'fit' || nav.scroll === 'auto', '小螢幕：選項放不下時可以左右滑');
+  await p.evaluate(() => { const m = document.querySelector('#view'); m.scrollTop = 0; });
+  await p.waitForTimeout(100);
+  await p.evaluate(() => { const m = document.querySelector('#view'); m.scrollTop = 400; });
+  await p.waitForTimeout(400);
+  ok(await p.evaluate(() => document.body.classList.contains('nav-hidden')), '往下捲：下方選單收起來');
+  await p.click('#nav-fab');
+  await p.waitForTimeout(400);
+  ok(await p.evaluate(() => !document.body.classList.contains('nav-hidden')), '按「選單」：下方選單叫回來');
+}
 await p.setViewportSize({ width: 390, height: 844 });
 
 console.log('桌機寬度');

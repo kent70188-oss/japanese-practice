@@ -36,7 +36,7 @@ export async function renderLessons(root) {
   root.innerHTML = `<header class="page-head"><h1>教學</h1></header>
     <p class="page-sub">用繁體中文講解的日文教學：五十音與發音、基礎文法，之後會加日常會話、打工與生活、動漫日劇常聽到的說法、易混淆的字和學習方法。點例句可以聽發音，長按日文可以查字，每課最後有小測驗。</p>
     <a class="lcard hl" href="#review" style="display:block;color:inherit;text-decoration:none"><b>句子複習</b><p>${due ? `今天有 <b>${due}</b> 句要複習。` : '學完一課（做完小測驗）後，那課的例句會照遺忘曲線回來考你。'}</p></a>
-    <div class="lcard"><b>已經學完 ${n}／${all.length} 課</b>${next ? `<div style="margin-top:8px"><a class="btn accent" href="#lesson/${next.id}">繼續下一課：${esc(next.title)}</a></div>` : ''}</div>
+    <div class="lcard"><b>已經學完 ${n}／${all.length} 課</b>${next ? `<div style="margin-top:8px"><a class="btn accent next-btn" href="#lesson/${next.id}"><span>繼續下一課 →</span><small>${esc(next.title)}</small></a></div>` : ''}</div>
     <div class="tiles"><a class="tile" href="#kana"><b>五十音表</b><span>點字聽發音</span></a><a class="tile" href="#drill"><b>五十音練習</b><span>看假名選拼音</span></a></div>
     ${await dialogShelf()}
     ${groups.map(([c, ls]) => `<section class="lesson-group"><h2>${esc(c)} <span class="muted small">${ls.filter((l) => done[l.id]).length}/${ls.length}</span></h2>
@@ -78,7 +78,7 @@ function quizQ(q, n, pick) {
 }
 
 function endHtml(isDone) {
-  const nx = cur.next ? `<a class="btn accent" href="#lesson/${cur.next.id}">下一課：${esc(cur.next.title)} →</a>` : '<a class="btn accent" href="#lessons">回到課程列表</a>';
+  const nx = cur.next ? `<a class="btn accent next-btn" href="#lesson/${cur.next.id}"><span>下一課 →</span><small>${esc(cur.next.title)}</small></a>` : '<a class="btn accent" href="#lessons">回到課程列表</a>';
   if (isDone) return `<p class="done-note">✓ 已經學完這一課，例句已加入句子複習。</p><div class="q-actions wrap">${nx}</div>`;
   return `<p class="muted small">3 題都做完就會記為學完，例句會加入「句子複習」，照遺忘曲線複習。</p>`;
 }
