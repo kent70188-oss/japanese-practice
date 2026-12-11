@@ -51,6 +51,10 @@ FEEDS = [
     {"id": "kanami-n5", "title": "Kanami Sensei の Nihongo: JLPT N5", "zh": "Kanami 老師用慢速 N5 日文聊搭電車、唱 KTV、學校生活，約 9～13 分鐘", "level": "N5～N4", "rss": "https://feeds.transistor.fm/kanami-sensei-nihongo-jlpt-n5", "site": "https://www.japademy.com/japanese-listening-practice"},
     {"id": "kanami-n4", "title": "Kanami Sensei の Nihongo: JLPT N4", "zh": "Kanami 老師用 N4 程度的自然日文聊咖啡店、零食、擬聲詞，約 9～15 分鐘", "level": "N4～N3", "rss": "https://feeds.transistor.fm/kanami-sensei-nihongo-jlpt-n4", "site": "https://www.japademy.com/japanese-listening-practice"},
     {"id": "sakura", "title": "Learn Japanese with Sakura!", "zh": "Sakura 用日文聊晚上的習慣、賞花、「大丈夫」的用法，N5～N3，約 8～20 分鐘", "level": "N5～N4", "rss": "https://anchor.fm/s/1033b72f8/podcast/rss", "site": "https://resources.letsnihongojp.com/"},
+    {"id": "natsuko", "title": "Natsuko-senseiのEasy Japanese Podcast", "zh": "Natsuko 老師用簡單日文聊早起還是晚睡、包包裡有什麼，約 3～6 分鐘，每集標 A1～B2 程度", "level": "初級", "rss": "https://anchor.fm/s/f5405894/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/natsuko-sensei"},
+    {"id": "haru", "title": "Haru no Easy Japanese", "zh": "Haru 用 N4～N3 日文聊讀書方法、日本的冬天、寫日記，約 11～15 分鐘，每週", "level": "N4～N3", "rss": "https://anchor.fm/s/115edf380/podcast/rss", "site": "https://www.youtube.com/@harunonihongo"},
+    {"id": "easychat", "title": "Easy Japanese Chat", "zh": "兩位住在海外的日本人用輕鬆的日文聊日本的求職、考大學和文化，約 6 分鐘，每週", "level": "N4～N3", "rss": "https://anchor.fm/s/114cf5c50/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/easy-japanese-chat"},
+    {"id": "newseasy", "title": "News In Easy Japanese（Lingopie）", "zh": "用簡單日文念當天的國際新聞，約 3～5 分鐘，幾乎每天更新", "level": "N4～N3", "rss": "https://feeds.castos.com/241n8", "site": "https://lingopie.com/"},
 ]
 KEEP = 10  # 每個節目列出最新幾集
 ITUNES = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"

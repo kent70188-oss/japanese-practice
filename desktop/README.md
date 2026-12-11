@@ -6,6 +6,9 @@
 
 ## 下一版（尚未發布）
 
+- 新增教學 4 課：〜ています（正在做、狀態）、〜から／〜ので（說原因）、排班和請假、動漫日劇的反應詞（やばい、まじ、なるほど）。新增情境對話「打工第一天跟前輩學」、場景單字「超市」（30 個字）。
+- 聽力新增 4 個節目：Natsuko-senseiのEasy Japanese Podcast、Haru no Easy Japanese、Easy Japanese Chat、News In Easy Japanese。
+- 假名注音：鶏肉（とりにく）、一個・六個・八個・十個（いっこ、ろっこ、はっこ、じゅっこ）、日本人（にほんじん，原本會標成にん）念法修正，舊逐字稿已重新注音。
 - 新增教學 4 課：比較（〜より、〜のほうが、いちばん）、敬語入門（打工一定會聽到的說法）、打工第一天（打招呼和常用的話）、に和で的差別。新增情境對話「去郵局寄包裹」、場景單字「打工的餐廳」（30 個字）。
 - 聽力新增 4 個節目：Nihongo Storytime for Beginners、Kanami Sensei JLPT N5、Kanami Sensei JLPT N4、Learn Japanese with Sakura!。
 - 假名注音：四時・七時・九時（よじ、しちじ、くじ）和「〜時間」的念法修正。
