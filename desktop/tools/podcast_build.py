@@ -54,7 +54,10 @@ FEEDS = [
     {"id": "natsuko", "title": "Natsuko-senseiのEasy Japanese Podcast", "zh": "Natsuko 老師用簡單日文聊早起還是晚睡、包包裡有什麼，約 3～6 分鐘，每集標 A1～B2 程度", "level": "初級", "rss": "https://anchor.fm/s/f5405894/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/natsuko-sensei"},
     {"id": "haru", "title": "Haru no Easy Japanese", "zh": "Haru 用 N4～N3 日文聊讀書方法、日本的冬天、寫日記，約 11～15 分鐘，每週", "level": "N4～N3", "rss": "https://anchor.fm/s/115edf380/podcast/rss", "site": "https://www.youtube.com/@harunonihongo"},
     {"id": "easychat", "title": "Easy Japanese Chat", "zh": "兩位住在海外的日本人用輕鬆的日文聊日本的求職、考大學和文化，約 6 分鐘，每週", "level": "N4～N3", "rss": "https://anchor.fm/s/114cf5c50/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/easy-japanese-chat"},
-    {"id": "newseasy", "title": "News In Easy Japanese（Lingopie）", "zh": "用簡單日文念當天的國際新聞，約 3～5 分鐘，幾乎每天更新", "level": "N4～N3", "rss": "https://feeds.castos.com/241n8", "site": "https://lingopie.com/"},
+    {"id": "newseasy", "title": "News In Easy Japanese（Lingopie）", "zh": "用簡單日文念當天的國際新聞，約 3～5 分鐘，幾乎每天更新", "level": "N3～N2", "rss": "https://feeds.castos.com/241n8", "site": "https://lingopie.com/"},
+    {"id": "kirin", "title": "japanese_Kirin（Slow Japanese Radio）", "zh": "Kirin 用慢速日文聊日本學校打掃、便當、社團和口語「やばい」，約 5～7 分鐘，更新很頻繁", "level": "N5～N4", "rss": "https://anchor.fm/s/108d4cda4/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/japanese-kirin"},
+    {"id": "yuzu", "title": "にほんごストーリー（Learn Japanese Through Stories with Yuzu）", "zh": "Yuzu 用為學習者寫的小故事練聽力，每集標 A1～B1，約 5～9 分鐘，說明欄有完整文字稿和文法重點", "level": "初級", "rss": "https://anchor.fm/s/10013f1e0/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/yuzu-nihongo"},
+    {"id": "japanesego", "title": "Japanese Go 日本語ゴー", "zh": "用日文聊運動、放鬆時間、食慾等生活話題，N3 程度，約 10～12 分鐘", "level": "N4～N3", "rss": "https://feeds.acast.com/public/shows/65ceb39bf7b2590016aef974", "site": "https://shows.acast.com/japanese-go"},
 ]
 KEEP = 10  # 每個節目列出最新幾集
 ITUNES = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
