@@ -28,7 +28,7 @@ const inLevel = (s, lv) => !LEVELS[lv] || LEVELS[lv].includes(s.level);
 
 // ---------- 整頁 ----------
 export async function renderListen(root, sid, eid) {
-  const idx = await podIndex();
+  const idx = (IDX = await podIndex());
   const st = await store.settings();
   Object.assign(L, { mode: st.listenMode || 'both', size: st.listenSize || 18 });
   let lv = st.listenLevel || 'beginner';
@@ -145,38 +145,58 @@ function setSeekFill() {
 }
 
 // ---------- 播放 ----------
-async function play(sid, eid, at) {
-  const idx = await podIndex();
-  const s = idx.shows.find((x) => x.id === sid);
+let IDX = null; // 聽力清單（讀過就記著，播放時不用再等，iPhone 才不會擋掉播放）
+// 開始播放：先在按下去的當下就開始播（iPhone 規定要在點擊當下播放），再補其他資料
+function play(sid, eid, at, url) {
+  const s = IDX?.shows.find((x) => x.id === sid);
   const e = s?.eps.find((x) => x.id === eid);
-  if (!s || !e) return;
+  const src = url || e?.audio;
   if (P.ep?.id === eid && P.show?.id === sid && P.audio) {
     if (at !== undefined) P.audio.currentTime = at;
     P.audio.play().catch(() => toast('播放不了，請檢查網路'));
     return;
   }
+  if (!src) return;
   stopAudio();
-  const d = (L.open === eid && L.openData) || (await store.data(`podcast/${sid}/${eid}.json`, null));
-  const st = await store.settings();
   const a = new Audio();
   a.preload = 'auto';
-  Object.assign(P, { show: s, ep: e, data: d, audio: a, cur: -1, lastT: 0 });
-  a.src = e.audio || d?.audio;
-  a.playbackRate = st.listenRate || 1;
-  const pos = (await store.get('listen', {}))[`${sid}/${eid}`];
-  const start = at !== undefined ? at : pos?.t && !pos.done ? pos.t : 0;
-  if (start) {
-    a.addEventListener('loadedmetadata', () => (a.currentTime = start), { once: true });
-    if (at === undefined) toast(`從上次聽到的 ${fmt(start)} 繼續`);
-  }
+  a.src = src;
+  a.play().catch(() => toast('播放不了，請檢查網路'));
+  Object.assign(P, { show: s || { id: sid, title: '' }, ep: e || { id: eid, t: '', audio: src }, data: null, audio: a, cur: -1, lastT: 0 });
   a.addEventListener('timeupdate', onTime);
   a.addEventListener('play', syncButtons);
   a.addEventListener('pause', () => (syncButtons(), savePos()));
   a.addEventListener('ended', () => savePos(true));
   a.addEventListener('error', () => P.audio === a && a.src && toast('音檔讀不到。沒有網路時，只有已經存到手機的集數能聽（設定 → 離線使用）。', 5000));
-  a.play().catch(() => toast('播放不了，請檢查網路'));
   playerHtml();
   syncButtons();
+  (async () => {
+    if (!s) {
+      IDX = await podIndex();
+      const s2 = IDX.shows.find((x) => x.id === sid);
+      const e2 = s2?.eps.find((x) => x.id === eid);
+      if (P.audio === a && s2 && e2) Object.assign(P, { show: s2, ep: e2 });
+    }
+    const d = (L.open === eid && L.openData) || (await store.data(`podcast/${sid}/${eid}.json`, null));
+    if (P.audio !== a) return;
+    P.data = d;
+    const st = await store.settings();
+    a.playbackRate = st.listenRate || 1;
+    const pos = (await store.get('listen', {}))[`${sid}/${eid}`];
+    const start = at !== undefined ? at : pos?.t && !pos.done ? pos.t : 0;
+    if (start) {
+      if (a.readyState >= 1) a.currentTime = start;
+      else a.addEventListener('loadedmetadata', () => (a.currentTime = start), { once: true });
+      if (at === undefined) toast(`從上次聽到的 ${fmt(start)} 繼續`);
+    }
+    playerHtml();
+    syncButtons();
+  })();
+}
+
+// 首頁「今日任務」：直接接著聽上次沒聽完的那一集（在點擊當下就開始播）
+export function resumeListen(sid, eid, url) {
+  play(sid, eid, undefined, url);
 }
 
 function stopAudio() {

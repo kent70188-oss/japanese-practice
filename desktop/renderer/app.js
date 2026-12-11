@@ -4,7 +4,7 @@ import { $, esc, toast, icon, fillIcons, applyTheme } from './ui.js';
 import { setFuriganaMode } from './ruby.js';
 import { speak, setRate, loadExAudio } from './speak.js';
 import { renderQuiz, quizClick, todayStatus } from './quiz.js';
-import { renderLessons, renderLesson, renderKana, renderDrill, renderReview, lessonsClick, lessons } from './lessons.js';
+import { renderLessons, renderLesson, renderKana, renderDrill, renderReview, lessonsClick, lessonsListClick, lessons } from './lessons.js';
 import { renderDict, renderWord, clickBook } from './dict.js';
 import { renderSettings, cloud } from './settings.js';
 import { renderWrong, wrongClick, wrongItems, updateBadge, openCat } from './wrong.js';
@@ -12,7 +12,7 @@ import { renderWords, wordsClick, quizCard } from './words.js';
 import { getBook } from './book.js';
 import { renderDialog, dialogClick } from './dialogs.js';
 import { renderScene, sceneClick } from './scenes.js';
-import { renderListen, listenClick, listenChange, listenInput, leaveListen, afterListenRender } from './listen.js';
+import { renderListen, listenClick, listenChange, listenInput, leaveListen, afterListenRender, resumeListen, podIndex } from './listen.js';
 import { initPop } from './pop.js';
 import { today, addDays } from './srs.js';
 
@@ -71,14 +71,31 @@ const TASKS = [
   ['listen', '聽力', '聽一集 Podcast（或聽 5 分鐘以上）', '#listen'],
   ['write', '寫作', '之後的版本加入', ''],
 ];
+const fmtT = (s) => `${Math.floor((s || 0) / 60)}:${String(Math.floor((s || 0) % 60)).padStart(2, '0')}`;
+async function lastUnfinished() {
+  const pos = await store.get('listen', {});
+  const idx = await podIndex();
+  for (const [key, p] of Object.entries(pos).sort((a, b) => (b[1].at || 0) - (a[1].at || 0))) {
+    if (p.done || !p.t) continue;
+    const [sid, eid] = key.split('/');
+    const s = idx.shows.find((x) => x.id === sid);
+    const e = s?.eps.find((x) => x.id === eid);
+    if (e?.audio) return { s, e, p };
+  }
+  return null;
+}
 async function todayHtml() {
   const st = await todayStatus();
   const log = (await store.get('log', {}))[today()] || {};
   const done = { words: st.total > 0 && st.done >= st.total, lesson: !!(log.lessons || log.sent), listen: (log.listen || 0) >= 300 };
   const live = TASKS.filter(([, , , go]) => go);
   const n = live.filter(([k]) => done[k]).length;
+  // 聽力：上次有沒聽完的集數，就直接接著播那一集
+  const res = await lastUnfinished();
+  const extra = {};
+  if (res) extra.listen = { go: `#ep/${res.s.id}/${res.e.id}`, desc: `▶ 接著聽：${esc(res.e.tz || res.e.t)}（上次聽到 ${fmtT(res.p.t)}）`, attr: ` data-resume="${esc(res.s.id)}/${esc(res.e.id)}" data-audio="${esc(res.e.audio || '')}"` };
   return `<section class="today-card${n === live.length ? ' all' : ''}"><div class="today-head"><b>今日任務</b><span>${n === live.length ? `🎉 今天 ${n} 項都完成了！` : `完成 ${n}／${live.length} 項`}</span></div>
-    ${TASKS.map(([k, name, desc, go]) => (go ? `<a class="today-item${done[k] ? ' done' : ''}" href="${go}"><span class="today-ck">${done[k] ? '✓' : ''}</span><span><b>${name}</b><small>${desc}</small></span></a>`
+    ${TASKS.map(([k, name, desc, go]) => (go ? `<a class="today-item${done[k] ? ' done' : ''}" href="${extra[k]?.go || go}"${extra[k]?.attr || ''}><span class="today-ck">${done[k] ? '✓' : ''}</span><span><b>${name}</b><small>${extra[k]?.desc || desc}</small></span></a>`
       : `<div class="today-item soon"><span class="today-ck"></span><span><b>${name}</b><small>${desc}</small></span></div>`)).join('')}</section>`;
 }
 
@@ -186,6 +203,12 @@ async function onClick(e) {
     return;
   }
   const page = view().dataset.page;
+  const rs = e.target.closest('[data-resume]');
+  if (rs) {
+    const [sid, eid] = rs.dataset.resume.split('/');
+    resumeListen(sid, eid, rs.dataset.audio);
+  }
+  if (page === 'lessons' && (await lessonsListClick(e, view()))) return;
   if (page === 'quiz' && quizClick(e)) return;
   if (page === 'wrong' && (await wrongClick(e, view()))) return;
   if (page === 'words' && (await wordsClick(e, view()))) return;

@@ -33,14 +33,30 @@ export async function renderLessons(root) {
   const next = all.find((l) => !done[l.id]);
   const groups = cats.map((c) => [c, all.filter((l) => l.cat === c)]).filter(([, ls]) => ls.length);
   const n = all.filter((l) => done[l.id]).length;
+  const todo = !!(await store.get('settings', {})).lessonsTodo;
   root.innerHTML = `<header class="page-head"><h1>教學</h1></header>
     <p class="page-sub">用繁體中文講解的日文教學：五十音與發音、基礎文法，之後會加日常會話、打工與生活、動漫日劇常聽到的說法、易混淆的字和學習方法。點例句可以聽發音，長按日文可以查字，每課最後有小測驗。</p>
     <a class="lcard hl" href="#review" style="display:block;color:inherit;text-decoration:none"><b>句子複習</b><p>${due ? `今天有 <b>${due}</b> 句要複習。` : '學完一課（做完小測驗）後，那課的例句會照遺忘曲線回來考你。'}</p></a>
     <div class="lcard"><b>已經學完 ${n}／${all.length} 課</b>${next ? `<div style="margin-top:8px"><a class="btn accent next-btn" href="#lesson/${next.id}"><span>繼續下一課 →</span><small>${esc(next.title)}</small></a></div>` : ''}</div>
     <div class="tiles"><a class="tile" href="#kana"><b>五十音表</b><span>點字聽發音</span></a><a class="tile" href="#drill"><b>五十音練習</b><span>看假名選拼音</span></a></div>
     ${await dialogShelf()}
-    ${groups.map(([c, ls]) => `<section class="lesson-group"><h2>${esc(c)} <span class="muted small">${ls.filter((l) => done[l.id]).length}/${ls.length}</span></h2>
-      <ul class="lesson-list">${ls.map((l) => `<li><a href="#lesson/${l.id}" class="${done[l.id] ? 'done' : ''}"><span class="check">${done[l.id] ? '✓' : ''}</span><span><b>${esc(l.title)}</b><small>${esc(l.summary || '')}</small></span></a></li>`).join('')}</ul></section>`).join('')}`;
+    <div class="m-lgroups ls-filter"><button data-lstodo="0" aria-pressed="${!todo}">全部課程<span class="count">${all.length}</span></button><button data-lstodo="1" aria-pressed="${todo}">只看還沒學的<span class="count">${all.length - n}</span></button></div>
+    ${groups.map(([c, ls]) => {
+      const show = todo ? ls.filter((l) => !done[l.id]) : ls;
+      const fin = ls.filter((l) => done[l.id]).length;
+      return `<section class="lesson-group"><h2>${esc(c)} <span class="muted small">${fin}/${ls.length}</span></h2>
+      ${show.length ? `<ul class="lesson-list">${show.map((l) => `<li><a href="#lesson/${l.id}" class="${done[l.id] ? 'done' : ''}"><span class="check">${done[l.id] ? '✓' : ''}</span><span><b>${esc(l.title)}</b><small>${esc(l.summary || '')}</small></span></a></li>`).join('')}</ul>` : '<p class="muted small">✓ 這個分類都學完了</p>'}</section>`;
+    }).join('')}`;
+}
+
+// 教學列表：「全部課程」／「只看還沒學的」
+export async function lessonsListClick(e, root) {
+  const b = e.target.closest('[data-lstodo]');
+  if (!b) return false;
+  const s = await store.get('settings', {});
+  await store.set('settings', { ...s, lessonsTodo: b.dataset.lstodo === '1' });
+  await renderLessons(root);
+  return true;
 }
 
 // ---------- 一課 ----------

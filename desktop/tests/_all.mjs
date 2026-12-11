@@ -245,6 +245,20 @@ await p.click('[data-scall]');
 await p.waitForTimeout(400);
 ok((await p.textContent('[data-scall]')).includes('全部都在單字本'), '整個場景加入單字本');
 
+console.log('教學列表：只看還沒學的');
+await go('lessons');
+{
+  const all0 = (await p.$$('.lesson-list li')).length;
+  await p.click('[data-lstodo="1"]');
+  await p.waitForTimeout(300);
+  const todo = await p.evaluate(() => ({ n: document.querySelectorAll('.lesson-list li').length, done: document.querySelectorAll('.lesson-list a.done').length, on: document.querySelector('[data-lstodo="1"]').getAttribute('aria-pressed') }));
+  ok(todo.on === 'true' && todo.done === 0 && todo.n <= all0, `只看還沒學的：列表裡沒有學完的課（${todo.n}／${all0}）`);
+  await sane('教學：只看還沒學的');
+  await p.click('[data-lstodo="0"]');
+  await p.waitForTimeout(300);
+  ok((await p.$$('.lesson-list li')).length === all0, '全部課程：回到完整列表');
+}
+
 console.log('聽力');
 await go('listen');
 await sane('聽力');
@@ -303,6 +317,18 @@ if (trs.length) {
   await p.click('#mini-player .mp-close');
   await p.waitForTimeout(800);
   ok(await p.evaluate(() => document.getElementById('mini-player').classList.contains('hidden')), '按 ✕：停止播放，播放列收起來');
+  // 首頁今日任務：接著聽上次沒聽完的那一集
+  await p.evaluate(() => { const k = Object.keys(JSON.parse(localStorage.getItem('jp-listen') || '{}'))[0]; if (k) { const v = JSON.parse(localStorage.getItem('jp-listen')); v[k].t = Math.max(v[k].t, 30); v[k].done = false; localStorage.setItem('jp-listen', JSON.stringify(v)); } });
+  await go('home');
+  await p.waitForTimeout(800);
+  const rs = await p.$('[data-resume]');
+  ok(!!rs && /接著聽/.test(await rs.textContent()), '首頁今日任務：聽力顯示「接著聽」上次沒聽完的那一集');
+  if (rs) {
+    await rs.click();
+    await p.waitForTimeout(1500);
+    ok(await p.evaluate(() => location.hash.startsWith('#ep/') && !document.getElementById('pod-player').classList.contains('hidden')), '按「接著聽」：直接開始播那一集，逐字稿打開');
+    await p.click('[data-pod="pp"]').catch(() => {});
+  }
 }
 
 console.log('錯題練習');
