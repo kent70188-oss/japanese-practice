@@ -61,6 +61,9 @@ FEEDS = [
     {"id": "teppeinoriko", "title": "Japanese with Teppei and Noriko", "zh": "Teppei 和 Noriko 兩位老師用自然的日文聊天（季節、日常、日文檢定），可以聽到真實的對話節奏，約 10～20 分鐘，每週", "level": "N4～N3", "rss": "https://teppeinorikojapanese.com/feed/podcast/", "site": "https://teppeinorikojapanese.com/"},
     {"id": "studylab-n3", "title": "Japanese Study Lab【Intermediate (N3)】", "zh": "Mayu 用 N3 程度日文聊日本生活（北海道和東京的生活費、交日本朋友、住英國的經驗），約 8～12 分鐘", "level": "N3～N2", "rss": "https://anchor.fm/s/11691ea80/podcast/rss", "site": "https://japanesestudylab-mayu.my.canva.site/"},
     {"id": "keisuke", "title": "Keisuke Real Japanese Podcast", "zh": "Keisuke 用慢速、口語的日文聊自己的生活和目標，約 12～20 分鐘（一小時的長篇不收）", "level": "N4～N3", "rss": "https://anchor.fm/s/118636c6c/podcast/rss", "site": "https://www.youtube.com/channel/UC_oxp4uQA1ShxPDpcrMhvpwz", "maxmin": 25},
+    {"id": "kimi", "title": "YAHHO! First Japanese with Kimi", "zh": "Kimi 用簡單日文介紹日本生活和文化（日本的聖誕節、「大丈夫」的用法、餐廳禮儀），約 10～14 分鐘，一週好幾集", "level": "初級", "rss": "https://anchor.fm/s/112951eac/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/yahho-japanese"},
+    {"id": "madoka", "title": "Slow Japanese and Cozy Life with Madoka", "zh": "Madoka 用很慢的日文聊喜歡的食物、興趣、旅行，N5～N4，約 10 分鐘，每週", "level": "N5～N4", "rss": "https://anchor.fm/s/118d5e4b8/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/madoka-japanese"},
+    {"id": "nihongodekita", "title": "NihongoDekita Podcast", "zh": "日本朋友之間真實的聊天、名古屋賞楓、30 歲後的改變，N3 以上，約 20～30 分鐘", "level": "N3～N2", "rss": "https://anchor.fm/s/1168d900c/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/nihongodekita", "maxmin": 35},
 ]
 KEEP = 10  # 每個節目列出最新幾集
 ITUNES = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
@@ -175,9 +178,16 @@ def transcribe(audio_url):
     return [(round(s.start, 2), round(s.end, 2), s.text.strip()) for s in segs if s.text.strip()], len(audio) / 16000
 
 
+def english_only(t):
+    return len(re.findall(r"[ぁ-んァ-ン一-龯]", t)) <= 1 and sum(c.isascii() and c.isalpha() for c in t) >= 10
+
+
 def to_lines(segs):
     """把很短的片段併到下一句（一句至少約 1.5 秒或 8 個字），避免畫面上一堆碎句"""
     out = []
+    # 節目中間插播的英文廣告（Whisper 會照聽寫成英文）：整句幾乎都是英文字母就不要
+    # （整句幾乎沒有日文、只有英文的才拿掉；日文夾英文的句子保留）
+    segs = [(s, e, t) for s, e, t in segs if not english_only(t)]
     for s, e, t in segs:
         if out and (out[-1]["e"] - out[-1]["s"] < 1.5 or len(out[-1]["ja"]) < 8) and not re.search(r"[。？！?!]$", out[-1]["ja"]):
             out[-1]["e"] = e

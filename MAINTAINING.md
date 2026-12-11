@@ -41,6 +41,10 @@ python3 tools/build_web.py ..             # 建手機版到倉庫根目錄
 
 自己寫的內容（教學、例句）寫 `{漢字|かな}` 可以指定注音；沒寫的會自動加（AI 讀音偶爾會錯，看到錯就手動寫）。
 
+## 逐字稿的英文部分
+
+整句幾乎沒有日文（假名、漢字 ≤1 個）而且有 10 個以上英文字母的句子（主持人的英文說明、插播的英文廣告）不放進逐字稿（podcast_build.py 的 `english_only`）。
+
 ## 聽力頁（desktop/renderer/listen.js）
 
 版面照英文練習：程度晶片 → 節目下拉選單 → 集數卡片（🔊 播放、點標題開逐字稿）。`#listen`、`#show/<節目>`、`#ep/<節目>/<集>` 都是同一頁（後兩個會選好節目／打開那一集的逐字稿）。在聽力頁內換節目、開逐字稿不換網址，播放不中斷；換到別的頁面也繼續播，最上面出現播放列（#mini-player，跟英文練習一樣），按 ✕ 或往上滑才停止。
@@ -138,8 +142,11 @@ git pull --rebase && git push origin main
 | Japanese with Teppei and Noriko | https://teppeinorikojapanese.com/feed/podcast/ | N4～N3，兩位老師對話，每週 | 2026-12-11 22:30 加入 |
 | Japanese Study Lab【Intermediate (N3)】 | https://anchor.fm/s/11691ea80/podcast/rss | N3～N2，約 8～12 分鐘 | 2026-12-11 22:30 加入 |
 | Keisuke Real Japanese Podcast | https://anchor.fm/s/118636c6c/podcast/rss | N4～N3，約 12～20 分鐘；`maxmin: 25` 不收一小時的長篇 | 2026-12-11 22:30 加入 |
+| YAHHO! First Japanese with Kimi | https://anchor.fm/s/112951eac/podcast/rss | 初級，約 10～14 分鐘，一週數集 | 2026-12-12 04:30 加入 |
+| Slow Japanese and Cozy Life with Madoka | https://anchor.fm/s/118d5e4b8/podcast/rss | N5～N4，約 10 分鐘，每週 | 2026-12-12 04:30 加入 |
+| NihongoDekita Podcast | https://anchor.fm/s/1168d900c/podcast/rss | N3～N2，約 20～30 分鐘；`maxmin: 35` | 2026-12-12 04:30 加入 |
 
-不採用（2026-12-10 看過）：YAHHO! First Japanese with Kimi（用英文講解為主）、NIHONGO CANDY（主要用英文講解，AI 用日文聽寫會出錯）、YUYUの日本語Podcast（每集 40～50 分鐘，太長）、Okkei Japanese Podcast（偏中高級、20～40 分鐘）、やさしい日本語じかん（Megumi，每集 20～38 分鐘，太長）、NIHONGO CANDY（主要用英文講解）、Japanese Coach Ryo（新聞，偏中級，文字稿要付費）、Japanese Podcast – Easy Everyday News（每集 17～35 分鐘，太長）、OHAYO NIHONGO（每集 1 分鐘、以跟讀為主）、Learn Japanese Through Stories（長篇朗讀，每集 30 分鐘）、Immersive Japanese（主要用英文講解）。
+不採用（2026-12-10 看過）：YAHHO! First Japanese with Kimi（用英文講解為主）、NIHONGO CANDY（主要用英文講解，AI 用日文聽寫會出錯）、YUYUの日本語Podcast（每集 40～50 分鐘，太長）、Okkei Japanese Podcast（偏中高級、20～40 分鐘）、やさしい日本語じかん（Megumi，每集 20～38 分鐘，太長）、NIHONGO CANDY（主要用英文講解）、Japanese Coach Ryo（新聞，偏中級，文字稿要付費）、Japanese Podcast – Easy Everyday News（每集 17～35 分鐘，太長）、OHAYO NIHONGO（每集 1 分鐘、以跟讀為主）、Learn Japanese Through Stories（長篇朗讀，每集 30 分鐘）、Immersive Japanese（主要用英文講解）、YUYUの日本語Podcast（每集 40～55 分鐘）、JIRU（N2～N1、20～30 分鐘）。
 
 之後可以考慮：Japanese Go 日本語ゴー（https://feeds.acast.com/public/shows/65ceb39bf7b2590016aef974，N3 程度、約 11 分鐘），等程度到 N4 以上再加。
 
