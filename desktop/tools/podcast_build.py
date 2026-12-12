@@ -70,6 +70,9 @@ FEEDS = [
     {"id": "sizuku", "title": "SIZUKUの声で聴く 優しい日本の物語", "zh": "SIZUKU 用溫柔、慢速的日文說日本民間故事和真實故事（笠地藏、鶴的報恩、忠犬八公），給初學者，約 11～13 分鐘，官網有附假名注音的文字稿", "level": "初級", "rss": "https://anchor.fm/s/11a655ebc/podcast/rss", "site": "https://sizuku.grupo.jp/"},
     {"id": "bebop-n5", "title": "JLPT N5 Vocabulary in Japanese（Bebop Teacher Radio）", "zh": "森あや老師每集用簡單的日文講一個 N5 單字（よろしく、ちょうど…）的意思和例句，約 6 分鐘", "level": "N5～N4", "rss": "https://audio.bebopjapanese.com/podcasts/jlpt-n5.xml", "site": "https://bebopjapanese.com/"},
     {"id": "bebop-n4", "title": "JLPT N4 Vocabulary in Japanese（Bebop Teacher Radio）", "zh": "森あや老師每集用簡單的日文講一個 N4 單字（さっき、逆…）的意思和例句，約 6 分鐘", "level": "N5～N4", "rss": "https://audio.bebopjapanese.com/podcasts/jlpt-n4.xml", "site": "https://bebopjapanese.com/"},
+    {"id": "kozy", "title": "Kozysensei No Nihongo Room", "zh": "Kozy 老師給初學者介紹日本文化和說法（聖誕節用語、日本人為什麼愛泡溫泉、日本的秋天），約 10～12 分鐘", "level": "初級", "rss": "https://anchor.fm/s/100c0a6c4/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/kozysensei"},
+    {"id": "serika", "title": "Serika's Japanese", "zh": "Serika 用日文聊生活和人生（保持正面的方法、跟朋友聊當媽媽的經驗），N4～N2，約 8～25 分鐘（太長的集數不收）", "level": "N4～N3", "rss": "https://anchor.fm/s/1179e493c/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/serika-japanese", "maxmin": 25},
+    {"id": "nana", "title": "ななせんせい | Nana Sensei Japanese", "zh": "Nana 老師用很慢的日文（Slowly Japanese）聊約會後傳什麼訊息、課本沒教的真實用語，N5～N4（35 分鐘以上的長篇不收）", "level": "N5～N4", "rss": "https://anchor.fm/s/e7817ae4/podcast/rss", "site": "https://www.italki.com/en/teacher/8493931", "maxmin": 35},
 ]
 KEEP = 10  # 每個節目列出最新幾集
 ITUNES = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
