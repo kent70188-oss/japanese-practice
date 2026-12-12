@@ -67,6 +67,9 @@ FEEDS = [
     {"id": "naoki", "title": "Cozykotobar: Japanese with Naoki", "zh": "Naoki 和朋友用慢速、自然的日文聊天（考 JLPT 前的建議、放假做什麼、便利商店和超市），N5～N3，約 6～8 分鐘", "level": "N5～N4", "rss": "https://anchor.fm/s/ed004ef0/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/cozykotobar"},
     {"id": "ken", "title": "KEN | Insight Japanese", "zh": "KEN 用朋友之間的常體（タメ口）聊日本社會（為什麼課本日文聽起來不自然、公所還要紙本），N3 左右，約 12～15 分鐘", "level": "N3～N2", "rss": "https://anchor.fm/s/10e739c68/podcast/rss", "site": "https://lihuto.notion.site/"},
     {"id": "bluemoon", "title": "Blue Moon Morning", "zh": "Mayumi 用輕鬆的日文閒聊生活（類比生活、夏天的回憶），約 10 分鐘，大約一個月一集", "level": "N3～N2", "rss": "https://anchor.fm/s/7a37c7e0/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/bluemoonmorning"},
+    {"id": "sizuku", "title": "SIZUKUの声で聴く 優しい日本の物語", "zh": "SIZUKU 用溫柔、慢速的日文說日本民間故事和真實故事（笠地藏、鶴的報恩、忠犬八公），給初學者，約 11～13 分鐘，官網有附假名注音的文字稿", "level": "初級", "rss": "https://anchor.fm/s/11a655ebc/podcast/rss", "site": "https://sizuku.grupo.jp/"},
+    {"id": "bebop-n5", "title": "JLPT N5 Vocabulary in Japanese（Bebop Teacher Radio）", "zh": "森あや老師每集用簡單的日文講一個 N5 單字（よろしく、ちょうど…）的意思和例句，約 6 分鐘", "level": "N5～N4", "rss": "https://audio.bebopjapanese.com/podcasts/jlpt-n5.xml", "site": "https://bebopjapanese.com/"},
+    {"id": "bebop-n4", "title": "JLPT N4 Vocabulary in Japanese（Bebop Teacher Radio）", "zh": "森あや老師每集用簡單的日文講一個 N4 單字（さっき、逆…）的意思和例句，約 6 分鐘", "level": "N5～N4", "rss": "https://audio.bebopjapanese.com/podcasts/jlpt-n4.xml", "site": "https://bebopjapanese.com/"},
 ]
 KEEP = 10  # 每個節目列出最新幾集
 ITUNES = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
