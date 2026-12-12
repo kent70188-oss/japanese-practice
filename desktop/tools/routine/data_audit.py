@@ -93,7 +93,9 @@ if pi.exists():
                 print(f"  （{s['id']} {e['t'][:20]}：{n_badzh} 句翻譯不像中文，下次自動更新會重翻）")
             if any(b["s"] < a["s"] for a, b in zip(L, L[1:])):
                 warn(f"聽力：{s['id']} {e['t'][:20]} 時間軸倒退")
-            fast = [l for l in L if l["e"] > l["s"] and len(re.sub(r"\{([^{}|]*)\|[^{}]*\}", r"\1", l["ja"])) / (l["e"] - l["s"]) > 14]
+            # 只算日文句子（英文說明、英文廣告一個字母算一個字，一定「很快」，不算）
+            jp_only = lambda s: re.sub(r"[^ぁ-んァ-ン一-龯ー]", "", re.sub(r"\{([^{}|]*)\|[^{}]*\}", r"\1", s))
+            fast = [l for l in L if l["e"] > l["s"] and len(jp_only(l["ja"])) / (l["e"] - l["s"]) > 14]
             if len(fast) > max(3, len(L) // 10):
                 warn(f"聽力：{s['id']} {e['t'][:20]} 有 {len(fast)} 句唸太快（每秒超過 14 字，可能對時錯誤）")
             if d.get("dur") and L and L[-1]["e"] < d["dur"] * 0.6:

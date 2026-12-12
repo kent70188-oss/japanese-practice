@@ -64,6 +64,9 @@ FEEDS = [
     {"id": "kimi", "title": "YAHHO! First Japanese with Kimi", "zh": "Kimi 用簡單日文介紹日本生活和文化（日本的聖誕節、「大丈夫」的用法、餐廳禮儀），約 10～14 分鐘，一週好幾集", "level": "初級", "rss": "https://anchor.fm/s/112951eac/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/yahho-japanese"},
     {"id": "madoka", "title": "Slow Japanese and Cozy Life with Madoka", "zh": "Madoka 用很慢的日文聊喜歡的食物、興趣、旅行，N5～N4，約 10 分鐘，每週", "level": "N5～N4", "rss": "https://anchor.fm/s/118d5e4b8/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/madoka-japanese"},
     {"id": "nihongodekita", "title": "NihongoDekita Podcast", "zh": "日本朋友之間真實的聊天、名古屋賞楓、30 歲後的改變，N3 以上，約 20～30 分鐘", "level": "N3～N2", "rss": "https://anchor.fm/s/1168d900c/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/nihongodekita", "maxmin": 35},
+    {"id": "naoki", "title": "Cozykotobar: Japanese with Naoki", "zh": "Naoki 和朋友用慢速、自然的日文聊天（考 JLPT 前的建議、放假做什麼、便利商店和超市），N5～N3，約 6～8 分鐘", "level": "N5～N4", "rss": "https://anchor.fm/s/ed004ef0/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/cozykotobar"},
+    {"id": "ken", "title": "KEN | Insight Japanese", "zh": "KEN 用朋友之間的常體（タメ口）聊日本社會（為什麼課本日文聽起來不自然、公所還要紙本），N3 左右，約 12～15 分鐘", "level": "N3～N2", "rss": "https://anchor.fm/s/10e739c68/podcast/rss", "site": "https://lihuto.notion.site/"},
+    {"id": "bluemoon", "title": "Blue Moon Morning", "zh": "Mayumi 用輕鬆的日文閒聊生活（類比生活、夏天的回憶），約 10 分鐘，大約一個月一集", "level": "N3～N2", "rss": "https://anchor.fm/s/7a37c7e0/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/bluemoonmorning"},
 ]
 KEEP = 10  # 每個節目列出最新幾集
 ITUNES = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
