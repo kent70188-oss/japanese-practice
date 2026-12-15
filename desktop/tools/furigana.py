@@ -99,7 +99,9 @@ def annotate(text):
             kana = READING_FIX.get((w.surface, kata2hira(kana)), kana)
             out.append(_ruby(w.surface, kata2hira(kana)) if kana and kana != "*" else w.surface)
     # 行った／行って：口語幾乎都是「いった」，自動判斷常誤標成「おこなった」
-    return re.sub(r"\{行\|おこな\}(?=っ)", "{行|い}", "".join(out))
+    s = re.sub(r"\{行\|おこな\}(?=っ)", "{行|い}", "".join(out))
+    # 言う：口語會唸「ゆう」，但教初學者用標準讀音「いう」
+    return re.sub(r"\{言\|ゆ\}(?=[うわいえおっ])", "{言|い}", s)
 
 
 def plain(text):

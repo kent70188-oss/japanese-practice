@@ -7,6 +7,7 @@ import { renderQuiz, quizClick, todayStatus } from './quiz.js';
 import { renderLessons, renderLesson, renderKana, renderDrill, renderReview, lessonsClick, lessonsListClick, lessons } from './lessons.js';
 import { renderDict, renderWord, clickBook } from './dict.js';
 import { renderSettings, cloud } from './settings.js';
+import { renderAbout } from './about.js';
 import { renderWrong, wrongClick, wrongItems, updateBadge, openCat } from './wrong.js';
 import { renderWords, wordsClick, quizCard } from './words.js';
 import { getBook } from './book.js';
@@ -32,13 +33,14 @@ const ROUTES = {
   dict: (el, q) => renderDict(el, q ? decodeURIComponent(q) : sessionStorage.getItem('jp-dict-q') || ''),
   word: (el, id, hint) => renderWord(el, id, hint ? decodeURIComponent(hint) : ''),
   settings: renderSettings,
+  about: renderAbout,
   dialog: (el, id) => renderDialog(el, id),
   scene: (el, id) => renderScene(el, id),
   listen: (el) => renderListen(el).then(afterListenRender),
   show: (el, id) => renderListen(el, id).then(afterListenRender),
   ep: (el, s, e) => renderListen(el, s, e).then(afterListenRender),
 };
-const TAB_OF = { quiz: 'words', scene: 'words', dialog: 'lessons', show: 'listen', ep: 'listen', lesson: 'lessons', kana: 'lessons', drill: 'lessons', review: 'lessons', word: 'dict' };
+const TAB_OF = { quiz: 'words', scene: 'words', dialog: 'lessons', show: 'listen', ep: 'listen', lesson: 'lessons', kana: 'lessons', drill: 'lessons', review: 'lessons', word: 'dict', about: 'settings' };
 
 let lastHash = null;
 async function route() {

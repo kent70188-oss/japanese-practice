@@ -1,4 +1,4 @@
-// 設定：每天新字數、假名注音、語音速度、備份（檔案、GitHub 私人倉庫）、資料來源
+// 設定：每天新字數、假名注音、語音速度、備份（檔案、GitHub 私人倉庫）；資料來源在 about.js
 import * as store from './store.js';
 import { makeCloud } from './cloud.js';
 import { setFuriganaMode, rubyHtml } from './ruby.js';
@@ -55,7 +55,8 @@ export async function renderSettings(root) {
   <section class="card about">
     <h2>關於</h2>
     <p>日文練習 ${esc(info.version || '')}</p>
-    <p class="muted small">資料來源：字典 JMdict（Electronic Dictionary Research and Development Group，CC BY-SA 4.0）；例句 Tatoeba（tatoeba.org，CC BY 2.0 FR），中文翻譯用 OpenCC 轉成台灣用字；N5 字表來自 Jonathan Waller 的 JLPT 字表（tanos.co.uk，CC BY）及 open-anki-jlpt-decks（MIT）；假名注音用 MeCab／UniDic（fugashi、unidic-lite）。單字的中文意思、教學說明、例句和測驗題目是自己寫的。</p>
+    <p class="muted small">字典 JMdict（EDRDG，CC BY-SA 4.0）、例句 Tatoeba（CC BY 2.0 FR）等資料的出處和授權，請看「資料來源與授權」。</p>
+    <div class="q-actions wrap"><a class="btn" href="#about">資料來源與授權</a></div>
   </section>`;
   const voiceMsg = () => $('#s-voice', root) && ($('#s-voice', root).textContent = hasJaVoice() ? '' : '這台裝置找不到日文語音。iPhone：設定 → 輔助使用 → 朗讀內容 → 聲音 → 日文，下載 Kyoko 或 Otoya。Windows：設定 → 時間與語言 → 語音 → 新增語音 → 日文。');
   voiceMsg();

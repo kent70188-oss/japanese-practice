@@ -161,5 +161,6 @@ git pull --rebase && git push origin main
 
 ## 開放資料版本
 
-- JMdict：每天更新，授權仍是 CC BY-SA 4.0（2026-12-09 確認）。字典資料要更新就重跑 build_dict.py（先刪掉 desktop/.cache 裡的舊檔）。
-- Tatoeba：每週匯出（最近 2026-12-05），授權 CC BY 2.0 FR。
+- JMdict：每天更新，授權仍是 CC BY-SA 4.0（2026-12-15 確認）。授權要求：手機 App 要在選單點進去的獨立頁面標示出處（App 的「設定 → 資料來源與授權」，renderer/about.js）、要有定期更新到最新版的方法（.github/workflows/dict.yml 每週一自動跑 `build_dict.py data --refresh`）。
+- Tatoeba：每週匯出（最近 2026-12-12），授權 CC BY 2.0 FR（2026-12-15 確認），要標出每句的作者：build_dict.py 用 *_sentences_detailed 檔，例句存成 [日文, 中文, 日文句編號, 日文作者, 中文句編號, 中文作者]，字典的例句下面會顯示（dict.js 的 exSource）。data_audit.py 會檢查每句都有編號。
+- data/dict-version.json：字典、例句的版本；手機版離線看到版本變了會重新下載字典和例句。

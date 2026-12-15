@@ -56,8 +56,11 @@ print(f"教學 {len(ids)} 課（{'、'.join(f'{c} {sum(l['cat'] == c for l in L[
 nex = 0
 for f in (D / "ex").glob("*.json"):
     for k, v in json.loads(f.read_text("utf-8")).items():
-        for jp, z in v:
+        for x in v:
+            jp, z = x[0], x[1]
             nex += 1
+            if len(x) < 6 or not isinstance(x[2], int) or not isinstance(x[4], int):
+                warn(f"例句沒有 Tatoeba 句子編號（要標作者，CC BY）（{k}）：{jp}")
             if not RUBY_OK.match(jp):
                 warn(f"例句注音標記不對（{k}）：{jp}")
             s = simplified_chars(z)
@@ -157,7 +160,8 @@ for name in ("lessons.json", "dialogs.json", "scenes.json"):
 ex_m = {}
 for f in (D / "ex").glob("*.json"):
     for v in json.loads(f.read_text("utf-8")).values():
-        for _, z in v:
+        for x in v:
+            z = x[1]
             for k in MAINLAND:
                 if k in z:
                     ex_m[k] = ex_m.get(k, 0) + 1

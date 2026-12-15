@@ -124,8 +124,20 @@
       const ps = await packs();
       job.list = ps;
       const got = await haveSet();
+      // 字典和例句每週自動更新：版本變了就把手機裡的舊字典、舊例句重新下載
+      const ver = await fetch(url('dict-version.json'), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      const verKey = ver ? `${ver.jmdict}|${ver.tatoeba}|${ver.built}` : '';
+      let oldVer = '';
+      try {
+        oldVer = localStorage.getItem('jp-offline-dictver') || '';
+      } catch {}
+      const stale = new Set();
+      if (verKey && verKey !== oldVer) {
+        for (const u of [...got]) if (/\/data\/(dict|dictx|ex)\/[0-9a-f]{2}\.json$|\/data\/n5\.json$/.test(u)) got.delete(u), stale.add(u);
+        remember();
+      }
       // 聽力清單、單字表常常更新：每次都重新存最新版
-      for (const f of ['podcast/index.json', 'lessons.json', 'dialogs.json', 'scenes.json']) {
+      for (const f of ['podcast/index.json', 'lessons.json', 'dialogs.json', 'scenes.json', 'dict-version.json']) {
         const r = await fetch(url(f), { cache: 'no-cache' }).catch(() => null);
         if (r?.ok) await (await caches.open(DATA)).put(url(f), r), got.add(url(f)), remember();
       }
@@ -144,13 +156,14 @@
               if (p.audio) {
                 await saveAudio(f.url);
                 got.add(new Request(f.url).url);
-              } else if (await inCache(c, url(f))) {
+              } else if (!stale.has(url(f)) && (await inCache(c, url(f)))) {
                 got.add(url(f));
               } else {
                 const r = await fetch(url(f), { cache: 'no-cache' });
                 if (!r.ok) throw new Error(r.status);
                 await c.put(url(f), r);
                 got.add(url(f));
+                stale.delete(url(f));
               }
               remember();
             } catch (e) {
@@ -169,6 +182,11 @@
       const ac = await caches.open(AUDIO);
       for (const r of await ac.keys()) if (!keep.has(r.url)) await ac.delete(r), got.delete(r.url);
       remember();
+      if (verKey && !stale.size && !job.stop) {
+        try {
+          localStorage.setItem('jp-offline-dictver', verKey);
+        } catch {}
+      }
     } catch {
       // 沒網路或網站暫時讀不到：下次打開再試
     }

@@ -33,14 +33,17 @@ from furigana import annotate  # noqa: E402
 
 SOURCES = {
     "JMdict_e.gz": "http://ftp.edrdg.org/pub/Nihongo/JMdict_e.gz",
-    "jpn_sentences.tsv.bz2": "https://downloads.tatoeba.org/exports/per_language/jpn/jpn_sentences.tsv.bz2",
-    "cmn_sentences.tsv.bz2": "https://downloads.tatoeba.org/exports/per_language/cmn/cmn_sentences.tsv.bz2",
+    "jpn_sentences_detailed.tsv.bz2": "https://downloads.tatoeba.org/exports/per_language/jpn/jpn_sentences_detailed.tsv.bz2",
+    "cmn_sentences_detailed.tsv.bz2": "https://downloads.tatoeba.org/exports/per_language/cmn/cmn_sentences_detailed.tsv.bz2",
     "jpn-cmn_links.tsv.bz2": "https://downloads.tatoeba.org/exports/per_language/jpn/jpn-cmn_links.tsv.bz2",
     "jpn_indices.tar.bz2": "https://downloads.tatoeba.org/exports/jpn_indices.tar.bz2",
 }
 MAX_SENSES = 5
 MAX_GLOSS = 4
 MAX_EX = 3
+
+
+REFRESH = "--refresh" in sys.argv  # 每週自動更新用：不管快取，重新下載最新版
 
 
 def bucket(key):
@@ -51,11 +54,16 @@ def fetch(cache):
     cache.mkdir(parents=True, exist_ok=True)
     for name, url in SOURCES.items():
         p = cache / name
-        if not p.exists() or p.stat().st_size < 1000:
+        if REFRESH or not p.exists() or p.stat().st_size < 1000:
             print("下載", url)
             req = urllib.request.Request(url, headers={"User-Agent": "japanese-practice-builder"})
             with urllib.request.urlopen(req, timeout=300) as r:
                 p.write_bytes(r.read())
+                lm = r.headers.get("Last-Modified")  # 檔案時間設成來源網站的更新時間（記錄資料版本用）
+                if lm:
+                    import email.utils, os
+                    ts = email.utils.parsedate_to_datetime(lm).timestamp()
+                    os.utime(p, (ts, ts))
 
 
 def parse_jmdict(path):
@@ -173,8 +181,17 @@ def build_examples(cache, keys):
             for line in f:
                 yield line.rstrip("\n").split("\t")
 
-    jpn = {int(x[0]): x[2] for x in tsv("jpn_sentences.tsv.bz2") if len(x) >= 3}
-    cmn = {int(x[0]): x[2] for x in tsv("cmn_sentences.tsv.bz2") if len(x) >= 3}
+    # detailed 版多了作者（CC BY 要標出每一句的作者）：編號、語言、句子、作者、新增日期、修改日期
+    user = lambda x: x[3] if len(x) >= 4 and x[3] not in ("", "\\N") else ""
+    jpn, jby, cmn, cby = {}, {}, {}, {}
+    for x in tsv("jpn_sentences_detailed.tsv.bz2"):
+        if len(x) >= 3:
+            jpn[int(x[0])] = x[2]
+            jby[int(x[0])] = user(x)
+    for x in tsv("cmn_sentences_detailed.tsv.bz2"):
+        if len(x) >= 3:
+            cmn[int(x[0])] = x[2]
+            cby[int(x[0])] = user(x)
     zh = {}
     for a, b in tsv("jpn-cmn_links.tsv.bz2"):
         a, b = int(a), int(b)
@@ -204,7 +221,8 @@ def build_examples(cache, keys):
             if n > 40 or sid in seen:
                 continue
             seen.add(sid)
-            ex.append([annotate(jpn[sid]), tw(cc.convert(cmn[zh[sid]]))])
+            # [日文, 中文, 日文句編號, 日文作者, 中文句編號, 中文作者]
+            ex.append([annotate(jpn[sid]), tw(cc.convert(cmn[zh[sid]])), sid, jby[sid], zh[sid], cby[zh[sid]]])
             if len(ex) >= MAX_EX:
                 break
         if ex:
@@ -253,6 +271,15 @@ def main():
         (out / "ex" / f"{b}.json").write_text(json.dumps(s, ensure_ascii=False, separators=(",", ":")), "utf-8")
     (out / "n5.json").write_text(json.dumps([{k: r[k] for k in ("w", "r", "zh", "pos", "id") if k in r} for r in rows], ensure_ascii=False, separators=(",", ":")), "utf-8")
     print("N5", len(rows), "字")
+    # 資料版本：手機版離線用這個判斷要不要重新下載字典和例句；「資料來源與授權」頁也會顯示
+    with gzip.open(cache / "JMdict_e.gz", "rt", encoding="utf-8") as f:
+        head = f.read(200000)
+    m = re.search(r"JMdict created: (\d{4}-\d{2}-\d{2})", head)
+    import datetime
+    tat = datetime.datetime.fromtimestamp((cache / "jpn_sentences_detailed.tsv.bz2").stat().st_mtime, datetime.timezone.utc)
+    ver = {"jmdict": m.group(1) if m else "", "tatoeba": tat.strftime("%Y-%m-%d"), "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")}
+    (out / "dict-version.json").write_text(json.dumps(ver, ensure_ascii=False), "utf-8")
+    print("版本", ver)
 
 
 if __name__ == "__main__":

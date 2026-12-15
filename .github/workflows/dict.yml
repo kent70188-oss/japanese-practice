@@ -1,0 +1,40 @@
+name: 每週更新字典和例句（JMdict、Tatoeba）
+# JMdict 的授權要求 App 要有定期把資料更新到最新版的方法；Tatoeba 每週匯出一次。
+on:
+  schedule:
+    - cron: '41 19 * * 0'   # 每週一 03:41（台灣時間）
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/dict.yml', 'desktop/tools/build_dict.py']
+permissions:
+  contents: write
+  actions: write   # 例句換了要叫「例句 AI 語音」補錄
+concurrency:
+  group: data-update
+  cancel-in-progress: false
+jobs:
+  dict:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests opencc fugashi unidic-lite
+      - name: 下載最新的 JMdict 和 Tatoeba，重建字典和例句
+        run: python desktop/tools/build_dict.py data --refresh --cache /tmp/dictcache
+      - name: 檢查（簡體字、注音標記、例句作者）
+        run: python desktop/tools/routine/data_audit.py data
+      - name: 存回網站
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/dict data/dictx data/ex data/n5.json data/dict-version.json
+          git diff --cached --quiet && exit 0
+          git commit -q -m "自動更新：字典和例句（$(date +%F)）"
+          for i in 1 2 3 4; do git pull --rebase -X theirs -q && git push -q && break; git rebase --abort 2>/dev/null; sleep 5; done
+          gh workflow run ex-audio.yml || true

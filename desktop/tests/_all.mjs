@@ -87,6 +87,18 @@ for (const tab of ['wrong', 'words', 'dict', 'listen', 'lessons', 'settings', 'h
   await sane(tab);
 }
 
+console.log('資料來源與授權');
+await go('settings');
+await p.click('a[href="#about"]');
+await p.waitForTimeout(600);
+{
+  const t = await p.textContent('#view');
+  ok(t.includes('JMdict') && t.includes('CC BY-SA 4.0') && t.includes('Tatoeba') && t.includes('CC BY 2.0 FR'), '設定 → 資料來源與授權：獨立頁面標出 JMdict、Tatoeba 授權');
+  ok(/目前使用的版本：\d{4}-\d{2}-\d{2}/.test(t), '資料來源頁顯示字典版本');
+  ok((await p.getAttribute('.nav [data-tab="settings"]', 'aria-current')) !== null, '資料來源頁時選單停在「設定」');
+}
+await sane('資料來源與授權');
+
 console.log('每日單字測驗');
 await go('quiz');
 await p.waitForSelector('.qcard');
@@ -191,6 +203,7 @@ await p.click('.result >> nth=0');
 await p.waitForSelector('.word-page');
 await sane('單字頁');
 ok((await p.$$('.word-page .ex')).length > 0, '單字頁有例句');
+ok(/Tatoeba #\d+/.test((await p.textContent('.word-page .ex-src')) || ''), '例句下面標出 Tatoeba 句子編號和作者');
 await p.click('[data-back]');
 await p.waitForTimeout(600);
 ok((await p.inputValue('#dict-q')) === '食べました', '按返回回到原本的搜尋');

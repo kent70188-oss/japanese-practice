@@ -96,8 +96,16 @@ export function entryCard(r, { brief = false } = {}) {
   </div>`;
 }
 
+// Tatoeba 例句要標出每一句的作者（CC BY 2.0 FR）：點進去是 Tatoeba 上的原句
+const TATOEBA = (id) => `https://tatoeba.org/zh-tw/sentences/show/${id}`;
+function exSource(jid, jby, cid, cby) {
+  if (!jid) return '';
+  const a = (id, txt) => `<a href="${TATOEBA(id)}" target="_blank" rel="noopener" data-open="${TATOEBA(id)}">${txt}</a>`;
+  const who = (by) => (by ? esc(by) : '未具名');
+  return `<div class="ex-src">例句：${a(jid, `Tatoeba #${jid}`)}（${who(jby)}）${cid ? `・中文：${a(cid, `#${cid}`)}（${who(cby)}）` : ''}・CC BY 2.0 FR</div>`;
+}
 export function exampleHtml(ex) {
-  return ex.map(([jp, zh]) => `<div class="ex"><div class="jp" lang="ja" data-lookup>${rubyHtml(jp)} <button class="icon-btn" data-say="${esc(jp)}" aria-label="唸這句"><span class="ic">${icon('speaker')}</span></button></div><div class="zh">${esc(zh)}</div></div>`).join('');
+  return ex.map(([jp, zh, jid, jby, cid, cby]) => `<div class="ex"><div class="jp" lang="ja" data-lookup>${rubyHtml(jp)} <button class="icon-btn" data-say="${esc(jp)}" aria-label="唸這句"><span class="ic">${icon('speaker')}</span></button></div><div class="zh">${esc(zh)}</div>${exSource(jid, jby, cid, cby)}</div>`).join('');
 }
 
 // ---------- 字典頁 ----------

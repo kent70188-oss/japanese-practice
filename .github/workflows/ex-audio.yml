@@ -2,7 +2,7 @@ name: 例句 AI 語音（Kokoro 日文）
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/ex-audio.yml', 'desktop/tools/ex_audio.py', 'data/lessons.json', 'data/dialogs.json', 'data/scenes.json', 'data/n5.json']
+    paths: ['.github/workflows/ex-audio.yml', 'desktop/tools/ex_audio.py', 'data/ex/**', 'data/lessons.json', 'data/dialogs.json', 'data/scenes.json', 'data/n5.json']
   schedule:
     - cron: '47 * * * *'   # 每小時（要錄的很多，約 2～3 天錄完；之後每次只錄新增的）
   workflow_dispatch:
