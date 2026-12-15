@@ -107,8 +107,19 @@ def vocab_title(t, translate):
         return None
     w, r, en = m.groups()
     zh = translate(en)
-    head = w if w == r or r in (w,) else f"{w}（{r}）"
-    return f"{head}：{zh}" if zh else ""
+    kata = re.fullmatch(r"[ァ-ンー・]+", w)
+    head = w if w == r or kata else f"{w}（{r}）"
+    return f"{head}：{dedupe_zh(zh)}" if zh else ""
+
+
+def dedupe_zh(zh):
+    """英文解釋常是兩個同義詞（a while ago, or a moment ago），翻成中文變「不久前或不久前」：重複的只留一個"""
+    parts = [p.strip() for p in re.split(r"，或是|，或|或是|，|或", zh) if p.strip()]
+    seen = []
+    for p in parts:
+        if p not in seen:
+            seen.append(p)
+    return "，".join(seen) if len(seen) < len(parts) else zh
 
 
 KANJI_RUN = re.compile(r"[一-龯々]{2,}")
