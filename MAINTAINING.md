@@ -167,4 +167,4 @@ git pull --rebase && git push origin main
 
 ## GitHub 排程被略過
 - 2026-12-14 08:31Z～12-15 04:06Z 兩個排程（update.yml、ex-audio.yml）都沒有執行紀錄；工作流程狀態都是 active，GitHub 狀態頁沒有 Actions 事故。GitHub 文件寫明負載高時排程可能延遲或被略過，判斷是這個原因（推測）。
-- 對策：update.yml 和 ex-audio.yml 每次執行先互相檢查，對方超過 3 小時沒跑就用 `gh workflow run` 觸發（需要 permissions: actions: write）。兩個都停時，例行檢查推 .github/run-now 手動觸發。
+- 對策：update.yml 和 ex-audio.yml 每次執行先互相檢查，對方超過 3 小時沒跑就用 `gh workflow run` 觸發（需要 permissions: actions: write）。兩個都停時：Claude 的每小時排程「日文練習：GitHub 自動更新補位」（每小時第 53 分，雲端執行，不用權杖）會在任一個超過 3 小時沒跑時推 .github/run-now；每 6 小時的例行檢查也會檢查。
