@@ -8,8 +8,23 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write   # 用來互相補位：Podcast 自動更新太久沒跑就叫它跑
 concurrency: { group: ex-audio, cancel-in-progress: false }
 jobs:
+  # GitHub 忙的時候會把排程整個略過（官方文件寫的），兩個排程互相檢查：
+  # Podcast 自動更新超過 3 小時沒有新的執行紀錄，就幫它手動觸發一次。
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          last=$(gh run list -w update.yml -L 1 --json createdAt -q '.[0].createdAt')
+          age=$(( $(date +%s) - $(date -d "${last:-1970-01-01T00:00:00Z}" +%s) ))
+          echo "Podcast 自動更新上次執行：$last（$((age/60)) 分鐘前）"
+          if [ $age -gt 10800 ]; then gh workflow run update.yml && echo "已手動觸發"; fi
   tts:
     runs-on: ubuntu-latest
     timeout-minutes: 80

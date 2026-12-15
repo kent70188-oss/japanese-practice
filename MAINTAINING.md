@@ -164,3 +164,7 @@ git pull --rebase && git push origin main
 - JMdict：每天更新，授權仍是 CC BY-SA 4.0（2026-12-15 確認）。授權要求：手機 App 要在選單點進去的獨立頁面標示出處（App 的「設定 → 資料來源與授權」，renderer/about.js）、要有定期更新到最新版的方法（.github/workflows/dict.yml 每週一自動跑 `build_dict.py data --refresh`）。
 - Tatoeba：每週匯出（最近 2026-12-12），授權 CC BY 2.0 FR（2026-12-15 確認），要標出每句的作者：build_dict.py 用 *_sentences_detailed 檔，例句存成 [日文, 中文, 日文句編號, 日文作者, 中文句編號, 中文作者]，字典的例句下面會顯示（dict.js 的 exSource）。data_audit.py 會檢查每句都有編號。
 - data/dict-version.json：字典、例句的版本；手機版離線看到版本變了會重新下載字典和例句。
+
+## GitHub 排程被略過
+- 2026-12-14 08:31Z～12-15 04:06Z 兩個排程（update.yml、ex-audio.yml）都沒有執行紀錄；工作流程狀態都是 active，GitHub 狀態頁沒有 Actions 事故。GitHub 文件寫明負載高時排程可能延遲或被略過，判斷是這個原因（推測）。
+- 對策：update.yml 和 ex-audio.yml 每次執行先互相檢查，對方超過 3 小時沒跑就用 `gh workflow run` 觸發（需要 permissions: actions: write）。兩個都停時，例行檢查推 .github/run-now 手動觸發。
