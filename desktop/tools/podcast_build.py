@@ -81,7 +81,7 @@ ITUNES = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
 MODEL = "small"
 
 
-TZV = 4  # 標題翻譯的做法改了就加 1，舊的標題會重翻
+TZV = 5  # 標題翻譯的做法改了就加 1，舊的標題會重翻
 JA = re.compile(r"[\u3040-\u30ff\u4e00-\u9fff]")
 BOILER = re.compile(r"(?i)(japanese|nihongo)\s*(podcast|listening|radio)|podcast for (beginners|listening)|listening practice|^\s*japanese\s*$")
 
@@ -95,6 +95,20 @@ def title_src(t):
     s = ja[0] if ja else parts[0]
     s = re.sub(r"[（(][ぁ-んー]+[）)]", "", s)  # 立冬（りっとう）→ 立冬：括號裡的讀音不用翻
     return s.strip() or t
+
+
+# 單字節目的標題「逆（ぎゃく）: conversely, or ...」：日文單字和讀音照抄，只翻後面的英文解釋
+VOCAB = re.compile(r"^\s*([^\s:：（(]{1,12})[（(]([ぁ-んァ-ンー・]+)[）)]\s*[:：]\s*(.+?)\s*$")
+
+
+def vocab_title(t, translate):
+    m = VOCAB.match(t or "")
+    if not m or JA.search(m.group(3)):
+        return None
+    w, r, en = m.groups()
+    zh = translate(en)
+    head = w if w == r or r in (w,) else f"{w}（{r}）"
+    return f"{head}：{zh}" if zh else ""
 
 
 KANJI_RUN = re.compile(r"[一-龯々]{2,}")
@@ -223,11 +237,17 @@ def main():
         for e in eps:
             p = prev.get(e["id"], {})
             e["tr"] = p.get("tr", 0) if (pdir / f["id"] / f"{e['id']}.json").exists() or p.get("tr") == -1 else 0
-            e["tz"] = p.get("tz", "") if p.get("tzv") == TZV else ""
+            e["tz"] = p.get("tz", "") if p.get("tzv") == TZV or (p.get("tzv") == 4 and not VOCAB.match(e["t"])) else ""
             e["tzv"] = TZV
         shows.append({k: f[k] for k in ("id", "title", "zh", "level", "site")} | {"eps": eps})
     # 標題翻成中文
     need = [e for s in shows for e in s["eps"] if not e.get("tz")]
+    vs = [e for e in need if VOCAB.match(e["t"]) and not JA.search(VOCAB.match(e["t"]).group(3))]
+    if vs:
+        zs = translate_many([VOCAB.match(e["t"]).group(3) for e in vs])
+        for e, z in zip(vs, zs):
+            e["tz"] = vocab_title(e["t"], lambda _en, z=z: z)
+        need = [e for e in need if e not in vs]
     if need:
         src = [title_src(e["t"]) for e in need]
         # 英文標題裡夾的漢字（例如「Learn 5 Basic Kanji 走向回入出」）先換成記號，翻完再放回去，免得被翻成別的意思

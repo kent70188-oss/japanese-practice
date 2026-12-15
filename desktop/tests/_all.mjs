@@ -90,7 +90,7 @@ for (const tab of ['wrong', 'words', 'dict', 'listen', 'lessons', 'settings', 'h
 console.log('資料來源與授權');
 await go('settings');
 await p.click('a[href="#about"]');
-await p.waitForTimeout(600);
+await p.waitForFunction(() => /目前使用的版本：\d{4}-/.test(document.querySelector('#view')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
 {
   const t = await p.textContent('#view');
   ok(t.includes('JMdict') && t.includes('CC BY-SA 4.0') && t.includes('Tatoeba') && t.includes('CC BY 2.0 FR'), '設定 → 資料來源與授權：獨立頁面標出 JMdict、Tatoeba 授權');
