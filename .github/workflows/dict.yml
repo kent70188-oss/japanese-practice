@@ -34,7 +34,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/dict data/dictx data/ex data/n5.json data/dict-version.json
-          git diff --cached --quiet && exit 0
+          # 只有版本檔的時間變了（字典、例句內容沒變）就不存，免得手機版離線白白重新下載
+          git diff --cached --quiet -- data/dict data/dictx data/ex data/n5.json && exit 0
           git commit -q -m "自動更新：字典和例句（$(date +%F)）"
           for i in 1 2 3 4; do git pull --rebase -X theirs -q && git push -q && break; git rebase --abort 2>/dev/null; sleep 5; done
           gh workflow run ex-audio.yml || true
