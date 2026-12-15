@@ -140,7 +140,11 @@ tr_bad = {}
 if pi.exists():
     for s in idx["shows"]:
         for e in s["eps"]:
-            for pr in tr_check("標題", e["t"], e.get("tz", "")):
+            src, tz = e["t"], e.get("tz", "")
+            vm = re.match(r"^\s*[^\s:：（(]{1,12}[（(][ぁ-んァ-ンー・]+[）)]\s*[:：]\s*(.+)$", src)
+            if vm and "：" in tz:  # 單字節目「逆（ぎゃく）: conversely」：只檢查英文解釋的翻譯
+                src, tz = vm.group(1), tz.split("：", 1)[1]
+            for pr in tr_check("標題", src, tz):
                 tr_bad.setdefault(f"聽力標題：{pr}", []).append(f"{s['id']}「{e.get('tz', '')[:24]}」")
             f = D / "podcast" / s["id"] / f"{e['id']}.json"
             if e["tr"] == 1 and f.exists():
