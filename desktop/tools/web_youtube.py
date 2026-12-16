@@ -15,12 +15,14 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 # id、名稱、頻道（UC 開頭的 ID 或 @帳號）、頻道名稱一定要含的字（防止 @帳號對到別的頻道）、程度、說明（自己寫的）
 CHANNELS = [
-    ("yt-cij", "Comprehensible Japanese", "@cijapanese", "Comprehensible Japanese", "零基礎～中級",
+    ("yt-cij", "Comprehensible Japanese", "UCXo8kuCtqLjL1EH6m4FJJNA", "Comprehensible Japanese", "零基礎～中級",
      "全程用簡單日文講，搭配圖畫和動作，從完全初學者的影片開始，聽得懂的日文聽多了就會進步。"),
-    ("yt-mori", "日本語の森", "@nihongonomori", "日本語の森", "初級～高級",
+    ("yt-mori", "日本語の森", "UCVx6RFaEAg46xfAsD2zz16w", "日本語の森", "初級～高級",
      "日本老師用日文講文法和 JLPT 考題，影片有日文字幕，N5～N1 都有。"),
     ("yt-easy", "Easy Japanese", "@EasyJapanese", "Easy Japanese", "初級～中級",
      "在日本街頭訪問路人，聽一般日本人平常怎麼說話，影片有日文和英文字幕。"),
+    ("yt-asami", "Japanese Immersion with Asami", "UCIciBLpZ6BP2XNYTFXb6eRQ", "Asami", "零基礎～初中級",
+     "全程用慢慢的日文講，有圖片和動作幫忙理解，適合剛開始聽日文的人。"),
     ("yt-onoma", "Onomappu", "@onomappu", "Onomappu", "初中級",
      "用簡單日文聊日本生活、文化和擬聲語，有日文字幕。"),
 ]
