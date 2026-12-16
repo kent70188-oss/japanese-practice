@@ -1,0 +1,32 @@
+name: 影片清單（官方 YouTube 頻道）
+# 平常由「自動更新」一起抓；改了頻道清單（web_youtube.py）時馬上抓一次
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['desktop/tools/web_youtube.py', '.github/workflows/videos.yml']
+permissions:
+  contents: write
+concurrency:
+  group: videos
+  cancel-in-progress: false
+jobs:
+  videos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests opencc fugashi unidic-lite
+      - run: timeout 8m python desktop/tools/web_youtube.py data
+      - name: 存回網站
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/videos-yt.json
+          git diff --cached --quiet && exit 0
+          git commit -q -m "自動更新：影片清單（$(date +%F)）"
+          for i in 1 2 3 4; do git pull --rebase -X theirs -q && git push -q && exit 0; git rebase --abort 2>/dev/null; sleep 5; done
+          exit 1
