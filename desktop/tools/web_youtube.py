@@ -24,7 +24,7 @@ CHANNELS = [
     ("yt-onoma", "Onomappu", "@onomappu", "Onomappu", "初中級",
      "用簡單日文聊日本生活、文化和擬聲語，有日文字幕。"),
 ]
-ZV = 2  # 標題翻譯的版本：翻譯方式改了就加 1，全部重翻
+ZV = 3  # 標題翻譯的版本：翻譯方式改了就加 1，全部重翻
 NAMES = re.compile(r"日本語の森|EASY JAPANESE PODCAST|Onomappu|Japanese Immersion with Asami", re.I)
 
 
@@ -121,7 +121,19 @@ def main(data):
     if need:
         try:
             from podcast_build import zh_titles
-            for v, z in zip(need, zh_titles([clean_title(v["title"]) for v in need])):
+            # 【～ばこそ】這種括號裡的日文文法、單字照抄，不要翻（翻了會變成音譯）
+            srcs, keeps = [], []
+            for v in need:
+                s = clean_title(v["title"])
+                ks = [m for m in re.findall(r"【([^】]+)】", s) if re.search(r"[ぁ-んァ-ン～〜]", m)]
+                for k, m in enumerate(ks, 51):
+                    s = s.replace(f"【{m}】", f"[{k}]", 1)
+                srcs.append(s)
+                keeps.append(ks)
+            for v, ks, z in zip(need, keeps, zh_titles(srcs)):
+                for k, m in enumerate(ks, 51):
+                    for a, b in (("[", "]"), ("［", "］"), ("【", "】")):
+                        z = z.replace(f"{a}{k}{b}", f"【{m}】")
                 if z:
                     v["zh"], v["zv"] = z, ZV
         except Exception as e:  # noqa: BLE001

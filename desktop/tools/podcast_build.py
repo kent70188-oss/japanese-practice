@@ -157,11 +157,12 @@ def zh_titles(titles):
     if rest:
         src = [title_src(titles[i]) for i in rest]
         # 英文標題裡夾的漢字（例如「Learn 5 Basic Kanji 走向回入出」）先換成記號，翻完再放回去，免得被翻成別的意思
-        runs = [KANJI_RUN.findall(s) if not JA.search(re.sub(r"[一-龯々]", "", s)) else [] for s in src]
+        # 只有英文標題才這樣做；整句是日文（例如「#962 昼夜逆転」）就直接翻
+        runs = [KANJI_RUN.findall(s) if not JA.search(re.sub(r"[一-龯々]", "", s)) and re.search(r"[A-Za-z]{3,}", s) else [] for s in src]
         masked = [s if not r else re.sub(KANJI_RUN, lambda m, it=iter(range(1, 99)): f"[{next(it)}]", s) for s, r in zip(src, runs)]
         for i, s, r, z in zip(rest, src, runs, translate_many(masked)):
             for k, run in enumerate(r, 1):
-                z = z.replace(f"[{k}]", run).replace(f"［{k}］", run)
+                z = z.replace(f"[{k}]", run).replace(f"［{k}］", run).replace(f"【{k}】", run)
             out[i] = keep_kanji(s, z)
     return [fix_no(x, tw(z, convert=False)) if z else "" for x, z in zip(titles, out)]
 
