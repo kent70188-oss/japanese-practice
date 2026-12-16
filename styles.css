@@ -476,3 +476,8 @@ body.has-mini #view { padding-top: calc(62px + env(safe-area-inset-top)); }
 .yt-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .yt-tip a { color: inherit; text-decoration: underline; }
 @media (max-width: 380px) { .yt-item img { width: 96px; } }
+.vid-lv { margin: 4px 0 8px; }
+.lv-pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 999px; line-height: 18px; }
+.lv-easy { background: color-mix(in srgb, #2e7d32 15%, transparent); color: #2e7d32; }
+.lv-mid { background: color-mix(in srgb, #b26a00 15%, transparent); color: #b26a00; }
+.lv-hard { background: color-mix(in srgb, #c62828 15%, transparent); color: #c62828; }

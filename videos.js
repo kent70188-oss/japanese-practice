@@ -5,7 +5,22 @@ import { data, get, set } from './store.js';
 import { esc } from './ui.js';
 import { pauseListen } from './listen.js';
 
-const V = { ch: null, n: 8, yt: null };
+const V = { ch: null, n: 8, yt: null, lv: null };
+
+// 從標題看出程度（頻道標題常寫 Complete Beginner、Beginner、Intermediate、Advanced 或 JLPT N5～N1）
+const LEVELS = [
+  ['easy', '零基礎・初級'],
+  ['mid', '中級'],
+  ['hard', '高級'],
+];
+export function levelOf(title) {
+  const t = title || '';
+  if (/complete\s*beginner|超初心者|超初級|absolute\s*beginner/i.test(t)) return ['easy', '零基礎'];
+  if (/\bbeginner|初心者|初級|\bN5\b|\bN4\b/i.test(t)) return ['easy', '初級'];
+  if (/intermediate|中級|\bN3\b/i.test(t)) return ['mid', '中級'];
+  if (/advanced|上級|\bN2\b|\bN1\b/i.test(t)) return ['hard', '高級'];
+  return null;
+}
 
 async function seenSet() {
   return new Set((await get('videos-seen', [])) || []);
@@ -22,6 +37,10 @@ export async function renderVideos(root) {
   if (!chans.some((c) => c.id === V.ch)) V.ch = chans[0].id;
   const c = chans.find((x) => x.id === V.ch);
   const seen = await seenSet();
+  if (V.lv === null) V.lv = (await get('videos-lv', 'all')) || 'all';
+  const has = new Set(c.videos.map((v) => levelOf(v.title)?.[0]).filter(Boolean));
+  const lv = has.has(V.lv) ? V.lv : 'all';
+  const list = lv === 'all' ? c.videos : c.videos.filter((v) => levelOf(v.title)?.[0] === lv);
   root.insertAdjacentHTML('beforeend', `
     <p class="muted">官方 YouTube 頻道的日文影片，直接在 App 裡播放（要連網路）。</p>
     <div class="m-lgroups vid-chans" role="tablist">${chans.map((x) => `<button class="chip" data-vch="${esc(x.id)}" aria-pressed="${x.id === V.ch}">${esc(x.name)}</button>`).join('')}</div>
@@ -29,11 +48,15 @@ export async function renderVideos(root) {
       <h2>${esc(c.name)}<span class="yt-badge">在 App 裡播放</span></h2>
       <p class="vid-meta muted small">YouTube 官方頻道・${esc(c.level)}</p>
       <p>${esc(c.desc)}</p>
+      ${has.size ? `<div class="m-lgroups vid-lv" aria-label="程度">${[['all', '全部程度'], ...LEVELS.filter(([k]) => has.has(k))].map(([k, n]) => `<button class="chip" data-vlv="${k}" aria-pressed="${k === lv}">${n}</button>`).join('')}</div>` : ''}
       <div class="yt-player hidden" id="yt-player"></div>
-      <div class="yt-list">${c.videos.slice(0, V.n).map((v) => `<button class="yt-item${seen.has(v.id) ? ' seen' : ''}" data-yt="${esc(v.id)}">
+      <div class="yt-list">${list.slice(0, V.n).map((v) => {
+        const l = levelOf(v.title);
+        return `<button class="yt-item${seen.has(v.id) ? ' seen' : ''}" data-yt="${esc(v.id)}">
         <img loading="lazy" alt="" src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg">
-        <span><b lang="ja">${esc(v.title)}</b>${v.zh ? `<small class="yt-zh">${esc(v.zh)}</small>` : ''}<small>${seen.has(v.id) ? '<span class="done-pill">✓ 看過</span> ' : ''}${esc(v.date || '')}</small></span></button>`).join('')}</div>
-      ${c.videos.length > V.n ? `<button class="btn subtle" data-ytmore>再看 ${Math.min(8, c.videos.length - V.n)} 支</button>` : ''}
+        <span><b lang="ja">${esc(v.title)}</b>${v.zh ? `<small class="yt-zh">${esc(v.zh)}</small>` : ''}<small>${l ? `<span class="lv-pill lv-${l[0]}">${l[1]}</span> ` : ''}${seen.has(v.id) ? '<span class="done-pill">✓ 看過</span> ' : ''}${esc(v.date || '')}</small></span></button>`;
+      }).join('')}</div>
+      ${list.length > V.n ? `<button class="btn subtle" data-ytmore>再看 ${Math.min(8, list.length - V.n)} 支</button>` : ''}
     </section>
     <p class="muted small">影片版權屬於各頻道，App 只用 YouTube 官方的嵌入播放器播放。</p>`);
 }
@@ -43,6 +66,14 @@ export async function videosClick(e, root) {
   if (ch) {
     V.ch = ch.dataset.vch;
     V.n = 8;
+    await renderVideos(root);
+    return true;
+  }
+  const lvb = e.target.closest('[data-vlv]');
+  if (lvb) {
+    V.lv = lvb.dataset.vlv;
+    V.n = 8;
+    await set('videos-lv', V.lv);
     await renderVideos(root);
     return true;
   }

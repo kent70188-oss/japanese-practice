@@ -276,7 +276,7 @@ console.log('影片');
 {
   // 用測試用的清單（不連 YouTube），確認頻道切換、點影片會出現官方嵌入播放器
   const fake = { updated: 'test', channels: [
-    { id: 'yt-a', name: '測試頻道Ａ', yt: 'UCxxxxxxxxxxxxxxxxxxxxxx', level: '初級', desc: '測試用', videos: Array.from({ length: 10 }, (_, i) => ({ id: `vid${i}aaaaaa`, title: `テスト動画 ${i}`, zh: `測試影片 ${i}`, date: '2026-12-01' })) },
+    { id: 'yt-a', name: '測試頻道Ａ', yt: 'UCxxxxxxxxxxxxxxxxxxxxxx', level: '初級', desc: '測試用', videos: Array.from({ length: 10 }, (_, i) => ({ id: `vid${i}aaaaaa`, title: `テスト動画 ${i} | ${i < 3 ? 'Complete Beginner' : i < 6 ? 'Intermediate' : 'Advanced'} Japanese`, zh: `測試影片 ${i}`, date: '2026-12-01' })) },
     { id: 'yt-b', name: '測試頻道Ｂ', yt: 'UCyyyyyyyyyyyyyyyyyyyyyy', level: '中級', desc: '測試用', videos: [{ id: 'vidbbbbbbbb', title: 'ビデオ', zh: '影片', date: '2026-12-02' }] },
   ] };
   await p.context().route('**/data/videos-yt.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(fake) }));
@@ -291,6 +291,15 @@ console.log('影片');
   await p.click('[data-ytmore]');
   await p.waitForTimeout(300);
   ok((await p.$$('.yt-item')).length === 10, '影片：再看更多');
+  ok((await p.$$('.yt-item .lv-pill')).length === 10, '影片：每支影片標出程度');
+  await p.click('[data-vlv="easy"]');
+  await p.waitForTimeout(300);
+  ok((await p.$$('.yt-item')).length === 3, '影片：只看零基礎・初級');
+  await sane('影片：程度篩選');
+  await p.click('[data-vlv="all"]');
+  await p.waitForTimeout(300);
+  await p.click('[data-ytmore]');
+  await p.waitForTimeout(300);
   await p.click('.yt-item');
   await p.waitForTimeout(500);
   ok(/youtube-nocookie\.com\/embed\/vid0aaaaaa/.test((await p.getAttribute('#yt-player iframe', 'src')) || ''), '影片：點影片在 App 裡用 YouTube 官方播放器播放');
