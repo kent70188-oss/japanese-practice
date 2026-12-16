@@ -2499,5 +2499,66 @@
         "why": "打算用意向形＋と思います。"
       }
     ]
+  },
+  {
+    "id": "gram-42",
+    "cat": "基礎文法",
+    "title": "〜ば：如果〜就〜",
+    "summary": "行けば、安ければ，和〜たら的差別",
+    "body": "<h3>怎麼變</h3><ul><li>五段動詞：最後的音改成え段＋ば：<span class=\"jp\" lang=\"ja\">{行|い}く</span> → <span class=\"jp\" lang=\"ja\">{行|い}けば</span>、<span class=\"jp\" lang=\"ja\">{待|ま}つ</span> → <span class=\"jp\" lang=\"ja\">{待|ま}てば</span></li><li>一段動詞：去る＋れば：<span class=\"jp\" lang=\"ja\">{食|た}べる</span> → <span class=\"jp\" lang=\"ja\">{食|た}べれば</span></li><li>不規則：<span class=\"jp\" lang=\"ja\">する</span> → <span class=\"jp\" lang=\"ja\">すれば</span>、<span class=\"jp\" lang=\"ja\">{来|く}る</span> → <span class=\"jp\" lang=\"ja\">{来|く}れば</span></li><li>い形容詞：い → ければ：<span class=\"jp\" lang=\"ja\">{安|やす}い</span> → <span class=\"jp\" lang=\"ja\">{安|やす}ければ</span>、<span class=\"jp\" lang=\"ja\">いい</span> → <span class=\"jp\" lang=\"ja\">よければ</span></li><li>な形容詞、名詞：<span class=\"jp\" lang=\"ja\">〜なら</span>：<span class=\"jp\" lang=\"ja\">{暇|ひま}なら</span>、<span class=\"jp\" lang=\"ja\">{雨|あめ}なら</span></li></ul><h3>意思</h3><p><span class=\"jp\" lang=\"ja\">〜ば</span> 重點在「條件」：只要A成立，B就會成立。<span class=\"jp\" lang=\"ja\">{安|やす}ければ{買|か}います。</span>（便宜的話就買。）</p><h3>常見的固定說法</h3><ul><li><span class=\"jp\" lang=\"ja\">よければ</span>（如果可以的話）：<span class=\"jp\" lang=\"ja\">よければ、{一緒|いっしょ}に{行|い}きませんか。</span></li><li><span class=\"jp\" lang=\"ja\">〜ばいいですか</span>（該怎麼做才好？）：<span class=\"jp\" lang=\"ja\">どうすればいいですか。</span>（該怎麼辦才好？）這句在日本生活超常用。</li></ul><h3>跟〜たら怎麼選</h3><p>大部分時候兩個都能用。後面是請求、命令、邀請時（例如 <span class=\"jp\" lang=\"ja\">〜てください</span>），用 <span class=\"jp\" lang=\"ja\">〜たら</span> 比較自然。</p>",
+    "ex": [
+      [
+        "{安|やす}ければ、{二|ふた}つ{買|か}います。",
+        "便宜的話就買兩個。"
+      ],
+      [
+        "この{書類|しょるい}は、どこに{出|だ}せばいいですか。",
+        "這份文件該交到哪裡才好？"
+      ],
+      [
+        "よければ、{連絡先|れんらくさき}を{教|おし}えてください。",
+        "可以的話，請告訴我聯絡方式。"
+      ],
+      [
+        "{毎日|まいにち}{練習|れんしゅう}すれば、{上手|じょうず}になりますよ。",
+        "每天練習的話就會變厲害喔。"
+      ],
+      [
+        "{暇|ひま}なら、{手伝|てつだ}ってくれない？",
+        "有空的話，可以幫我一下嗎？"
+      ]
+    ],
+    "quiz": [
+      {
+        "q": "「行く」的ば形是？",
+        "o": [
+          "行けば",
+          "行きば",
+          "行くば"
+        ],
+        "a": 0,
+        "why": "五段動詞く改成け＋ば。"
+      },
+      {
+        "q": "「該怎麼辦才好？」是？",
+        "o": [
+          "どうすればいいですか。",
+          "どうしたらだめですか。",
+          "どうするばいいですか。"
+        ],
+        "a": 0,
+        "why": "する的ば形是すれば。"
+      },
+      {
+        "q": "「安い」的ば形是？",
+        "o": [
+          "安ければ",
+          "安いば",
+          "安くば"
+        ],
+        "a": 0,
+        "why": "い形容詞去い加ければ。"
+      }
+    ]
   }
 ]
