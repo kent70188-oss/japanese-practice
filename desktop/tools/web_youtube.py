@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 # id、名稱、頻道（UC 開頭的 ID 或 @帳號）、頻道名稱一定要含的字（防止 @帳號對到別的頻道）、程度、說明（自己寫的）
 CHANNELS = [
-    ("yt-cij", "にほんごのじかん（Nihongo no Jikan）", "@cijapanese", "Nihongo no Jikan|にほんごのじかん|Comprehensible Japanese", "零基礎～中級",
+    ("yt-cij", "にほんごのじかん（Nihongo no Jikan）", "@nihongonojikan,@nihongo_no_jikan,@cijapanese", "Nihongo no Jikan|にほんごのじかん|Comprehensible Japanese", "零基礎～中級",
      "Yuki 老師全程用簡單日文講，搭配圖畫和動作，從完全初學者的影片開始，聽得懂的日文聽多了就會進步。"),
     ("yt-mori", "日本語の森", "UCVx6RFaEAg46xfAsD2zz16w", "日本語の森", "初級～高級",
      "日本老師用日文講文法和 JLPT 考題，影片有日文字幕，N5～N1 都有。"),
@@ -52,6 +52,14 @@ def channel_id(spec):
 
 
 def fetch(spec, must):
+    if "," in spec:  # 幾個可能的帳號，依序試
+        err = None
+        for s in spec.split(","):
+            try:
+                return fetch(s, must)
+            except Exception as e:  # noqa: BLE001
+                err = e
+        raise err
     cid = channel_id(spec)
     root = ET.fromstring(get(f"https://www.youtube.com/feeds/videos.xml?channel_id={cid}"))
     title = root.findtext("a:title", "", NS)
