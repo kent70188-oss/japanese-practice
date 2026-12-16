@@ -15,17 +15,29 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 # id、名稱、頻道（UC 開頭的 ID 或 @帳號）、頻道名稱一定要含的字（防止 @帳號對到別的頻道）、程度、說明（自己寫的）
 CHANNELS = [
-    ("yt-cij", "にほんごのじかん（Nihongo no Jikan）", "@nihongonojikan,@nihongo_no_jikan,@cijapanese", "Nihongo no Jikan|にほんごのじかん|Comprehensible Japanese", "零基礎～中級",
-     "Yuki 老師全程用簡單日文講，搭配圖畫和動作，從完全初學者的影片開始，聽得懂的日文聽多了就會進步。"),
     ("yt-mori", "日本語の森", "UCVx6RFaEAg46xfAsD2zz16w", "日本語の森", "初級～高級",
      "日本老師用日文講文法和 JLPT 考題，影片有日文字幕，N5～N1 都有。"),
-    ("yt-easy", "Easy Japanese", "@EasyJapanese", "Easy Japanese", "初級～中級",
-     "在日本街頭訪問路人，聽一般日本人平常怎麼說話，影片有日文和英文字幕。"),
+    ("yt-easy", "EASY JAPANESE PODCAST", "@EasyJapanese", "Easy Japanese", "中級（約 N3）",
+     "Masa 和 Asami 用自然的日文聊日常話題和常用說法，影片有日文字幕。"),
     ("yt-asami", "Japanese Immersion with Asami", "UCIciBLpZ6BP2XNYTFXb6eRQ", "Asami", "零基礎～初中級",
      "全程用慢慢的日文講，有圖片和動作幫忙理解，適合剛開始聽日文的人。"),
     ("yt-onoma", "Onomappu", "@onomappu", "Onomappu", "初中級",
      "用簡單日文聊日本生活、文化和擬聲語，有日文字幕。"),
 ]
+ZV = 2  # 標題翻譯的版本：翻譯方式改了就加 1，全部重翻
+NAMES = re.compile(r"日本語の森|EASY JAPANESE PODCAST|Onomappu|Japanese Immersion with Asami", re.I)
+
+
+def clean_title(t):
+    """翻譯前先拿掉 #標籤、頻道名稱、「字幕｜」這種標示，只翻真正的標題"""
+    s = re.sub(r"#(?![0-9]+(?:\s|$))\S+", " ", t)
+    s = NAMES.sub(" ", s)
+    s = re.sub(r"^\s*[【\[]?(字幕|日本語字幕|Subtitles?)[】\]]?\s*[｜|/:：]?", "", s, flags=re.I)
+    s = re.sub(r"\s*[｜|/]\s*$", "", s.strip())
+    s = re.sub(r"^\s*[｜|/]\s*", "", s)
+    return re.sub(r"\s{2,}", " ", s).strip() or t
+
+
 NS = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015", "media": "http://search.yahoo.com/mrss/"}
 UA = {"User-Agent": "Mozilla/5.0 (japanese-practice; +https://github.com/kent70188-oss/japanese-practice)", "Accept-Language": "ja"}
 
@@ -49,6 +61,9 @@ def channel_id(spec):
     if not m:
         raise ValueError(f"找不到 {spec} 的頻道 ID")
     return m.group(1)
+
+
+# 想加但還找不到正確頻道的：にほんごのじかん（舊名 Comprehensible Japanese，@cijapanese 打不開）
 
 
 def fetch(spec, must):
@@ -91,8 +106,9 @@ def main(data):
             # 留住以前抓過的影片（RSS 只有最新 15 支），最多 40 支；已經翻好的中文標題沿用
             prev = {v["id"]: v for v in old_ch.get(cid_, {}).get("videos", [])}
             for v in vids:
-                if prev.get(v["id"], {}).get("title") == v["title"] and prev[v["id"]].get("zh"):
-                    v["zh"] = prev[v["id"]]["zh"]
+                pv = prev.get(v["id"], {})
+                if pv.get("title") == v["title"] and pv.get("zh") and pv.get("zv") == ZV:
+                    v["zh"], v["zv"] = pv["zh"], ZV
             seen = {v["id"] for v in vids}
             vids = (vids + [v for v in prev.values() if v["id"] not in seen])[:40]
             print(f"{name}：{len(vids)} 支")
@@ -101,13 +117,13 @@ def main(data):
             ytid, vids = old_ch.get(cid_, {}).get("yt", ""), old_ch.get(cid_, {}).get("videos", [])
         chans.append({"id": cid_, "name": name, "yt": ytid, "level": level, "desc": desc, "videos": vids})
         time.sleep(1)
-    need = [v for c in chans for v in c["videos"] if not v.get("zh")]
+    need = [v for c in chans for v in c["videos"] if not v.get("zh") or v.get("zv") != ZV]
     if need:
         try:
             from podcast_build import zh_titles
-            for v, z in zip(need, zh_titles([v["title"] for v in need])):
+            for v, z in zip(need, zh_titles([clean_title(v["title"]) for v in need])):
                 if z:
-                    v["zh"] = z
+                    v["zh"], v["zv"] = z, ZV
         except Exception as e:  # noqa: BLE001
             print(f"標題翻譯失敗（{e}），下次再翻")
     f.write_text(json.dumps({"updated": time.strftime("%Y-%m-%d %H:%M"), "channels": chans}, ensure_ascii=False, separators=(",", ":")), "utf-8")
