@@ -15,6 +15,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 # id、名稱、頻道（UC 開頭的 ID 或 @帳號）、頻道名稱一定要含的字（防止 @帳號對到別的頻道）、程度、說明（自己寫的）
 CHANNELS = [
+    ("yt-cij", "にほんごのじかん（Nihongo no Jikan）", "@nihongo-no-jikan", "Nihongo no Jikan|にほんごのじかん", "零基礎～中級",
+     "Yuki 老師用慢慢的簡單日文講日本文化、生活、民間故事、遊戲、料理，影片從完全初學者到高級都有。"),
     ("yt-mori", "日本語の森", "UCVx6RFaEAg46xfAsD2zz16w", "日本語の森", "初級～高級",
      "日本老師用日文講文法和 JLPT 考題，影片有日文字幕，N5～N1 都有。"),
     ("yt-easy", "EASY JAPANESE PODCAST", "@EasyJapanese", "Easy Japanese", "中級（約 N3）",
@@ -62,8 +64,6 @@ def channel_id(spec):
         raise ValueError(f"找不到 {spec} 的頻道 ID")
     return m.group(1)
 
-
-# 想加但還找不到正確頻道的：にほんごのじかん（舊名 Comprehensible Japanese，@cijapanese 打不開）
 
 
 def fetch(spec, must):
