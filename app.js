@@ -14,6 +14,7 @@ import { getBook } from './book.js';
 import { renderDialog, dialogClick } from './dialogs.js';
 import { renderScene, sceneClick } from './scenes.js';
 import { renderListen, listenClick, listenChange, listenInput, leaveListen, afterListenRender, resumeListen, podIndex } from './listen.js';
+import { renderVideos, videosClick } from './videos.js';
 import { initPop } from './pop.js';
 import { today, addDays } from './srs.js';
 
@@ -39,6 +40,7 @@ const ROUTES = {
   listen: (el) => renderListen(el).then(afterListenRender),
   show: (el, id) => renderListen(el, id).then(afterListenRender),
   ep: (el, s, e) => renderListen(el, s, e).then(afterListenRender),
+  videos: renderVideos,
 };
 const TAB_OF = { quiz: 'words', scene: 'words', dialog: 'lessons', show: 'listen', ep: 'listen', lesson: 'lessons', kana: 'lessons', drill: 'lessons', review: 'lessons', word: 'dict', about: 'settings' };
 
@@ -217,6 +219,7 @@ async function onClick(e) {
   if (page === 'dialog' && dialogClick(e, view())) return;
   if (page === 'scene' && (await sceneClick(e, view()))) return;
   if (['listen', 'show', 'ep'].includes(page) && (await listenClick(e, view()))) return;
+  if (page === 'videos' && (await videosClick(e, view()))) return;
   if (['lesson', 'drill', 'review'].includes(page)) lessonsClick(e, view());
 }
 

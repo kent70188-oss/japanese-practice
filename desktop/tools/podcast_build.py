@@ -146,6 +146,26 @@ def fix_no(src, zh):
         zh = re.sub(r"^\s*第\s*" + m.group(1) + r"\s*[章集期話回號]\s*", f"#{m.group(1)} ", zh)
     return zh
 
+def zh_titles(titles):
+    """把節目／影片標題翻成中文（單字節目標題、英文標題夾漢字都另外處理）。影片頁 web_youtube.py 也用這個"""
+    out = [""] * len(titles)
+    vs = [i for i, x in enumerate(titles) if VOCAB.match(x) and not JA.search(VOCAB.match(x).group(3))]
+    if vs:
+        for i, z in zip(vs, translate_many([VOCAB.match(titles[i]).group(3) for i in vs])):
+            out[i] = vocab_title(titles[i], lambda _en, z=z: z)
+    rest = [i for i in range(len(titles)) if i not in vs]
+    if rest:
+        src = [title_src(titles[i]) for i in rest]
+        # 英文標題裡夾的漢字（例如「Learn 5 Basic Kanji 走向回入出」）先換成記號，翻完再放回去，免得被翻成別的意思
+        runs = [KANJI_RUN.findall(s) if not JA.search(re.sub(r"[一-龯々]", "", s)) else [] for s in src]
+        masked = [s if not r else re.sub(KANJI_RUN, lambda m, it=iter(range(1, 99)): f"[{next(it)}]", s) for s, r in zip(src, runs)]
+        for i, s, r, z in zip(rest, src, runs, translate_many(masked)):
+            for k, run in enumerate(r, 1):
+                z = z.replace(f"[{k}]", run).replace(f"［{k}］", run)
+            out[i] = keep_kanji(s, z)
+    return [fix_no(x, tw(z, convert=False)) if z else "" for x, z in zip(titles, out)]
+
+
 
 def eid(guid):
     return hashlib.sha1(guid.encode()).hexdigest()[:12]
@@ -253,21 +273,8 @@ def main():
         shows.append({k: f[k] for k in ("id", "title", "zh", "level", "site")} | {"eps": eps})
     # 標題翻成中文
     need = [e for s in shows for e in s["eps"] if not e.get("tz")]
-    vs = [e for e in need if VOCAB.match(e["t"]) and not JA.search(VOCAB.match(e["t"]).group(3))]
-    if vs:
-        zs = translate_many([VOCAB.match(e["t"]).group(3) for e in vs])
-        for e, z in zip(vs, zs):
-            e["tz"] = vocab_title(e["t"], lambda _en, z=z: z)
-        need = [e for e in need if e not in vs]
-    if need:
-        src = [title_src(e["t"]) for e in need]
-        # 英文標題裡夾的漢字（例如「Learn 5 Basic Kanji 走向回入出」）先換成記號，翻完再放回去，免得被翻成別的意思
-        runs = [KANJI_RUN.findall(s) if not JA.search(re.sub(r"[一-龯々]", "", s)) else [] for s in src]
-        masked = [s if not r else re.sub(KANJI_RUN, lambda m, it=iter(range(1, 99)): f"[{next(it)}]", s) for s, r in zip(src, runs)]
-        for e, s, r, z in zip(need, src, runs, translate_many(masked)):
-            for k, run in enumerate(r, 1):
-                z = z.replace(f"[{k}]", run).replace(f"［{k}］", run)
-            e["tz"] = keep_kanji(s, z)
+    for e, z in zip(need, zh_titles([e["t"] for e in need])):
+        e["tz"] = z
     for s in shows:
         for e in s["eps"]:
             e["tz"] = fix_no(e["t"], tw(e.get("tz", ""), convert=False))

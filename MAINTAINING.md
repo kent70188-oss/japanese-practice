@@ -168,3 +168,8 @@ git pull --rebase && git push origin main
 ## GitHub 排程被略過
 - 2026-12-14 08:31Z～12-15 04:06Z 兩個排程（update.yml、ex-audio.yml）都沒有執行紀錄；工作流程狀態都是 active，GitHub 狀態頁沒有 Actions 事故。GitHub 文件寫明負載高時排程可能延遲或被略過，判斷是這個原因（推測）。
 - 對策：update.yml 和 ex-audio.yml 每次執行先互相檢查，對方超過 3 小時沒跑就用 `gh workflow run` 觸發（需要 permissions: actions: write）。兩個都停時：Claude 的每小時排程「日文練習：GitHub 自動更新補位」（每小時第 53 分，雲端執行，不用權杖）會在任一個超過 3 小時沒跑時推 .github/run-now；每 6 小時的例行檢查也會檢查。
+
+## 影片頁
+- 頻道清單在 desktop/tools/web_youtube.py 的 CHANNELS（id、名稱、@帳號或 UC 頻道 ID、頻道名稱一定要含的字、程度、說明）。抓到的頻道名稱不含指定的字就不用（防止 @帳號對到別的頻道），沿用上次清單。
+- GitHub 自動更新（update.yml）每次跑 web_youtube.py：抓官方 RSS 最新影片、標題用 podcast_build.zh_titles 翻成中文，存 data/videos-yt.json（每頻道最多 40 支）。
+- App：renderer/videos.js，用 youtube-nocookie.com 官方嵌入播放器；CSP 要允許 frame-src youtube-nocookie、img-src i.ytimg.com。只放允許嵌入的官方頻道，絕對不下載或轉存影片。

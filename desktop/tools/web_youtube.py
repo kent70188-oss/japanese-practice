@@ -1,0 +1,104 @@
+"""日文影片：抓官方 YouTube 頻道的最新影片清單（YouTube 官方公開的頻道 RSS），標題翻成中文，存成 data/videos-yt.json。
+App 用 YouTube 官方嵌入播放器播放（youtube-nocookie.com），不下載、不轉存影片。
+做法跟英文練習的 web_youtube.py 一樣。用法：python web_youtube.py <data 資料夾>"""
+import json
+import re
+import sys
+import time
+import urllib.request
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tools"))
+
+# id、名稱、頻道（UC 開頭的 ID 或 @帳號）、頻道名稱一定要含的字（防止 @帳號對到別的頻道）、程度、說明（自己寫的）
+CHANNELS = [
+    ("yt-cij", "Comprehensible Japanese", "@cijapanese", "Comprehensible Japanese", "零基礎～中級",
+     "全程用簡單日文講，搭配圖畫和動作，從完全初學者的影片開始，聽得懂的日文聽多了就會進步。"),
+    ("yt-mori", "日本語の森", "@nihongonomori", "日本語の森", "初級～高級",
+     "日本老師用日文講文法和 JLPT 考題，影片有日文字幕，N5～N1 都有。"),
+    ("yt-easy", "Easy Japanese", "@EasyJapanese", "Easy Japanese", "初級～中級",
+     "在日本街頭訪問路人，聽一般日本人平常怎麼說話，影片有日文和英文字幕。"),
+    ("yt-onoma", "Onomappu", "@onomappu", "Onomappu", "初中級",
+     "用簡單日文聊日本生活、文化和擬聲語，有日文字幕。"),
+]
+NS = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015", "media": "http://search.yahoo.com/mrss/"}
+UA = {"User-Agent": "Mozilla/5.0 (japanese-practice; +https://github.com/kent70188-oss/japanese-practice)", "Accept-Language": "ja"}
+
+
+def get(url):
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return r.read().decode("utf-8", "replace")
+
+
+def channel_id(spec):
+    if spec.startswith("UC"):
+        return spec
+    html = get(f"https://www.youtube.com/{spec}")
+    # 只看頁面本身的頻道（canonical、externalId），頁面上推薦的其他頻道 ID 不能拿來用
+    m = (re.search(r'<link rel="canonical" href="https://www\.youtube\.com/channel/(UC[\w-]{22})"', html)
+         or re.search(r'"externalId":"(UC[\w-]{22})"', html))
+    if not m:
+        raise ValueError(f"找不到 {spec} 的頻道 ID")
+    return m.group(1)
+
+
+def fetch(spec, must):
+    cid = channel_id(spec)
+    root = ET.fromstring(get(f"https://www.youtube.com/feeds/videos.xml?channel_id={cid}"))
+    title = root.findtext("a:title", "", NS)
+    if must.lower() not in title.lower():
+        raise ValueError(f"頻道名稱是「{title}」，不是「{must}」，可能找錯頻道")
+    out = []
+    for e in root.findall("a:entry", NS):
+        vid = e.findtext("yt:videoId", "", NS)
+        t = e.findtext("a:title", "", NS)
+        if not vid or not t or "#shorts" in t.lower():
+            continue
+        out.append({"id": vid, "title": t, "date": e.findtext("a:published", "", NS)[:10]})
+    return cid, out
+
+
+def main(data):
+    f = Path(data) / "videos-yt.json"
+    old = json.loads(f.read_text("utf-8")) if f.exists() else {}
+    old_ch = {c["id"]: c for c in old.get("channels", [])}
+    chans, used = [], {}
+    for cid_, name, spec, must, level, desc in CHANNELS:
+        try:
+            ytid, vids = fetch(spec, must)
+            if ytid in used:
+                raise ValueError(f"頻道 ID 跟「{used[ytid]}」重複，可能找錯頻道")
+            used[ytid] = name
+            if not vids:
+                raise ValueError("頻道沒有影片")
+            # 留住以前抓過的影片（RSS 只有最新 15 支），最多 40 支；已經翻好的中文標題沿用
+            prev = {v["id"]: v for v in old_ch.get(cid_, {}).get("videos", [])}
+            for v in vids:
+                if prev.get(v["id"], {}).get("title") == v["title"] and prev[v["id"]].get("zh"):
+                    v["zh"] = prev[v["id"]]["zh"]
+            seen = {v["id"] for v in vids}
+            vids = (vids + [v for v in prev.values() if v["id"] not in seen])[:40]
+            print(f"{name}：{len(vids)} 支")
+        except Exception as e:  # noqa: BLE001
+            print(f"{name}：抓不到（{e}），沿用上次的清單")
+            ytid, vids = old_ch.get(cid_, {}).get("yt", ""), old_ch.get(cid_, {}).get("videos", [])
+        chans.append({"id": cid_, "name": name, "yt": ytid, "level": level, "desc": desc, "videos": vids})
+        time.sleep(1)
+    need = [v for c in chans for v in c["videos"] if not v.get("zh")]
+    if need:
+        try:
+            from podcast_build import zh_titles
+            for v, z in zip(need, zh_titles([v["title"] for v in need])):
+                if z:
+                    v["zh"] = z
+        except Exception as e:  # noqa: BLE001
+            print(f"標題翻譯失敗（{e}），下次再翻")
+    f.write_text(json.dumps({"updated": time.strftime("%Y-%m-%d %H:%M"), "channels": chans}, ensure_ascii=False, separators=(",", ":")), "utf-8")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "data")

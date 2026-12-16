@@ -38,11 +38,13 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: 抓新集數、AI 聽寫日文逐字稿、翻成中文、加假名注音
         run: timeout 95m python desktop/tools/podcast_build.py data --minutes 85 --per-show 4 || true
+      - name: 影片清單（官方 YouTube 頻道的 RSS，只抓清單、不下載影片）
+        run: timeout 5m python desktop/tools/web_youtube.py data || true
       - name: 存回網站
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/podcast
+          git add data/podcast data/videos-yt.json
           git diff --cached --quiet && exit 0
           git commit -q -m "自動更新：Podcast 逐字稿（$(date +%F)）"
           for i in 1 2 3 4; do git pull --rebase -X theirs -q && git push -q && exit 0; git rebase --abort 2>/dev/null; sleep 5; done

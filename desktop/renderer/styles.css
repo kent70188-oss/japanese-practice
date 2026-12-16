@@ -461,3 +461,18 @@ body.has-mini #view { padding-top: calc(62px + env(safe-area-inset-top)); }
 .src-list { margin: 0; padding-left: 1.2em; }
 .src-list li { margin: 6px 0; line-height: 1.6; }
 .src-list a { overflow-wrap: anywhere; }
+
+/* 影片（官方 YouTube 頻道，跟英文練習一樣） */
+.yt-card h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.yt-badge { font-size: 12px; font-weight: 600; color: var(--accent); }
+.yt-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin: 8px 0; }
+.yt-item { display: flex; gap: 10px; align-items: flex-start; text-align: left; background: none; border: 1px solid var(--line, var(--stroke, #ddd)); border-radius: 10px; padding: 6px; color: var(--text); font: inherit; cursor: pointer; min-height: 44px; }
+.yt-item img { width: 120px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; flex: none; background: #000; }
+.yt-item b { display: block; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.yt-item small { display: block; color: var(--text-2); font-size: 12px; margin-top: 2px; }
+.yt-item .yt-zh { color: var(--text); opacity: 0.85; }
+.yt-item.seen { background: color-mix(in srgb, #2e7d32 7%, transparent); }
+.yt-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; overflow: hidden; margin: 8px 0; }
+.yt-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.yt-tip a { color: inherit; text-decoration: underline; }
+@media (max-width: 380px) { .yt-item img { width: 96px; } }

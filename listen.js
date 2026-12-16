@@ -199,6 +199,15 @@ export function resumeListen(sid, eid, url) {
   play(sid, eid, undefined, url);
 }
 
+// 影片頁開始播 YouTube 時，先把聽力的聲音暫停（不清掉，回聽力還能接著聽）
+export function pauseListen() {
+  if (P.audio && !P.audio.paused) {
+    savePos();
+    P.audio.pause();
+    syncButtons();
+  }
+}
+
 function stopAudio() {
   if (!P.audio) return;
   savePos();
