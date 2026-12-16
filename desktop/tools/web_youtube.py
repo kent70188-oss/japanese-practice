@@ -15,8 +15,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 # id、名稱、頻道（UC 開頭的 ID 或 @帳號）、頻道名稱一定要含的字（防止 @帳號對到別的頻道）、程度、說明（自己寫的）
 CHANNELS = [
-    ("yt-cij", "Comprehensible Japanese", "UCXo8kuCtqLjL1EH6m4FJJNA", "Comprehensible Japanese", "零基礎～中級",
-     "全程用簡單日文講，搭配圖畫和動作，從完全初學者的影片開始，聽得懂的日文聽多了就會進步。"),
+    ("yt-cij", "にほんごのじかん（Nihongo no Jikan）", "@cijapanese", "Nihongo no Jikan|にほんごのじかん|Comprehensible Japanese", "零基礎～中級",
+     "Yuki 老師全程用簡單日文講，搭配圖畫和動作，從完全初學者的影片開始，聽得懂的日文聽多了就會進步。"),
     ("yt-mori", "日本語の森", "UCVx6RFaEAg46xfAsD2zz16w", "日本語の森", "初級～高級",
      "日本老師用日文講文法和 JLPT 考題，影片有日文字幕，N5～N1 都有。"),
     ("yt-easy", "Easy Japanese", "@EasyJapanese", "Easy Japanese", "初級～中級",
@@ -39,7 +39,10 @@ def get(url):
 def channel_id(spec):
     if spec.startswith("UC"):
         return spec
-    html = get(f"https://www.youtube.com/{spec}")
+    try:
+        html = get(f"https://www.youtube.com/{spec}")
+    except Exception:  # noqa: BLE001  有些 @帳號要加 /videos 才打得開
+        html = get(f"https://www.youtube.com/{spec}/videos")
     # 只看頁面本身的頻道（canonical、externalId），頁面上推薦的其他頻道 ID 不能拿來用
     m = (re.search(r'<link rel="canonical" href="https://www\.youtube\.com/channel/(UC[\w-]{22})"', html)
          or re.search(r'"externalId":"(UC[\w-]{22})"', html))
@@ -52,7 +55,7 @@ def fetch(spec, must):
     cid = channel_id(spec)
     root = ET.fromstring(get(f"https://www.youtube.com/feeds/videos.xml?channel_id={cid}"))
     title = root.findtext("a:title", "", NS)
-    if must.lower() not in title.lower():
+    if not any(m.lower() in title.lower() for m in must.split("|")):
         raise ValueError(f"頻道名稱是「{title}」，不是「{must}」，可能找錯頻道")
     out = []
     for e in root.findall("a:entry", NS):
