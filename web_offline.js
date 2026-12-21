@@ -137,7 +137,7 @@
         remember();
       }
       // 聽力清單、單字表常常更新：每次都重新存最新版
-      for (const f of ['podcast/index.json', 'lessons.json', 'dialogs.json', 'scenes.json', 'dict-version.json', 'videos-yt.json']) {
+      for (const f of ['podcast/index.json', 'lessons.json', 'dialogs.json', 'scenes.json', 'dict-version.json', 'videos-yt.json', 'updates/content.json', 'updates/podcast.json', 'updates/videos.json', 'updates/exsay.json', 'updates/dict.json']) {
         const r = await fetch(url(f), { cache: 'no-cache' }).catch(() => null);
         if (r?.ok) await (await caches.open(DATA)).put(url(f), r), got.add(url(f)), remember();
       }

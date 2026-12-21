@@ -141,6 +141,31 @@ async function weekHtml() {
     ${days.length && days.length < 7 ? `<p class="muted small" style="margin:6px 0 0">沒練習的日子：${week.filter((d) => !log[d]).map((d) => d.slice(5).replace('-', '/')).join('、')}</p>` : ''}</section>`;
 }
 
+// 最近更新：讓使用者知道 App 有在自動更新（data/updates/<來源>.json，由 GitHub 自動更新和例行檢查寫入）
+const UPD_SRC = ['content', 'podcast', 'videos', 'exsay', 'dict'];
+function ago(iso) {
+  const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+  if (m < 2) return '剛剛';
+  if (m < 60) return `${m} 分鐘前`;
+  if (m < 60 * 24) return `${Math.round(m / 60)} 小時前`;
+  return `${Math.round(m / 1440)} 天前`;
+}
+async function updatesHtml() {
+  const files = (await Promise.all(UPD_SRC.map((s) => store.data(`updates/${s}.json`, null)))).filter(Boolean);
+  if (!files.length) return '';
+  const items = files.flatMap((f) => f.items || []).sort((a, b) => (a.t < b.t ? 1 : -1)).slice(0, 12);
+  const ranAuto = files.filter((f) => f.src !== 'content' && f.ran).map((f) => f.ran).sort().pop();
+  let seen = '';
+  try {
+    seen = localStorage.getItem('jp-upd-seen') || '';
+    localStorage.setItem('jp-upd-seen', new Date().toISOString().slice(0, 16) + 'Z');
+  } catch {}
+  const row = (it, i) => `<li class="${i >= 3 ? 'upd-more' : ''}">${seen && it.t > seen ? '<span class="upd-new">新</span>' : ''}<span>${esc(it.text)}</span><small class="muted">${ago(it.t)}</small></li>`;
+  return `<section class="upd-card" id="upd-card"><div class="weak-h"><b>最近更新</b><span class="muted">${ranAuto ? `自動更新 ${ago(ranAuto)}有跑` : ''}</span></div>
+    ${items.length ? `<ul class="upd-list">${items.map(row).join('')}</ul>` : '<p class="muted small">還沒有更新紀錄。</p>'}
+    ${items.length > 3 ? '<button class="btn subtle sm" data-updmore>看更多更新</button>' : ''}</section>`;
+}
+
 async function renderHome(el) {
   const done = await store.get('lessons', {});
   const { lessons: all } = await lessons();
@@ -153,6 +178,7 @@ async function renderHome(el) {
     <p class="home-sub">單字、錯題、字典、聽力和教學都在${mobile ? '下方' : '左邊'}的選單。</p>
     ${a2hs ? `<div class="infobar warn"><span class="ic">${icon('info')}</span><div><b>建議把「日文練習」加到主畫面</b><br><span class="small">直接在 Safari 裡用的話，7 天沒打開，Safari 可能會清掉你的進度。按 Safari 下方的「分享」，選「加入主畫面」。</span></div><button class="btn sm" data-a2hs>知道了</button></div>` : ''}
     ${nextKana ? `<div class="first-step"><span class="ic">${icon('lesson')}</span><div><b>第一步：學五十音</b><span class="muted">剛開始學日文，建議先把「五十音與發音」學完，再開始做每日單字。</span></div><a class="btn accent" href="#lesson/${nextKana.id}">開始</a></div>` : ''}
+    ${await updatesHtml()}
     <div id="today-box">${await todayHtml()}</div>
     ${await quizCard()}
     ${await weakHtml()}
@@ -162,6 +188,13 @@ async function renderHome(el) {
 
 // ---------- 共用點擊 ----------
 async function onClick(e) {
+  const um = e.target.closest('[data-updmore]');
+  if (um) {
+    const c = document.getElementById('upd-card');
+    c?.classList.toggle('open');
+    um.textContent = c?.classList.contains('open') ? '收起' : '看更多更新';
+    return;
+  }
   const say = e.target.closest('[data-say]');
   if (say) {
     e.preventDefault();

@@ -87,6 +87,13 @@ for (const tab of ['wrong', 'words', 'dict', 'listen', 'lessons', 'settings', 'h
   await sane(tab);
 }
 
+console.log('首頁最近更新');
+await go('home');
+await p.waitForTimeout(500);
+ok(await p.$('#upd-card .upd-list li'), '首頁有「最近更新」，列出這次更新了什麼');
+ok(/自動更新 .*有跑/.test((await p.textContent('#upd-card .weak-h')) || ''), '首頁顯示自動更新多久前有跑');
+await sane('首頁最近更新');
+
 console.log('資料來源與授權');
 await go('settings');
 await p.click('a[href="#about"]');

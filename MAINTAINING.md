@@ -173,3 +173,8 @@ git pull --rebase && git push origin main
 - 頻道清單在 desktop/tools/web_youtube.py 的 CHANNELS（id、名稱、@帳號或 UC 頻道 ID、頻道名稱一定要含的字、程度、說明）。抓到的頻道名稱不含指定的字就不用（防止 @帳號對到別的頻道），沿用上次清單。
 - GitHub 自動更新（update.yml）每次跑 web_youtube.py：抓官方 RSS 最新影片、標題用 podcast_build.zh_titles 翻成中文，存 data/videos-yt.json（每頻道最多 40 支）。
 - App：renderer/videos.js，用 youtube-nocookie.com 官方嵌入播放器；CSP 要允許 frame-src youtube-nocookie、img-src i.ytimg.com。只放允許嵌入的官方頻道，絕對不下載或轉存影片。
+
+## 首頁「最近更新」
+- 資料：data/updates/<來源>.json（content 例行檢查加的內容、podcast、videos、exsay、dict），每個來源一個檔，互不衝突。格式 {"src","ran"（最後一次有跑的時間）,"items":[{"t","text"}]}，最多留 30 筆。
+- 寫入：`python3 desktop/tools/updates_log.py data add <來源> "內容"`；update.yml 用 podcast-diff／videos-diff 比對新增集數和影片；ex-audio.yml 記新錄的發音句數；dict.yml 記字典更新。例行檢查每次把新增的課、對話、場景、修好的東西記到 content。
+- App：app.js 的 updatesHtml()，首頁「最近更新」顯示最新 3 筆（可展開到 12 筆）、「新」標籤（上次打開首頁以後的）和「自動更新 N 分鐘前有跑」。
