@@ -1,10 +1,10 @@
 // 日文練習：主程式（換頁、首頁、共用的點擊）。首頁和選單的排法跟英文練習一樣
 import * as store from './store.js';
-import { $, esc, toast, icon, fillIcons, applyTheme } from './ui.js';
+import { $, esc, toast, icon, fillIcons, applyTheme, ring } from './ui.js';
 import { setFuriganaMode } from './ruby.js';
 import { speak, setRate, loadExAudio } from './speak.js';
 import { renderQuiz, quizClick, todayStatus } from './quiz.js';
-import { renderLessons, renderLesson, renderKana, renderDrill, renderReview, lessonsClick, lessonsListClick, lessons } from './lessons.js';
+import { renderLessons, renderLesson, renderKana, renderDrill, renderReview, lessonsClick, lessonsListClick, lessons, catColor } from './lessons.js';
 import { renderDict, renderWord, clickBook } from './dict.js';
 import { renderSettings, cloud } from './settings.js';
 import { renderAbout } from './about.js';
@@ -73,7 +73,6 @@ const TASKS = [
   ['words', '單字複習', '做完今天的單字測驗', '#quiz'],
   ['lesson', '一課教學或句子複習', '做完一課的小測驗，或複習到期的句子', '#lessons'],
   ['listen', '聽力', '聽一集 Podcast（或聽 5 分鐘以上）', '#listen'],
-  ['write', '寫作', '之後的版本加入', ''],
 ];
 const fmtT = (s) => `${Math.floor((s || 0) / 60)}:${String(Math.floor((s || 0) % 60)).padStart(2, '0')}`;
 async function lastUnfinished() {
@@ -168,18 +167,32 @@ async function updatesHtml() {
 
 async function renderHome(el) {
   const done = await store.get('lessons', {});
-  const { lessons: all } = await lessons();
+  const { cats, lessons: all } = await lessons();
   const nextKana = all.find((l) => l.cat === '五十音與發音' && !done[l.id]);
+  const next = nextKana || all.find((l) => !done[l.id]);
+  const n = all.filter((l) => done[l.id]).length;
   const hour = new Date().getHours();
   const hello = hour < 11 ? '早安！' : hour < 18 ? '午安！' : '晚安！';
   const mobile = matchMedia('(max-width: 760px)').matches;
   const a2hs = window.JP_WEB && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone && !localStorage.getItem('jp-a2hs-ok');
-  el.innerHTML = `<div class="home-hello">${hello}今天想練習什麼？</div>
-    <p class="home-sub">單字、錯題、字典、聽力和教學都在${mobile ? '下方' : '左邊'}的選單。</p>
-    ${a2hs ? `<div class="infobar warn"><span class="ic">${icon('info')}</span><div><b>建議把「日文練習」加到主畫面</b><br><span class="small">直接在 Safari 裡用的話，7 天沒打開，Safari 可能會清掉你的進度。按 Safari 下方的「分享」，選「加入主畫面」。</span></div><button class="btn sm" data-a2hs>知道了</button></div>` : ''}
-    ${nextKana ? `<div class="first-step"><span class="ic">${icon('lesson')}</span><div><b>第一步：學五十音</b><span class="muted">剛開始學日文，建議先把「五十音與發音」學完，再開始做每日單字。</span></div><a class="btn accent" href="#lesson/${nextKana.id}">開始</a></div>` : ''}
+  const groups = cats.map((c) => [c, all.filter((l) => l.cat === c)]).filter(([, ls]) => ls.length);
+  let cont = '';
+  if (next) {
+    const inCat = all.filter((x) => x.cat === next.cat);
+    cont = `<section class="card cont" style="--c:${catColor(cats, next.cat)}"><div class="chno">${nextKana ? '第一步：學五十音・' : ''}${esc(next.cat)}・第 ${inCat.indexOf(next) + 1} 課</div>
+      <div class="ct">${esc(next.title)}</div><p class="cont-sub">${nextKana ? '剛開始學日文，建議先把「五十音與發音」學完，再開始做每日單字。' : esc(next.summary || '')}</p>
+      <a class="btn accent big" href="#lesson/${next.id}">${n ? '繼續上課' : '開始上課'}</a></section>`;
+  }
+  el.innerHTML = `${a2hs ? `<div class="infobar warn"><span class="ic">${icon('info')}</span><div><b>建議把「日文練習」加到主畫面</b><br><span class="small">直接在 Safari 裡用的話，7 天沒打開，Safari 可能會清掉你的進度。按 Safari 下方的「分享」，選「加入主畫面」。</span></div><button class="btn sm" data-a2hs>知道了</button></div>` : ''}
+    <section class="hero"><div class="hero-l"><div class="eyebrow">學習進度</div><div class="hero-big">${n}<span> / ${all.length} 課</span></div><p class="hero-sub">${hello}${n ? '繼續保持，一次一小步。' : '從第一課開始，一次一小步。'}</p></div>${ring(all.length ? Math.round((n / all.length) * 100) : 0, 104)}</section>
+    ${cont}
     ${await updatesHtml()}
     <div id="today-box">${await todayHtml()}</div>
+    <h2 class="sect-title">教學分類</h2>
+    <div class="chgrid">${groups.map(([c, ls], gi) => {
+      const fin = ls.filter((l) => done[l.id]).length;
+      return `<a class="chcard" href="#lessons" data-lcat="${gi}" style="--c:${catColor(cats, c)}"><span class="chno">第 ${gi + 1} 類</span><span class="chname">${esc(c)}</span><span class="bar"><i style="width:${Math.round((fin / ls.length) * 100)}%"></i></span><span class="chcount">${fin} / ${ls.length} 課</span></a>`;
+    }).join('')}</div>
     ${await quizCard()}
     ${await weakHtml()}
     ${await weekHtml()}
@@ -188,6 +201,15 @@ async function renderHome(el) {
 
 // ---------- 共用點擊 ----------
 async function onClick(e) {
+  const dm = e.target.closest('[data-dgmore]');
+  if (dm) {
+    const c = document.getElementById('dg-shelf');
+    c?.classList.toggle('open');
+    dm.textContent = c?.classList.contains('open') ? '收起' : `看全部 ${c.querySelectorAll('li').length} 個情境`;
+    return;
+  }
+  const lc = e.target.closest('[data-lcat]');
+  if (lc) sessionStorage.setItem('jp-lcat', lc.dataset.lcat);
   const um = e.target.closest('[data-updmore]');
   if (um) {
     const c = document.getElementById('upd-card');
@@ -276,9 +298,36 @@ async function start() {
   window.addEventListener('jp-save-fail', () => toast('手機空間不夠，紀錄存不進去。請到設定匯出備份。', 6000));
   window.addEventListener('jp-saved', (e) => ['wrong', 'book'].includes(e.detail) && badges());
   initPop();
+  topBar();
   await route();
   badges();
   cloud.auto();
+}
+
+// 手機版上方標題列（版面參考 Python 從零開始）：App 名稱、版本、能不能離線使用
+async function topBar() {
+  const main = $('.main');
+  if (!main || $('#m-top')) return;
+  const bar = document.createElement('header');
+  bar.id = 'm-top';
+  bar.className = 'm-top';
+  let ver = '';
+  try {
+    ver = ((await window.api?.info?.())?.version || '').match(/v?(\d+\.\d+)/)?.[1] || '';
+  } catch {}
+  bar.innerHTML = `<a class="m-brand" href="#home"><span class="logo" lang="ja" aria-hidden="true">あ</span><span>日文練習</span>${ver ? `<span class="ver">v${ver}</span>` : ''}</a><span class="m-st" id="m-st"><i class="dot"></i><span></span></span>`;
+  main.prepend(bar);
+  const upd = () => {
+    const st = $('#m-st');
+    if (!st) return;
+    const [cls, txt] = !navigator.onLine ? ['warn', '離線中'] : window.JP_OFFLINE?.running ? ['load', '下載離線資料中'] : window.JP_WEB && navigator.serviceWorker?.controller ? ['ok', '可離線使用'] : ['ok', window.JP_WEB ? '已連線' : '電腦版'];
+    st.querySelector('.dot').className = `dot ${cls}`;
+    st.querySelector('span').textContent = txt;
+  };
+  upd();
+  addEventListener('online', upd);
+  addEventListener('offline', upd);
+  setInterval(upd, 4000);
 }
 
 start();

@@ -79,3 +79,12 @@ export function applyTheme(pref = 'system') {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
 }
 
+
+// ---------- 進度圓環（版面參考 Python 從零開始） ----------
+export function ring(pct, size = 96, color = 'var(--accent)') {
+  const p = Math.max(0, Math.min(100, pct || 0));
+  const sw = size >= 80 ? 10 : 7;
+  const r = (size - sw) / 2;
+  const c = 2 * Math.PI * r;
+  return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="完成 ${p}%"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--ring-track)" stroke-width="${sw}"/>${p ? `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${((c * p) / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})"/>` : ''}<text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-size="${size >= 80 ? 22 : 15}" font-weight="800" fill="currentColor">${p}%</text></svg>`;
+}

@@ -4,7 +4,7 @@ import { ROWS, ROW_NAMES, BASIC, VOICED, YOON, toKata, romaOf } from './kana.js'
 import { rubyHtml, plain } from './ruby.js';
 import { speak } from './speak.js';
 import { answer, dueKeys, seededShuffle, today } from './srs.js';
-import { $, $$, esc, toast, icon } from './ui.js';
+import { $, $$, esc, toast, icon, ring } from './ui.js';
 import { dialogShelf } from './dialogs.js';
 
 let LESSONS = null;
@@ -24,7 +24,10 @@ function chartHtml(spec) {
 }
 const fillCharts = (root) => $$('[data-chart]', root).forEach((el) => (el.innerHTML = chartHtml(el.dataset.chart)));
 
-// ---------- 課程列表 ----------
+// ---------- 課程列表（版面參考 Python 從零開始：分類像章節，每類一個顏色、進度圓環、編號課程列） ----------
+export const CAT_COLORS = ['#5ac8fa', '#34c759', '#f5a623', '#ff6b81', '#bf8cff', '#40c8b8', '#f5c542', '#7aa7ff'];
+export const catColor = (cats, c) => CAT_COLORS[Math.max(0, cats.indexOf(c)) % CAT_COLORS.length];
+
 export async function renderLessons(root) {
   const { cats, lessons: all } = await lessons();
   const done = await store.get('lessons', {});
@@ -34,19 +37,29 @@ export async function renderLessons(root) {
   const groups = cats.map((c) => [c, all.filter((l) => l.cat === c)]).filter(([, ls]) => ls.length);
   const n = all.filter((l) => done[l.id]).length;
   const todo = !!(await store.get('settings', {})).lessonsTodo;
+  const pct = all.length ? Math.round((n / all.length) * 100) : 0;
   root.innerHTML = `<header class="page-head"><h1>教學</h1></header>
-    <p class="page-sub">用繁體中文講解的日文教學：五十音與發音、基礎文法，之後會加日常會話、打工與生活、動漫日劇常聽到的說法、易混淆的字和學習方法。點例句可以聽發音，長按日文可以查字，每課最後有小測驗。</p>
-    <a class="lcard hl" href="#review" style="display:block;color:inherit;text-decoration:none"><b>句子複習</b><p>${due ? `今天有 <b>${due}</b> 句要複習。` : '學完一課（做完小測驗）後，那課的例句會照遺忘曲線回來考你。'}</p></a>
-    <div class="lcard"><b>已經學完 ${n}／${all.length} 課</b>${next ? `<div style="margin-top:8px"><a class="btn accent next-btn" href="#lesson/${next.id}"><span>繼續下一課 →</span><small>${esc(next.title)}</small></a></div>` : ''}</div>
-    <div class="tiles"><a class="tile" href="#kana"><b>五十音表</b><span>點字聽發音</span></a><a class="tile" href="#drill"><b>五十音練習</b><span>看假名選拼音</span></a></div>
+    <p class="page-sub">用繁體中文講解的日文教學。點例句可以聽發音，長按日文可以查字，每課最後有 3 題小測驗。</p>
+    <section class="hero"><div class="hero-l"><div class="eyebrow">學習進度</div><div class="hero-big">${n}<span> / ${all.length} 課</span></div>
+      ${next ? `<a class="btn accent next-btn" href="#lesson/${next.id}"><span>繼續下一課 →</span><small>${esc(next.title)}</small></a>` : '<p class="muted">全部學完了！</p>'}</div>${ring(pct, 96)}</section>
+    <div class="tiles tiles3"><a class="tile" href="#kana"><span class="tile-ic" lang="ja">あ</span><b>五十音表</b><span>點字聽發音</span></a><a class="tile" href="#drill"><span class="tile-ic">✎</span><b>五十音練習</b><span>看假名選拼音</span></a><a class="tile${due ? ' hl' : ''}" href="#review"><span class="tile-ic">↻</span><b>句子複習</b><span>${due ? `今天 ${due} 句要複習` : '學完的課的例句'}</span></a></div>
     ${await dialogShelf()}
     <div class="m-lgroups ls-filter"><button data-lstodo="0" aria-pressed="${!todo}">全部課程<span class="count">${all.length}</span></button><button data-lstodo="1" aria-pressed="${todo}">只看還沒學的<span class="count">${all.length - n}</span></button></div>
-    ${groups.map(([c, ls]) => {
+    ${groups.map(([c, ls], gi) => {
       const show = todo ? ls.filter((l) => !done[l.id]) : ls;
       const fin = ls.filter((l) => done[l.id]).length;
-      return `<section class="lesson-group"><h2>${esc(c)} <span class="muted small">${fin}/${ls.length}</span></h2>
-      ${show.length ? `<ul class="lesson-list">${show.map((l) => `<li><a href="#lesson/${l.id}" class="${done[l.id] ? 'done' : ''}"><span class="check">${done[l.id] ? '✓' : ''}</span><span><b>${esc(l.title)}</b><small>${esc(l.summary || '')}</small></span></a></li>`).join('')}</ul>` : '<p class="muted small">✓ 這個分類都學完了</p>'}</section>`;
+      return `<section class="lesson-group" id="lcat-${gi}" style="--c:${catColor(cats, c)}"><div class="chhead"><div><div class="chno">第 ${gi + 1} 類・${ls.length} 課</div><h2 class="chname">${esc(c)}</h2></div>${ring(Math.round((fin / ls.length) * 100), 64, 'var(--c)')}</div>
+      ${show.length ? `<ul class="lesson-list">${show.map((l) => {
+        const k = ls.indexOf(l) + 1;
+        const isNext = next && l.id === next.id;
+        return `<li><a href="#lesson/${l.id}" class="${done[l.id] ? 'done' : ''}${isNext ? ' next' : ''}"><span class="check">${done[l.id] ? '✓' : k}</span><span class="lt"><b>${esc(l.title)}</b><small>${esc(l.summary || '')}</small></span>${isNext ? '<span class="nexttag">下一課</span>' : '<span class="arr" aria-hidden="true">›</span>'}</a></li>`;
+      }).join('')}</ul>` : '<p class="muted small all-done">✓ 這個分類都學完了</p>'}</section>`;
     }).join('')}`;
+  const jump = sessionStorage.getItem('jp-lcat');
+  if (jump !== null) {
+    sessionStorage.removeItem('jp-lcat');
+    requestAnimationFrame(() => document.getElementById(`lcat-${jump}`)?.scrollIntoView({ block: 'start' }));
+  }
 }
 
 // 教學列表：「全部課程」／「只看還沒學的」
@@ -72,10 +85,14 @@ export async function renderLesson(root, id) {
   const done = await store.get('lessons', {});
   const qs = await store.get('lessonQuiz', {});
   cur = { l, picks: qs[l.id] || [], next: all[i + 1] };
+  const { cats } = await lessons();
+  const inCat = all.filter((x) => x.cat === l.cat);
+  const k = inCat.indexOf(l) + 1;
   root.innerHTML = `<header class="page-head"><a class="btn subtle back" href="#lessons"><span class="ic">${icon('back')}</span>教學</a></header>
-    <article class="lesson">
-      <div class="muted small">${esc(l.cat)}</div>
-      <h1>${esc(l.title)}</h1>
+    <article class="lesson" style="--c:${catColor(cats, l.cat)}">
+      <div class="lhero"><div class="chno">${esc(l.cat)}・第 ${k} 課／共 ${inCat.length} 課</div>
+      <h1>${esc(l.title)}</h1>${l.summary ? `<p class="goal"><b>目標</b>${esc(l.summary)}</p>` : ''}
+      <div class="lprog"><div style="width:${Math.round((k / inCat.length) * 100)}%"></div></div>${done[l.id] ? '<span class="lh-done">✓ 已學完</span>' : ''}</div>
       <div class="lesson-body" data-lookup>${l.body}</div>
       <h2>例句</h2>
       <div class="ex-list">${l.ex.map(([jp, zh]) => `<div class="ex"><div class="jp" lang="ja" data-lookup>${rubyHtml(jp)} <button class="icon-btn" data-say="${esc(jp)}" data-sentence="1" aria-label="唸這句"><span class="ic">${icon('speaker')}</span></button></div><div class="zh">${esc(zh)}</div></div>`).join('')}</div>

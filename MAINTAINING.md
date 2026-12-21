@@ -178,3 +178,9 @@ git pull --rebase && git push origin main
 - 資料：data/updates/<來源>.json（content 例行檢查加的內容、podcast、videos、exsay、dict），每個來源一個檔，互不衝突。格式 {"src","ran"（最後一次有跑的時間）,"items":[{"t","text"}]}，最多留 30 筆。
 - 寫入：`python3 desktop/tools/updates_log.py data add <來源> "內容"`；update.yml 用 podcast-diff／videos-diff 比對新增集數和影片；ex-audio.yml 記新錄的發音句數；dict.yml 記字典更新。例行檢查每次把新增的課、對話、場景、修好的東西記到 content。
 - App：app.js 的 updatesHtml()，首頁「最近更新」顯示最新 3 筆（可展開到 12 筆）、「新」標籤（上次打開首頁以後的）和「自動更新 N 分鐘前有跑」。
+
+
+## 版面（v2 設計，參考 Python 從零開始）
+- 新的樣式寫在 desktop/renderer/styles.css 最後面的「v2 設計改版」區塊，覆蓋前面的舊樣式；改版面先改這一段。
+- 分類顏色在 lessons.js 的 CAT_COLORS（照 lessons.json 的 cats 順序）；進度圓環是 ui.js 的 ring()。
+- 手機上方標題列在 app.js 的 topBar()：顯示版本和「可離線使用／下載離線資料中／離線中」。

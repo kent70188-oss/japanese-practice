@@ -4,7 +4,7 @@ import * as store from './store.js';
 import { rubyHtml } from './ruby.js';
 import { speak } from './speak.js';
 import { today, seededShuffle } from './srs.js';
-import { $, esc, icon, toast } from './ui.js';
+import { $, esc, icon, toast, ring } from './ui.js';
 
 let DLG = null;
 let cur = null; // { d, i（現在要回答的步驟）, ans: {步驟: 選了第幾個，0 是正確}, ord, rev, ok }
@@ -22,9 +22,13 @@ export async function dialogShelf() {
   const list = await dialogs();
   if (!list.length) return '';
   const done = await store.get('dialogs', {});
-  return `<section class="lesson-group"><h2>情境對話練習 <span class="muted small">${list.filter((d) => done[d.id]).length}/${list.length}</span></h2>
-    <p class="muted small">對方說一句，你選最合適的回答，選完會解釋為什麼（也會提醒敬語和常體用得對不對）。</p>
-    <ul class="lesson-list">${list.map((d) => `<li><a href="#dialog/${d.id}"><span class="check">${done[d.id] ? '✓' : esc(d.icon)}</span><span><b>${esc(d.title)}</b><small>${done[d.id] ? `選對 ${done[d.id].score}／${done[d.id].total}・` : ''}對象：${esc(d.who)}</small></span></a></li>`).join('')}</ul></section>`;
+  const fin = list.filter((d) => done[d.id]).length;
+  // 還沒做的排前面，先顯示 3 個，其他按「看全部」再展開
+  const order = [...list.filter((d) => !done[d.id]), ...list.filter((d) => done[d.id])];
+  return `<section class="lesson-group dg-shelf" id="dg-shelf" style="--c:var(--accent)"><div class="chhead"><div><div class="chno">情境練習・${list.length} 個</div><h2 class="chname">情境對話練習</h2></div>${ring(Math.round((fin / list.length) * 100), 64, 'var(--c)')}</div>
+    <p class="muted small dg-intro">對方說一句，你選最合適的回答，選完會解釋為什麼（也會提醒敬語和常體用得對不對）。</p>
+    <ul class="lesson-list">${order.map((d, i) => `<li class="${i >= 3 ? 'dg-more' : ''}"><a href="#dialog/${d.id}" class="${done[d.id] ? 'fin' : ''}"><span class="check">${done[d.id] ? '✓' : esc(d.icon)}</span><span class="lt"><b>${esc(d.title)}</b><small>${done[d.id] ? `選對 ${done[d.id].score}／${done[d.id].total}・` : ''}對象：${esc(d.who)}</small></span><span class="arr" aria-hidden="true">›</span></a></li>`).join('')}</ul>
+    ${list.length > 3 ? `<button class="btn subtle sm dg-toggle" data-dgmore>看全部 ${list.length} 個情境</button>` : ''}</section>`;
 }
 
 export async function renderDialog(root, id) {
