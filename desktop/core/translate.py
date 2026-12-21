@@ -33,7 +33,10 @@ def tw(s, convert=True):
             _cc = opencc.OpenCC("s2twp")
         s = _cc.convert(s)
     for a, b in TW_FIX.items():
-        s = s.replace(a, b)
+        if b.startswith(a):  # 例如 手機號→手機號碼：已經是「手機號碼」的不要再加，免得變成「碼碼碼」
+            s = re.sub(re.escape(a) + "(?!" + re.escape(b[len(a):]) + ")", b, s)
+        else:
+            s = s.replace(a, b)
     # 台灣用「」當引號（翻譯常給 “ ”）
     s = re.sub(r"“([^“”]*)”", r"「\1」", s)
     return s

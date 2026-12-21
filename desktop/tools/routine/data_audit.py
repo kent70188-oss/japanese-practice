@@ -115,6 +115,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from core.translate import TW_FIX, bad_zh  # noqa: E402
 
 MAINLAND = [k for k in TW_FIX if k not in ("這裏", "那裏", "哪裏", "裏面", "甚麼")]
+
+
+def has_ml(k, s):
+    """s 裡有沒有大陸用語 k（「手機號碼」裡的「手機號」不算）"""
+    b = TW_FIX[k]
+    return k in (s.replace(b, "") if b.startswith(k) else s)
 ROMAJI = re.compile(r"[A-Za-z]*[āīūēōĀĪŪĒŌ][A-Za-z]*")
 
 
@@ -125,7 +131,7 @@ def tr_check(where, src, zh):
         return probs
     if bad_zh(src, zh):
         probs.append("不像中文（沒翻或翻成英文）")
-    m = [k for k in MAINLAND if k in zh]
+    m = [k for k in MAINLAND if has_ml(k, zh)]
     if m:
         probs.append("大陸用語 " + "、".join(m))
     if ROMAJI.search(zh):
@@ -158,7 +164,7 @@ for name in ("lessons.json", "dialogs.json", "scenes.json"):
     if not fp.exists():
         continue
     txt = fp.read_text("utf-8")
-    m = [k for k in MAINLAND if k in txt]
+    m = [k for k in MAINLAND if has_ml(k, txt)]
     if m:
         tr_bad.setdefault(f"{name}：大陸用語", []).append("、".join(m))
 ex_m = {}
@@ -167,7 +173,7 @@ for f in (D / "ex").glob("*.json"):
         for x in v:
             z = x[1]
             for k in MAINLAND:
-                if k in z:
+                if has_ml(k, z):
                     ex_m[k] = ex_m.get(k, 0) + 1
 if ex_m:
     tr_bad.setdefault("字典例句：大陸用語", []).append("、".join(f"{k} {n} 句" for k, n in ex_m.items()))
