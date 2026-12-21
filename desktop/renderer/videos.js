@@ -26,6 +26,12 @@ async function seenSet() {
   return new Set((await get('videos-seen', [])) || []);
 }
 
+// 頻道選項：括號裡的英文名放第二行，比較好讀
+const chipName = (n) => {
+  const m = n.match(/^(.+?)（(.+)）$/);
+  return m ? `<span class="cn"><b>${esc(m[1])}</b><small>${esc(m[2])}</small></span>` : esc(n);
+};
+
 export async function renderVideos(root) {
   const yt = (V.yt ||= await data('videos-yt.json', null));
   const chans = (yt?.channels || []).filter((c) => c.videos?.length);
@@ -43,7 +49,7 @@ export async function renderVideos(root) {
   const list = lv === 'all' ? c.videos : c.videos.filter((v) => levelOf(v.title)?.[0] === lv);
   root.insertAdjacentHTML('beforeend', `
     <p class="muted">官方 YouTube 頻道的日文影片，直接在 App 裡播放（要連網路）。</p>
-    <div class="m-lgroups vid-chans" role="tablist">${chans.map((x) => `<button class="chip" data-vch="${esc(x.id)}" aria-pressed="${x.id === V.ch}">${esc(x.name)}</button>`).join('')}</div>
+    <div class="m-lgroups vid-chans" role="tablist">${chans.map((x) => `<button class="chip" data-vch="${esc(x.id)}" aria-pressed="${x.id === V.ch}">${chipName(x.name)}</button>`).join('')}</div>
     <section class="card yt-card">
       <h2>${esc(c.name)}<span class="yt-badge">在 App 裡播放</span></h2>
       <p class="vid-meta muted small">YouTube 官方頻道・${esc(c.level)}</p>

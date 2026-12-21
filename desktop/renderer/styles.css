@@ -672,6 +672,9 @@ body { font: 16px/1.7 var(--font); letter-spacing: .01em; }
   .main { padding-bottom: calc(63px + env(safe-area-inset-bottom)); }
   body.nav-hidden .main { padding-bottom: 0; }
 }
-/* 上方選項（頻道、程度、課程篩選）：放不下就換行，不用左右滑，字也不會被切掉 */
-.m-lgroups { flex-wrap: wrap; overflow: visible; gap: 8px; }
-.m-lgroups button, .m-lgroups .chip { flex: 0 1 auto; height: auto; min-height: 38px; max-width: 100%; padding: 7px 14px; white-space: normal; text-align: center; line-height: 1.35; overflow-wrap: anywhere; }
+/* 上方選項（頻道、程度、課程篩選）：整排照樣左右滑；單一個選項字太長，就在選項裡面換行 */
+.m-lgroups { flex-wrap: nowrap; overflow-x: auto; align-items: stretch; gap: 8px; }
+.m-lgroups button, .m-lgroups .chip { flex: 0 0 auto; height: auto; min-height: 38px; max-width: min(62vw, 240px); padding: 7px 14px; white-space: normal; text-align: center; line-height: 1.35; overflow-wrap: anywhere; display: inline-flex; align-items: center; justify-content: center; }
+.m-lgroups .cn { display: flex; flex-direction: column; line-height: 1.3; }
+.m-lgroups .cn b { font-weight: inherit; }
+.m-lgroups .cn small { font-size: 12px; font-weight: 600; opacity: .8; }
