@@ -75,6 +75,8 @@ FEEDS = [
     {"id": "kozy", "title": "Kozysensei No Nihongo Room", "zh": "Kozy 老師給初學者介紹日本文化和說法（聖誕節用語、日本人為什麼愛泡溫泉、日本的秋天），約 10～12 分鐘", "level": "初級", "rss": "https://anchor.fm/s/100c0a6c4/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/kozysensei"},
     {"id": "serika", "title": "Serika's Japanese", "zh": "Serika 用日文聊生活和人生（保持正面的方法、跟朋友聊當媽媽的經驗），N4～N2，約 8～25 分鐘（太長的集數不收）", "level": "N4～N3", "rss": "https://anchor.fm/s/1179e493c/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/serika-japanese", "maxmin": 25},
     {"id": "nana", "title": "ななせんせい | Nana Sensei Japanese", "zh": "Nana 老師用很慢的日文（Slowly Japanese）聊約會後傳什麼訊息、課本沒教的真實用語，N5～N4（35 分鐘以上的長篇不收）", "level": "N5～N4", "rss": "https://anchor.fm/s/e7817ae4/podcast/rss", "site": "https://www.italki.com/en/teacher/8493931", "maxmin": 35},
+    {"id": "meg", "title": "Meg’s Simple Japanese Podcast", "zh": "日文老師 Meg 用簡單、慢速的日文講小故事、日本人物和日常生活，N5～N3，約 4～20 分鐘", "level": "初中級", "rss": "https://anchor.fm/s/97402954/podcast/rss", "site": "https://meg-smile.com/"},
+    {"id": "misato", "title": "ゆっくり日本語ポッドキャスト（Slow Japanese Podcast）", "zh": "日文家教 Misato 很慢、很清楚地介紹日本文化（居酒屋、酒、神道和佛教、量詞），約 8～11 分鐘", "level": "初級", "rss": "https://anchor.fm/s/dc21a3a4/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/yukkuri-nihongo-pod"},
 ]
 KEEP = 20  # 每個節目列出最新幾集（2026-12-22 從 10 改成 20）
 ITUNES = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
