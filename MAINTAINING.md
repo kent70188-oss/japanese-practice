@@ -186,3 +186,4 @@ git pull --rebase && git push origin main
 - 手機上方標題列在 app.js 的 topBar()：顯示版本和「可離線使用／下載離線資料中／離線中」。
 
 - 影片頻道 2026-12-22 新增 Japanese with Shun（UCu6sZrHyl4hSS2PvlUo2XZA，來源：他在 redcircle 的 Podcast RSS 寫的 YouTube 連結）。
+- 影片頻道 2026-12-22 新增 Learn Japanese with Tanaka san（UCvryaJCRHcTVjOC_DcuYxGg，來源：Tanaka Radio Podcast 說明）、Haru no Nihongo（UCauyM-A8JIJ9NQcw5_jF00Q，來源：Haru 的 Podcast 說明）。

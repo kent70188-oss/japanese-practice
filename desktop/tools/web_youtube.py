@@ -27,9 +27,13 @@ CHANNELS = [
      "用簡單日文聊日本生活、文化和擬聲語，有日文字幕。"),
     ("yt-shun", "Japanese with Shun", "UCu6sZrHyl4hSS2PvlUo2XZA,@JapanesewithShun", "Shun", "初級～初中級",
      "Shun 用初級文法（大約 N5～N4）慢慢講日本的日常生活和文化，也有跟朋友的對話。"),
+    ("yt-tanaka", "Learn Japanese with Tanaka san", "UCvryaJCRHcTVjOC_DcuYxGg,@japanese_tanakasan", "Tanaka", "零基礎～初級",
+     "小壽司「田中さん」用慢慢的日文講日常生活和日本文化，畫面可愛、字幕清楚，適合剛開始聽日文。"),
+    ("yt-haru", "Haru no Nihongo", "UCauyM-A8JIJ9NQcw5_jF00Q,@harunonihongo", "Haru", "初級～中級",
+     "Haru 老師用自然但清楚的日文聊日常話題、日本生活，也有給學習者的會話練習。"),
 ]
 ZV = 3  # 標題翻譯的版本：翻譯方式改了就加 1，全部重翻
-NAMES = re.compile(r"日本語の森|EASY JAPANESE PODCAST|Onomappu|Japanese Immersion with Asami|Japanese with Shun", re.I)
+NAMES = re.compile(r"日本語の森|EASY JAPANESE PODCAST|Onomappu|Japanese Immersion with Asami|Japanese with Shun|Learn Japanese with Tanaka san|Haru no Nihongo", re.I)
 
 
 def clean_title(t):
