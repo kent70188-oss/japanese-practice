@@ -80,6 +80,10 @@ FEEDS = [
     {"id": "nozomi", "title": "のぞみのにほんご｜Japanese for Beginners", "zh": "東京的日文老師 Nozomi 每集用一個初級句型（例如〜たあとで、〜とおりに）慢慢說明和造句，約 5 分鐘", "level": "零基礎～初級", "rss": "https://anchor.fm/s/112a7c3b8/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/nonko3"},
     {"id": "akane", "title": "あかね的日本語教室 Podcast（日本語の聴解のためのPodcast）", "zh": "日文老師あかね的聽力節目：短的單字介紹和 20 多分鐘的聊天廣播，網站有文字稿", "level": "初級～中級", "rss": "https://anchor.fm/s/1fe5323c/podcast/rss", "site": "https://akanesenseijp.com/"},
     {"id": "konchi", "title": "日本語を大切にしたい Slow Japanese Podcast", "zh": "こんち用很慢、很仔細的日文隨意聊生活瑣事，適合練習聽比較長的日常對話，約 25～35 分鐘", "level": "初中級", "rss": "https://anchor.fm/s/6cbdbe8/podcast/rss", "site": "https://www.youtube.com/@ganbare.nihongo"},
+    {"id": "amao", "title": "AmaoJapan やさしい日本語", "zh": "Amao 用給 N4～N3 學習者的日文，聊日本的日常生活、文化和新聞（例如搬家要不要跟鄰居打招呼），約 20 分鐘", "level": "初中級", "rss": "https://anchor.fm/s/412c0ec/podcast/rss", "site": "https://lit.link/amaojapan"},
+    {"id": "hiyori", "title": "Nihongo Hiyori", "zh": "日和用親切的日文聊日本文化、常用說法和自己的經驗（例如受身形「雨に降られる」的用法），約 7～12 分鐘", "level": "中級", "rss": "https://anchor.fm/s/ec45f320/podcast/rss", "site": "https://linktr.ee/nihongohiyori"},
+    {"id": "shabe", "title": "日本語でしゃべりまShow（Nihongo Talk Show）", "zh": "用自然的日文一個人聊各種主題（交朋友的方法、熱和冷、「読む」的說法），約 13～18 分鐘", "level": "中級", "rss": "https://anchor.fm/s/9fbf9b64/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/show1"},
+    {"id": "hana", "title": "Japanese Podcast with Hana", "zh": "Hana 用帶一點關西腔的真實日文，聊日本的習慣（紅包、流行語）和每月新聞，約 20～30 分鐘", "level": "中級", "rss": "https://anchor.fm/s/f7f92958/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/jphana"},
 ]
 KEEP = 30  # 每個節目列出最新幾集（2026-12-22 從 10 改成 30）
 ITUNES = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
@@ -284,6 +288,14 @@ def main():
     for s in shows:
         for e in s["eps"]:
             e["tz"] = fix_no(e["t"], tw(e.get("tz", ""), convert=False))
+    # 人工修正過的標題（例行檢查校對時改的）：寫在 tz_fix.json（集數 id → 中文標題），每次都用這個蓋過去
+    tzf = Path(__file__).with_name("tz_fix.json")
+    if tzf.exists():
+        fixes = json.loads(tzf.read_text("utf-8"))
+        for s in shows:
+            for e in s["eps"]:
+                if e["id"] in fixes:
+                    e["tz"] = fixes[e["id"]]
     # 聽寫：每個節目從最新的開始，一次最多 per_show 集，時間到就停（下次接著做）
     todo = []
     for rank in range(per_show):
