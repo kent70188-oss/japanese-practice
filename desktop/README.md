@@ -6,7 +6,7 @@
 
 ## 下一版（尚未發布）
 - 聽力新增節目：Meg’s Simple Japanese Podcast、ゆっくり日本語ポッドキャスト（Misato）。
-- 聽力：每個節目從最新 10 集改成 20 集；自動更新改成每小時跑。
+- 聽力：每個節目從最新 10 集改成 30 集；自動更新改成每小時跑。
 - 首頁「教學分類」卡顯示這類的下一課課名，點了直接進那一課（這類學完了就到教學頁的那個分類）。
 - 影片新增頻道：Learn Japanese with Tanaka san、Haru no Nihongo（官方頻道 ID 取自各自 Podcast 說明裡的 YouTube 連結）。
 - 影片新增頻道：Japanese with Shun（官方頻道 ID 取自他自己的 Podcast RSS）。

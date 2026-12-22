@@ -187,5 +187,5 @@ git pull --rebase && git push origin main
 
 - 影片頻道 2026-12-22 新增 Japanese with Shun（UCu6sZrHyl4hSS2PvlUo2XZA，來源：他在 redcircle 的 Podcast RSS 寫的 YouTube 連結）。
 - 影片頻道 2026-12-22 新增 Learn Japanese with Tanaka san（UCvryaJCRHcTVjOC_DcuYxGg，來源：Tanaka Radio Podcast 說明）、Haru no Nihongo（UCauyM-A8JIJ9NQcw5_jF00Q，來源：Haru 的 Podcast 說明）。
-- 2026-12-22：每個節目從最新 10 集改成 20 集（podcast_build.py 的 KEEP），update.yml 從每 2 小時改成每小時。每集聽寫約 1～1.5 分鐘，一次最多約 50 集；沒有新集數時 2 分鐘就結束。
+- 2026-12-22：每個節目從最新 10 集改成 30 集（podcast_build.py 的 KEEP），update.yml 從每 2 小時改成每小時。每集聽寫約 1～1.5 分鐘，一次最多約 50 集；沒有新集數時 2 分鐘就結束。
 - 2026-12-22 新增 Podcast：meg（Meg’s Simple Japanese Podcast，anchor.fm/s/97402954）、misato（ゆっくり日本語ポッドキャスト，anchor.fm/s/dc21a3a4）；RSS 由 Apple Podcasts 搜尋 API 查到，確認能開、主要用日文講。

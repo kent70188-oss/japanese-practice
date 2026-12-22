@@ -78,7 +78,7 @@ FEEDS = [
     {"id": "meg", "title": "Meg’s Simple Japanese Podcast", "zh": "日文老師 Meg 用簡單、慢速的日文講小故事、日本人物和日常生活，N5～N3，約 4～20 分鐘", "level": "初中級", "rss": "https://anchor.fm/s/97402954/podcast/rss", "site": "https://meg-smile.com/"},
     {"id": "misato", "title": "ゆっくり日本語ポッドキャスト（Slow Japanese Podcast）", "zh": "日文家教 Misato 很慢、很清楚地介紹日本文化（居酒屋、酒、神道和佛教、量詞），約 8～11 分鐘", "level": "初級", "rss": "https://anchor.fm/s/dc21a3a4/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/yukkuri-nihongo-pod"},
 ]
-KEEP = 20  # 每個節目列出最新幾集（2026-12-22 從 10 改成 20）
+KEEP = 30  # 每個節目列出最新幾集（2026-12-22 從 10 改成 30）
 ITUNES = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
 MODEL = "small"
 
