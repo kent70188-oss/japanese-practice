@@ -184,3 +184,5 @@ git pull --rebase && git push origin main
 - 新的樣式寫在 desktop/renderer/styles.css 最後面的「v2 設計改版」區塊，覆蓋前面的舊樣式；改版面先改這一段。
 - 分類顏色在 lessons.js 的 CAT_COLORS（照 lessons.json 的 cats 順序）；進度圓環是 ui.js 的 ring()。
 - 手機上方標題列在 app.js 的 topBar()：顯示版本和「可離線使用／下載離線資料中／離線中」。
+
+- 影片頻道 2026-12-22 新增 Japanese with Shun（UCu6sZrHyl4hSS2PvlUo2XZA，來源：他在 redcircle 的 Podcast RSS 寫的 YouTube 連結）。

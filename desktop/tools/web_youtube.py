@@ -25,9 +25,11 @@ CHANNELS = [
      "全程用慢慢的日文講，有圖片和動作幫忙理解，適合剛開始聽日文的人。"),
     ("yt-onoma", "Onomappu", "@onomappu", "Onomappu", "初中級",
      "用簡單日文聊日本生活、文化和擬聲語，有日文字幕。"),
+    ("yt-shun", "Japanese with Shun", "UCu6sZrHyl4hSS2PvlUo2XZA,@JapanesewithShun", "Shun", "初級～初中級",
+     "Shun 用初級文法（大約 N5～N4）慢慢講日本的日常生活和文化，也有跟朋友的對話。"),
 ]
 ZV = 3  # 標題翻譯的版本：翻譯方式改了就加 1，全部重翻
-NAMES = re.compile(r"日本語の森|EASY JAPANESE PODCAST|Onomappu|Japanese Immersion with Asami", re.I)
+NAMES = re.compile(r"日本語の森|EASY JAPANESE PODCAST|Onomappu|Japanese Immersion with Asami|Japanese with Shun", re.I)
 
 
 def clean_title(t):
