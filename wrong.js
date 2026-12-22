@@ -6,8 +6,9 @@ import { rubyHtml, wordRuby } from './ruby.js';
 import { speak } from './speak.js';
 import { seededShuffle, today } from './srs.js';
 import { $, $$, esc, icon, N5_POS } from './ui.js';
+import { titleTabs } from './titletabs.js';
 
-// 錯題分類（首頁「你的弱點」也用）
+// 錯題分類
 const GROUP = { v1: '動詞', v5: '動詞', vk: '動詞', vsi: '動詞', vs: '名詞', 'adj-i': '形容詞', 'adj-na': '形容詞', n: '名詞', pron: '名詞', num: '名詞', adv: '副詞與其他', adn: '副詞與其他', conj: '副詞與其他', int: '副詞與其他' };
 export const catOf = (k, it) => (it.kind === 'lesson' ? '教學小測驗' : GROUP[wordOf(k)?.pos] || '名詞');
 
@@ -18,7 +19,6 @@ export async function wrongItems() {
   const wrong = await store.get('wrong', {});
   return Object.entries(wrong).map(([k, it]) => ({ k, ...it, cat: catOf(k, it) }));
 }
-export const openCat = (cat) => Object.assign(ui, { tab: cat === '教學小測驗' ? 'lesson' : 'word', cat, practice: null });
 
 export async function renderWrong(root, arg) {
   if (arg === 'practice' && ui.practice) return drawPractice(root);
@@ -31,8 +31,8 @@ export async function renderWrong(root, arg) {
   const active = words.filter((x) => !x.hidden);
   const cats = [...new Set(words.map((x) => x.cat))];
   const L = ui.tab === 'lesson' ? await lessons() : null;
-  root.innerHTML = `<header class="page-head"><h1>錯題練習</h1>
-      <div class="actions"><button class="btn accent" data-w="start" ${active.length ? '' : 'disabled'}>開始練習</button></div></header>
+  root.innerHTML = `<header class="page-head">${await titleTabs('wrong')}</header>
+    ${active.length ? '<button class="btn accent big wide" data-w="start">開始練習</button>' : ''}
     ${all.length ? `<div class="seg" role="tablist"><button data-wtab="word" aria-selected="${ui.tab === 'word'}">單字<span class="count">${words.filter((x) => !x.hidden).length}</span></button><button data-wtab="lesson" aria-selected="${ui.tab === 'lesson'}">教學小測驗<span class="count">${ls.filter((x) => !x.hidden).length}</span></button></div>
     <div class="toolbar">${ui.tab === 'word' && cats.length > 1 ? `<select id="w-cat"><option value="all">全部分類</option>${cats.map((c) => `<option ${ui.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>` : ''}
       <span class="spacer"></span><label class="chk"><input type="checkbox" id="w-hidden" ${ui.showHidden ? 'checked' : ''}> 顯示背熟了的</label></div>` : ''}
@@ -70,13 +70,6 @@ async function toggleHide(k) {
   if (!wrong[k]) return;
   wrong[k].hidden = !wrong[k].hidden;
   await store.set('wrong', wrong);
-  updateBadge();
-}
-
-export async function updateBadge() {
-  const n = (await wrongItems()).filter((x) => !x.hidden).length;
-  const b = document.getElementById('nav-wrong');
-  if (b) b.textContent = n ? String(n) : '';
 }
 
 // ---------- 練習：最多 20 題，答對不影響每日排程；練習時也能直接按「背熟了」 ----------
@@ -97,7 +90,7 @@ async function startPractice(root) {
 function drawPractice(root) {
   const P = ui.practice;
   if (P.i >= P.qs.length) {
-    root.innerHTML = `<header class="page-head"><h1>錯題練習</h1></header>
+    root.innerHTML = `<header class="page-head"><a class="btn back" href="#wrong"><span class="ic">${icon('back')}</span>錯題</a></header>
       <div class="qcard done"><h2>答對 ${P.right} / ${P.qs.length}</h2><p>已經記熟的字，可以按「背熟了」把它收起來。</p>
       <div class="q-actions"><button class="btn accent" data-w="start">再練一次</button><a class="btn" href="#wrong">回錯題列表</a></div></div>`;
     return;
@@ -107,8 +100,7 @@ function drawPractice(root) {
   const prompt = q.t === 'jp2zh' ? `<div class="big jp" lang="ja">${rubyHtml(wordRuby(w.w, w.r))}</div><p class="muted">是什麼意思？</p>`
     : q.t === 'kanji2kana' ? `<div class="big jp" lang="ja">${esc(w.w)}</div><p class="muted">怎麼念？</p>`
     : `<div class="big-zh">${esc(w.zh)}</div><p class="muted">日文是哪一個？</p>`;
-  root.innerHTML = `<header class="page-head"><h1>錯題練習</h1><span class="muted small">${P.i + 1} / ${P.qs.length}</span></header>
-    <div class="progress"><div style="width:${(P.i / P.qs.length) * 100}%"></div></div>
+  root.innerHTML = `<header class="run-head"><a class="btn" href="#wrong">結束</a><div class="progress"><div style="width:${(P.i / P.qs.length) * 100}%"></div></div><span class="muted">${P.i + 1}／${P.qs.length}</span></header>
     <div class="qcard" data-view="w${P.i}">${prompt}
     <div class="opts">${q.opts.map((k) => wordOf(k)).filter(Boolean).map((x) => `<button class="opt" data-wopt="${esc(x.w + '|' + x.r)}">${optLabel(q.t, x)}</button>`).join('')}</div>
     <div id="fb"></div></div>`;
@@ -154,7 +146,6 @@ export async function wrongClick(e, root) {
     const wrong = await store.get('wrong', {});
     if (wrong[hn.dataset.hideNext]) wrong[hn.dataset.hideNext].hidden = true;
     await store.set('wrong', wrong);
-    updateBadge();
     ui.practice.i++;
     drawPractice(root);
     return true;

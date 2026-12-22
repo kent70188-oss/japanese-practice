@@ -216,15 +216,16 @@
       }
     }
     const got = await haveSet();
+    const open = box.querySelector('.off-more')?.open;
     const est = (await navigator.storage?.estimate?.().catch(() => null)) || null;
     const blocked = Object.keys(blockedHosts()).filter((h) => isBlocked('https://' + h + '/'));
     const noAudio = new Set();
     for (const a of ps.find((p) => p.audio)?.files || []) if (blocked.includes(new URL(a.url).host)) noAudio.add(a.title);
-    box.innerHTML = `<p class="muted small">打開 App 時會自動在背景把資料存進手機，沒網路也能查字典、看教學、做測驗、聽例句和看聽力逐字稿。已經存過的不會重複下載，之後每次打開只補新的。<b>第一次全部下載約 ${mb(ps.reduce((s, p) => s + (p.audio ? p.files.filter((a) => !blocked.includes(new URL(a.url).host)).length * 8e6 : p.size), 0))}，建議連 Wi-Fi 時打開。</b></p>
+    box.innerHTML = `<p class="muted small">沒網路也能查字典、上課、背單字、聽例句。全部約 ${mb(ps.reduce((s, p) => s + (p.audio ? p.files.filter((a) => !blocked.includes(new URL(a.url).host)).length * 8e6 : p.size), 0))}，第一次建議連 Wi-Fi。</p>
       <label class="row-f"><input type="checkbox" id="off-auto" ${st.auto ? 'checked' : ''}> 打開 App 時自動下載</label>
       <label class="row-f">Podcast 音檔：每個節目存最新 <select id="off-eps">${[[0, '不存'], [1, '1 集'], [3, '3 集'], [5, '5 集'], [99, '全部']].map(([v, t]) => `<option value="${v}" ${v === st.eps ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-      ${job.running ? `<p class="small" id="off-prog"></p><span class="off-bar" id="off-bar"><i></i></span><div class="q-actions wrap"><button class="btn" id="off-stop">停止</button></div>` : `<div class="q-actions wrap"><button class="btn accent" id="off-now">現在檢查並下載</button></div>`}
-      <ul class="off-list">${ps.map((p) => {
+      ${job.running ? `<p class="small" id="off-prog"></p><span class="off-bar" id="off-bar"><i></i></span><div class="q-actions wrap"><button class="btn" id="off-stop">停止</button></div>` : `<div class="q-actions wrap"><button class="btn accent big wide" id="off-now">全部下載</button></div>`}
+      <details class="off-more" ${open ? 'open' : ''}><summary>每一包的狀態</summary><ul class="off-list">${ps.map((p) => {
         // Podcast 音檔：節目網站不允許下載的集數不算在裡面（那些本來就存不了）
         const can = p.audio ? p.files.filter((a) => !blocked.includes(new URL(a.url).host)) : p.files;
         const n = p.audio ? can.filter((a) => got.has(new Request(a.url).url)).length : p.files.filter((f) => got.has(url(f))).length;
@@ -232,7 +233,7 @@
         const skip = p.files.length - can.length;
         return `<li><b>${esc(p.name)}</b><small>${esc(p.desc)}${skip ? `；另外 ${skip} 集節目網站不允許下載，只能連網聽` : ''}</small><span class="${all ? 'off-ok' : 'muted'}">${all ? (can.length ? `✓ ${p.audio ? `可以存的 ${n} 集都存了` : '已存在手機'}` : '—') : `已存 ${n}／${can.length}`}</span></li>`;
       }).join('')}</ul>
-      ${noAudio.size ? `<p class="muted small">這些節目的網站不允許其他網站下載音檔（不是 App 壞掉，也不是下載卡住），只能連網聽；逐字稿和翻譯還是可以離線看：${[...noAudio].map(esc).join('、')}</p>` : ''}
+      ${noAudio.size ? `<p class="muted small">這些節目的網站不允許其他網站下載音檔（不是 App 壞掉，也不是下載卡住），只能連網聽；逐字稿和翻譯還是可以離線看：${[...noAudio].map(esc).join('、')}</p>` : ''}</details>
       ${est ? `<p class="muted small">這個 App 目前用了手機 ${mb(est.usage || 0)} 的空間。</p>` : ''}`;
     if (job.running) progress();
   }

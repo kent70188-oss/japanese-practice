@@ -4,7 +4,7 @@ import { ROWS, ROW_NAMES, BASIC, VOICED, YOON, toKata, romaOf } from './kana.js'
 import { rubyHtml, plain } from './ruby.js';
 import { speak } from './speak.js';
 import { answer, dueKeys, seededShuffle, today } from './srs.js';
-import { $, $$, esc, toast, icon, ring } from './ui.js';
+import { $, $$, esc, toast, icon } from './ui.js';
 import { dialogShelf } from './dialogs.js';
 
 let LESSONS = null;
@@ -28,47 +28,60 @@ const fillCharts = (root) => $$('[data-chart]', root).forEach((el) => (el.innerH
 export const CAT_COLORS = ['#5ac8fa', '#34c759', '#f5a623', '#ff6b81', '#bf8cff', '#40c8b8', '#f5c542', '#7aa7ff'];
 export const catColor = (cats, c) => CAT_COLORS[Math.max(0, cats.indexOf(c)) % CAT_COLORS.length];
 
+let openCat = null; // 目前打開哪一類
+
 export async function renderLessons(root) {
   const { cats, lessons: all } = await lessons();
   const done = await store.get('lessons', {});
   const sent = await store.get('sent', {});
   const due = dueKeys(sent).length;
   const next = all.find((l) => !done[l.id]);
-  const groups = cats.map((c) => [c, all.filter((l) => l.cat === c)]).filter(([, ls]) => ls.length);
   const n = all.filter((l) => done[l.id]).length;
-  const todo = !!(await store.get('settings', {})).lessonsTodo;
-  const pct = all.length ? Math.round((n / all.length) * 100) : 0;
+  if (!cats.includes(openCat)) openCat = next?.cat || cats[0];
+  const go = `<section class="card ls-sum"><h2>已經學完 ${n}／${all.length} 課</h2>${next ? `<p>下一課：${esc(next.title)}</p><a class="btn accent big wide" href="#lesson/${next.id}">繼續上課</a>` : '<p>全部學完了！可以隨時回來複習。</p>'}</section>`;
+  const nSent = Object.keys(sent).length;
+  const review = `<section class="card ls-sum ls-rv"><h2>句子複習</h2>${due ? `<p>今天有 ${due} 句要複習</p><a class="btn accent big wide" href="#review">開始複習</a>` : `<p>${nSent ? `今天的句子都複習完了，學過 ${nSent} 句。` : '學完一課（做完小測驗）後，那課的例句會照遺忘曲線回來考你。'}</p>`}</section>`;
   root.innerHTML = `<header class="page-head"><h1>教學</h1></header>
-    <p class="page-sub">用繁體中文講解的日文教學。點例句可以聽發音，長按日文可以查字，每課最後有 3 題小測驗。</p>
-    <section class="hero"><div class="hero-l"><div class="eyebrow">學習進度</div><div class="hero-big">${n}<span> / ${all.length} 課</span></div>
-      ${next ? `<a class="btn accent next-btn" href="#lesson/${next.id}"><span>繼續下一課 →</span><small>${esc(next.title)}</small></a>` : '<p class="muted">全部學完了！</p>'}</div>${ring(pct, 96)}</section>
-    <div class="tiles tiles3"><a class="tile" href="#kana"><span class="tile-ic" lang="ja">あ</span><b>五十音表</b><span>點字聽發音</span></a><a class="tile" href="#drill"><span class="tile-ic">✎</span><b>五十音練習</b><span>看假名選拼音</span></a><a class="tile${due ? ' hl' : ''}" href="#review"><span class="tile-ic">↻</span><b>句子複習</b><span>${due ? `今天 ${due} 句要複習` : '學完的課的例句'}</span></a></div>
-    ${await dialogShelf()}
-    <div class="m-lgroups ls-filter"><button data-lstodo="0" aria-pressed="${!todo}">全部課程<span class="count">${all.length}</span></button><button data-lstodo="1" aria-pressed="${todo}">只看還沒學的<span class="count">${all.length - n}</span></button></div>
-    ${groups.map(([c, ls], gi) => {
-      const show = todo ? ls.filter((l) => !done[l.id]) : ls;
+    ${due ? review + go : go + review}
+    <h2 class="sect-title">教學分類</h2>
+    <div class="chgrid">${cats.map((c, gi) => {
+      const ls = all.filter((l) => l.cat === c);
       const fin = ls.filter((l) => done[l.id]).length;
-      return `<section class="lesson-group" id="lcat-${gi}" style="--c:${catColor(cats, c)}"><div class="chhead"><div><div class="chno">第 ${gi + 1} 類・${ls.length} 課</div><h2 class="chname">${esc(c)}</h2></div>${ring(Math.round((fin / ls.length) * 100), 64, 'var(--c)')}</div>
-      ${show.length ? `<ul class="lesson-list">${show.map((l) => {
-        const k = ls.indexOf(l) + 1;
-        const isNext = next && l.id === next.id;
-        return `<li><a href="#lesson/${l.id}" class="${done[l.id] ? 'done' : ''}${isNext ? ' next' : ''}"><span class="check">${done[l.id] ? '✓' : k}</span><span class="lt"><b>${esc(l.title)}</b><small>${esc(l.summary || '')}</small></span>${isNext ? '<span class="nexttag">下一課</span>' : '<span class="arr" aria-hidden="true">›</span>'}</a></li>`;
-      }).join('')}</ul>` : '<p class="muted small all-done">✓ 這個分類都學完了</p>'}</section>`;
-    }).join('')}`;
-  const jump = sessionStorage.getItem('jp-lcat');
-  if (jump !== null) {
-    sessionStorage.removeItem('jp-lcat');
-    requestAnimationFrame(() => document.getElementById(`lcat-${jump}`)?.scrollIntoView({ block: 'start' }));
-  }
+      return `<button class="chcard" data-lcat="${gi}" aria-pressed="${c === openCat}" style="--c:${catColor(cats, c)}"><span class="chno">第 ${gi + 1} 類</span><span class="chname">${esc(c)}</span><span class="bar"><i style="width:${Math.round((fin / ls.length) * 100)}%"></i></span><span class="chcount">${fin} / ${ls.length} 課</span></button>`;
+    }).join('')}</div>
+    <div id="cat-list">${await catList()}</div>
+    <h2 class="sect-title">練習</h2>
+    <div class="tiles"><a class="tile" href="#kana"><span class="tile-ic" lang="ja">あ</span><b>五十音表</b><span>點字聽發音</span></a><a class="tile" href="#drill"><span class="tile-ic">✎</span><b>五十音練習</b><span>看假名選拼音</span></a></div>
+    ${await dialogShelf()}`;
 }
 
-// 教學列表：「全部課程」／「只看還沒學的」
+// 點分類卡，課程就列在下面
+async function catList() {
+  const { cats, lessons: all } = await lessons();
+  const done = await store.get('lessons', {});
+  const todo = !!(await store.get('settings', {})).lessonsTodo;
+  const next = all.find((l) => !done[l.id]);
+  const ls = all.filter((l) => l.cat === openCat);
+  const show = todo ? ls.filter((l) => !done[l.id]) : ls;
+  return `<section class="lesson-group" style="--c:${catColor(cats, openCat)}"><div class="chhead"><h2 class="chname">${esc(openCat)}</h2></div>
+    <div class="seg ls-filter"><button data-lstodo="0" aria-selected="${!todo}">全部<span class="count">${ls.length}</span></button><button data-lstodo="1" aria-selected="${todo}">還沒學的<span class="count">${ls.filter((l) => !done[l.id]).length}</span></button></div>
+    ${show.length ? `<ul class="lesson-list">${show.map((l) => {
+      const isNext = next && l.id === next.id;
+      return `<li><a href="#lesson/${l.id}" class="${done[l.id] ? 'done' : ''}${isNext ? ' next' : ''}"><span class="check">${done[l.id] ? '✓' : ls.indexOf(l) + 1}</span><span class="lt"><b>${esc(l.title)}</b><small>${esc(l.summary || '')}</small></span>${isNext ? '<span class="nexttag">下一課</span>' : '<span class="arr" aria-hidden="true">›</span>'}</a></li>`;
+    }).join('')}</ul>` : '<p class="muted small all-done">✓ 這個分類都學完了</p>'}</section>`;
+}
+
+// 教學列表：點分類卡、「全部／還沒學的」
 export async function lessonsListClick(e, root) {
+  const c = e.target.closest('[data-lcat]');
   const b = e.target.closest('[data-lstodo]');
-  if (!b) return false;
-  const s = await store.get('settings', {});
-  await store.set('settings', { ...s, lessonsTodo: b.dataset.lstodo === '1' });
-  await renderLessons(root);
+  if (!c && !b) return false;
+  if (c) {
+    openCat = (await lessons()).cats[Number(c.dataset.lcat)];
+    $$('[data-lcat]', root).forEach((x) => x.setAttribute('aria-pressed', x === c));
+  } else await store.set('settings', { ...(await store.get('settings', {})), lessonsTodo: b.dataset.lstodo === '1' });
+  $('#cat-list', root).innerHTML = await catList();
+  if (c) $('#cat-list', root).scrollIntoView({ block: 'start', behavior: 'smooth' });
   return true;
 }
 
@@ -86,9 +99,10 @@ export async function renderLesson(root, id) {
   const qs = await store.get('lessonQuiz', {});
   cur = { l, picks: qs[l.id] || [], next: all[i + 1] };
   const { cats } = await lessons();
+  openCat = l.cat; // 按返回時，教學頁停在這一類
   const inCat = all.filter((x) => x.cat === l.cat);
   const k = inCat.indexOf(l) + 1;
-  root.innerHTML = `<header class="page-head"><a class="btn subtle back" href="#lessons"><span class="ic">${icon('back')}</span>教學</a></header>
+  root.innerHTML = `<header class="page-head"><a class="btn back" href="#lessons"><span class="ic">${icon('back')}</span>教學</a></header>
     <article class="lesson" style="--c:${catColor(cats, l.cat)}">
       <div class="lhero"><div class="chno">${esc(l.cat)}・第 ${k} 課／共 ${inCat.length} 課</div>
       <h1>${esc(l.title)}</h1>${l.summary ? `<p class="goal"><b>目標</b>${esc(l.summary)}</p>` : ''}
@@ -161,7 +175,7 @@ async function finish() {
 // ---------- 五十音表頁 ----------
 export function renderKana(root, kind = 'hira') {
   const conv = kind === 'kata' ? 'kata' : 'hira';
-  root.innerHTML = `<header class="page-head"><a class="btn subtle back" href="#lessons"><span class="ic">${icon('back')}</span>教學</a><h1>五十音表</h1></header>
+  root.innerHTML = `<header class="page-head"><a class="btn back" href="#lessons"><span class="ic">${icon('back')}</span>教學</a><h1>五十音表</h1></header>
     <div class="seg"><a href="#kana/hira" class="${conv === 'hira' ? 'on' : ''}">平假名</a><a href="#kana/kata" class="${conv === 'kata' ? 'on' : ''}">片假名</a></div>
     <p class="muted small">點字可以聽發音。</p>
     <h3>清音</h3>${chartHtml(`${conv}:${BASIC.join(',')}`)}
@@ -185,7 +199,7 @@ export async function renderDrill(root, set) {
   const stats = await store.get('drill', {});
   if (!set || !SETS[set]) {
     const weak = Object.entries(stats.miss || {}).sort((a, b) => b[1] - a[1]).slice(0, 8);
-    root.innerHTML = `<header class="page-head"><a class="btn subtle back" href="#lessons"><span class="ic">${icon('back')}</span>教學</a><h1>五十音練習</h1></header>
+    root.innerHTML = `<header class="page-head"><a class="btn back" href="#lessons"><span class="ic">${icon('back')}</span>教學</a><h1>五十音練習</h1></header>
       <p class="muted">看假名，選出正確的羅馬拼音。每次 20 題。</p>
       <div class="tiles">${Object.entries(SETS).map(([k, [name]]) => `<a class="tile" href="#drill/${k}"><b>${name}</b><span>${stats.best?.[k] != null ? `最好成績 ${stats.best[k]}/20` : '還沒練過'}</span></a>`).join('')}</div>
       ${weak.length ? `<h3>常錯的假名</h3><p class="weak-kana" lang="ja">${weak.map(([k, n]) => `<button class="kcell" data-say="${k}"><b>${k}</b><small>${romaOf(k)}・錯 ${n} 次</small></button>`).join('')}</p>` : ''}`;
@@ -200,7 +214,7 @@ export async function renderDrill(root, set) {
 function drawDrill(root) {
   const d = drill;
   if (d.i >= d.qs.length) {
-    root.innerHTML = `<header class="page-head"><a class="btn subtle back" href="#drill">← 五十音練習</a></header>
+    root.innerHTML = `<header class="page-head"><a class="btn back" href="#drill">← 五十音練習</a></header>
       <div class="qcard done"><h2>${d.right} / ${d.qs.length}</h2><p>${d.right === d.qs.length ? '全對！太厲害了' : '答錯的假名會列在「常錯的假名」。'}</p>
       <div class="q-actions"><a class="btn accent" href="#drill/${d.set}" data-again>再練一次</a><a class="btn subtle" href="#drill">換一組</a></div></div>`;
     return;
@@ -208,7 +222,7 @@ function drawDrill(root) {
   const k = d.qs[d.i];
   const right = romaOf(k);
   const opts = seededShuffle([right, ...seededShuffle([...new Set(d.pool.map(romaOf))].filter((r) => r !== right), k + d.i).slice(0, 3)], k);
-  root.innerHTML = `<header class="page-head"><a class="btn subtle back" href="#drill">← 五十音練習</a><h1>${esc(SETS[d.set][0])}</h1></header>
+  root.innerHTML = `<header class="page-head"><a class="btn back" href="#drill">← 五十音練習</a><h1>${esc(SETS[d.set][0])}</h1></header>
     <div class="progress"><div style="width:${(d.i / d.qs.length) * 100}%"></div></div>
     <div class="qcard"><div class="big kana-big" lang="ja">${k}</div>
     <div class="opts four">${opts.map((o) => `<button class="opt" data-drill="${o}">${o}</button>`).join('')}</div><div id="fb"></div></div>`;
@@ -249,13 +263,13 @@ export async function renderReview(root) {
 function drawReview(root, sent) {
   const total = Object.keys(sent).length;
   if (rev.i >= rev.keys.length) {
-    root.innerHTML = `<header class="page-head"><a class="btn subtle back" href="#lessons"><span class="ic">${icon('back')}</span>教學</a><h1>句子複習</h1></header>
+    root.innerHTML = `<header class="page-head"><a class="btn back" href="#lessons"><span class="ic">${icon('back')}</span>教學</a><h1>句子複習</h1></header>
       <div class="qcard done"><p>${rev.keys.length ? '今天的句子複習完了！' : total ? '今天沒有要複習的句子。' : '還沒有句子。學完一課教學，例句就會加進來。'}</p>
       <p class="muted small">共 ${total} 句，照遺忘曲線排程（1、2、4、7、15、30 天，之後每 60 天）。</p></div>`;
     return;
   }
   const s = sent[rev.keys[rev.i]];
-  root.innerHTML = `<header class="page-head"><a class="btn subtle back" href="#lessons"><span class="ic">${icon('back')}</span>教學</a><h1>句子複習</h1><span class="muted small">${rev.i + 1} / ${rev.keys.length}</span></header>
+  root.innerHTML = `<header class="page-head"><a class="btn back" href="#lessons"><span class="ic">${icon('back')}</span>教學</a><h1>句子複習</h1><span class="muted small">${rev.i + 1} / ${rev.keys.length}</span></header>
     <div class="qcard"><div class="muted small">${esc(s.from || '')}</div>
     <div class="sentence jp" lang="ja" data-lookup>${rubyHtml(s.jp)}</div>
     <button class="btn" data-say="${esc(s.jp)}" data-sentence="1"><span class="ic">${icon('speaker')}</span>聽</button>

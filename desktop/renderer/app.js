@@ -4,17 +4,17 @@ import { $, esc, toast, icon, fillIcons, applyTheme, ring } from './ui.js';
 import { setFuriganaMode } from './ruby.js';
 import { speak, setRate, loadExAudio } from './speak.js';
 import { renderQuiz, quizClick, todayStatus } from './quiz.js';
-import { renderLessons, renderLesson, renderKana, renderDrill, renderReview, lessonsClick, lessonsListClick, lessons, catColor } from './lessons.js';
+import { renderLessons, renderLesson, renderKana, renderDrill, renderReview, lessonsClick, lessonsListClick, lessons } from './lessons.js';
 import { renderDict, renderWord, clickBook } from './dict.js';
 import { renderSettings, cloud } from './settings.js';
 import { renderAbout } from './about.js';
-import { renderWrong, wrongClick, wrongItems, updateBadge, openCat } from './wrong.js';
-import { renderWords, wordsClick, quizCard } from './words.js';
-import { getBook } from './book.js';
+import { renderWrong, wrongClick } from './wrong.js';
+import { renderWords, renderBook, wordsClick, wordCard, goLabel, goHref } from './words.js';
 import { renderDialog, dialogClick } from './dialogs.js';
 import { renderScene, sceneClick } from './scenes.js';
-import { renderListen, listenClick, listenChange, listenInput, leaveListen, afterListenRender, resumeListen, podIndex } from './listen.js';
-import { renderVideos, videosClick } from './videos.js';
+import { renderListen, listenClick, listenChange, listenInput, leaveListen, afterListenRender, resumeListen, podIndex, listenNow } from './listen.js';
+import { renderVideos, videosClick, videoNow, resumeVideo, pauseVideo, initVideos } from './videos.js';
+import { initNowPlaying, tickNow } from './nowplaying.js';
 import { initPop } from './pop.js';
 import { today, addDays } from './srs.js';
 
@@ -23,9 +23,10 @@ const scrolls = new Map(); // 每一頁的捲動位置（按返回時回到原�
 
 const ROUTES = {
   home: renderHome,
-  quiz: renderQuiz,
+  quiz: (el, a) => renderQuiz(el, a),
   wrong: (el, a) => renderWrong(el, a),
   words: renderWords,
+  book: renderBook,
   lessons: renderLessons,
   lesson: (el, id) => renderLesson(el, id),
   kana: (el, k) => renderKana(el, k),
@@ -42,7 +43,20 @@ const ROUTES = {
   ep: (el, s, e) => renderListen(el, s, e).then(afterListenRender),
   videos: renderVideos,
 };
-const TAB_OF = { quiz: 'words', scene: 'words', dialog: 'lessons', show: 'listen', ep: 'listen', lesson: 'lessons', kana: 'lessons', drill: 'lessons', review: 'lessons', word: 'dict', about: 'settings' };
+// 併在一起的頁面屬於哪個選單項（單字本、錯題、字典在「單字」的標題列切換，見 titletabs.js）
+const TAB_OF = { quiz: 'words', book: 'words', wrong: 'words', dict: 'words', word: 'words', scene: 'words', dialog: 'lessons', show: 'listen', ep: 'listen', lesson: 'lessons', kana: 'lessons', drill: 'lessons', review: 'lessons', about: 'settings' };
+
+// 手機下方選單可以左右滑：把目前這一項移到中間。目標夾在頭尾之間，不然 iPhone 會停在外面、左邊空一塊
+function centerNav() {
+  const nav = $('#nav');
+  const cur = $('#nav > [aria-current]');
+  const max = nav.scrollWidth - nav.clientWidth;
+  if (!cur || max <= 0) return;
+  const n = nav.getBoundingClientRect();
+  const c = cur.getBoundingClientRect();
+  const left = Math.min(max, Math.max(0, nav.scrollLeft + c.left + c.width / 2 - n.left - n.width / 2));
+  nav.scrollTo({ left, behavior: 'smooth' });
+}
 
 let lastHash = null;
 async function route() {
@@ -53,11 +67,11 @@ async function route() {
   const fn = ROUTES[name] || renderHome;
   const tab = TAB_OF[name] || name;
   document.querySelectorAll('.nav [data-tab]').forEach((b) => b.toggleAttribute('aria-current', b.dataset.tab === tab));
-  document.querySelector('.nav [aria-current]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  centerNav();
   const el = view();
-  // 離開聽力頁就停止播放（記住聽到哪裡）
   if (['listen', 'show', 'ep'].includes(el.dataset.page) && !['listen', 'show', 'ep'].includes(name)) leaveListen();
-  el.dataset.page = name;
+  el.dataset.page = document.body.dataset.page = name;
+  tickNow();
   try {
     await fn(el, ...args);
   } catch (err) {
@@ -68,11 +82,11 @@ async function route() {
   el.scrollTop = scrolls.get(hash) || 0;
 }
 
-// ---------- 首頁（跟英文練習一樣：問候、今日任務、單字、你的弱點、這 7 天） ----------
+// ---------- 首頁（跟英文練習一樣）：今日進度、下一步、最近更新、今日任務、單字練習、這 7 天 ----------
 const TASKS = [
   ['words', '單字複習', '做完今天的單字測驗', '#quiz'],
   ['lesson', '一課教學或句子複習', '做完一課的小測驗，或複習到期的句子', '#lessons'],
-  ['listen', '聽力', '聽一集 Podcast（或聽 5 分鐘以上）', '#listen'],
+  ['listen', '聽力', '聽 Podcast 5 分鐘以上', '#listen'],
 ];
 const fmtT = (s) => `${Math.floor((s || 0) / 60)}:${String(Math.floor((s || 0) % 60)).padStart(2, '0')}`;
 async function lastUnfinished() {
@@ -87,44 +101,42 @@ async function lastUnfinished() {
   }
   return null;
 }
-async function todayHtml() {
-  const st = await todayStatus();
+// 最近沒看完的影片
+async function lastVideo() {
+  const [id, p] = Object.entries(await store.get('videos-pos', {})).filter(([, x]) => !x.done && x.t > 5).sort((a, b) => b[1].at - a[1].at)[0] || [];
+  return id ? { id, p } : null;
+}
+const audioAttr = (r) => `href="#ep/${esc(r.s.id)}/${esc(r.e.id)}" data-resume="${esc(r.s.id)}/${esc(r.e.id)}" data-audio="${esc(r.e.audio || '')}"`;
+
+async function taskDone(st) {
   const log = (await store.get('log', {}))[today()] || {};
-  const done = { words: st.total > 0 && st.done >= st.total, lesson: !!(log.lessons || log.sent), listen: (log.listen || 0) >= 300 };
-  const live = TASKS.filter(([, , , go]) => go);
-  const n = live.filter(([k]) => done[k]).length;
-  // 聽力：上次有沒聽完的集數，就直接接著播那一集
-  const res = await lastUnfinished();
-  const extra = {};
-  if (res) extra.listen = { go: `#ep/${res.s.id}/${res.e.id}`, desc: `▶ 接著聽：${esc(res.e.tz || res.e.t)}（上次聽到 ${fmtT(res.p.t)}）`, attr: ` data-resume="${esc(res.s.id)}/${esc(res.e.id)}" data-audio="${esc(res.e.audio || '')}"` };
-  return `<section class="today-card${n === live.length ? ' all' : ''}"><div class="today-head"><b>今日任務</b><span>${n === live.length ? `🎉 今天 ${n} 項都完成了！` : `完成 ${n}／${live.length} 項`}</span></div>
-    ${TASKS.map(([k, name, desc, go]) => (go ? `<a class="today-item${done[k] ? ' done' : ''}" href="${extra[k]?.go || go}"${extra[k]?.attr || ''}><span class="today-ck">${done[k] ? '✓' : ''}</span><span><b>${name}</b><small>${extra[k]?.desc || desc}</small></span></a>`
-      : `<div class="today-item soon"><span class="today-ck"></span><span><b>${name}</b><small>${desc}</small></span></div>`)).join('')}</section>`;
+  return { words: st.total > 0 && st.done >= st.total, lesson: !!(log.lessons || log.sent), listen: (log.listen || 0) >= 300 };
+}
+function todayHtml(done) {
+  const n = TASKS.filter(([k]) => done[k]).length;
+  return `<section class="today-card${n === TASKS.length ? ' all' : ''}"><div class="today-head"><b>今日任務</b><span>${n === TASKS.length ? '都完成了！' : `完成 ${n}／${TASKS.length} 項`}</span></div>
+    ${TASKS.map(([k, name, desc, go]) => `<a class="today-item${done[k] ? ' done' : ''}" href="${go}"><span class="today-ck">${done[k] ? '✓' : ''}</span><span><b>${name}</b><small>${desc}</small></span></a>`).join('')}</section>`;
 }
 
-// 你的弱點：錯題裡最常錯的分類，推薦對應的教學課
-const WEAK_LESSONS = { 動詞: ['gram-04', 'gram-08'], 形容詞: ['gram-06'], 名詞: ['gram-01', 'gram-03'], 副詞與其他: ['gram-05', 'gram-07'] };
-async function weakHtml() {
-  const items = (await wrongItems()).filter((x) => !x.hidden);
-  const score = {};
-  for (const i of items) score[i.cat] = (score[i.cat] || 0) + (i.n || 1);
-  const top = Object.entries(score).sort((a, b) => b[1] - a[1]).slice(0, 3);
-  if (!top.length) return '';
+// 「下一步」：只放一件最該做的事
+async function nextStep(st, done) {
+  const card = (kind, label, title, desc, btn, attr) => ({ kind, html: `<section class="card cont"><div class="chno">${label}</div><div class="ct">${title}</div><p class="cont-sub">${desc}</p><a class="btn accent big wide" ${attr}>${btn}</a></section>` });
   const { lessons: all } = await lessons();
-  const done = await store.get('lessons', {});
-  const rows = top.map(([c, n]) => {
-    let pick = null;
-    if (c === '教學小測驗') {
-      const ids = items.filter((x) => x.cat === c).map((x) => x.k.split(':')[1]);
-      pick = all.find((l) => l.id === ids[0]);
-    } else {
-      const ls = (WEAK_LESSONS[c] || []).map((id) => all.find((l) => l.id === id)).filter(Boolean);
-      pick = ls.find((l) => !done[l.id]) || ls[0];
-    }
-    return `<div class="weak-row"><div><b>${esc(c)}</b><small>還沒背熟的錯題 ${items.filter((i) => i.cat === c).length} 題，累計錯 ${n} 次</small></div>
-      <div class="weak-btns"><button class="btn sm" data-weak-cat="${esc(c)}">練這類錯題</button>${pick ? `<a class="btn accent sm" href="#lesson/${pick.id}">${done[pick.id] ? '複習' : '看教學'}：${esc(pick.title)}</a>` : ''}</div></div>`;
-  });
-  return `<section class="weak"><div class="weak-h"><b>你的弱點</b><span class="muted">從錯題練習裡最常錯的分類算出來</span></div>${rows.join('')}</section>`;
+  const learned = await store.get('lessons', {});
+  const kana = all.find((l) => l.cat === '五十音與發音' && !learned[l.id]);
+  const lesson = kana || all.find((l) => !learned[l.id]);
+  const lessonCard = (label) => card('lesson', label, esc(lesson.title), kana ? '剛開始學日文，建議先把「五十音與發音」學完，再開始背單字。' : esc(lesson.summary || ''), Object.keys(learned).length ? '繼續上課' : '開始上課', `href="#lesson/${lesson.id}"`);
+  if (kana && !done.lesson) return lessonCard('第一步・學五十音');
+  const au = await lastUnfinished();
+  const vd = await lastVideo();
+  const playing = listenNow.info() || videoNow.info(); // 已經在播就不用再叫他繼續
+  if (!playing && vd && (!au || vd.p.at > au.p.at)) return card('media', '下一步・繼續看影片', esc(vd.p.title), `上次看到 ${fmtT(vd.p.t)}${vd.p.dur ? `／${fmtT(vd.p.dur)}` : ''}`, '繼續看', `href="#videos" data-vresume="${esc(vd.id)}"`);
+  if (!playing && au) return card('media', '下一步・繼續收聽', esc(au.e.tz || au.e.t), `${esc(au.s.title)}　上次聽到 ${fmtT(au.p.t)}`, '繼續聽', audioAttr(au));
+  if (!done.words) return card('words', '下一步・背單字', st.done ? `接著上次：第 ${st.done + 1}／${st.total} 題` : `今天 ${st.review} 個複習、${st.fresh} 個新字`, 'N5 單字和你的單字本一起照遺忘曲線複習，記憶方式可以隨時切換。', goLabel(st), `href="${goHref(st)}"`);
+  if (!done.listen) return card('listen', '下一步・聽力', '聽一集 Podcast', '聽滿 5 分鐘就算完成，邊聽可以看逐字稿和中文。', '去聽力', 'href="#listen"');
+  if (!done.lesson && lesson) return lessonCard('下一步・教學');
+  if (!done.lesson) return card('lesson', '下一步・教學', '複習句子', '把到期的句子複習完。', '去複習', 'href="#review"');
+  return card('words', '今天的任務都完成了', '太棒了，明天再來', '想多練一點，可以再背幾個新字。', goLabel(st), `href="${goHref(st)}"`);
 }
 
 async function weekHtml() {
@@ -134,10 +146,10 @@ async function weekHtml() {
   const days = week.filter((d) => log[d]);
   const right = sum('right');
   const quiz = sum('quiz');
-  return `<section class="week"><div class="weak-h"><b>這 7 天的學習報告</b><span class="muted">${days.length ? `練習了 ${days.length} 天` : '這 7 天還沒有練習'}</span></div>
+  return `<details class="week"><summary><b>這 7 天的學習報告</b><span class="muted">${days.length ? `練習了 ${days.length} 天` : '還沒有練習'}</span></summary>
     <div class="wk-grid"><div><b>${Math.round(sum('listen') / 60)}</b><span>聽力（分鐘）</span></div><div><b>${sum('fresh')}</b><span>新學單字</span></div><div><b>${quiz}</b><span>單字測驗${quiz ? `（答對 ${Math.round((right / quiz) * 100)}%）` : ''}</span></div><div><b>${sum('lessons')}</b><span>完成教學課</span></div><div><b>${sum('sent')}</b><span>複習句子</span></div></div>
     <div class="wk-days">${week.map((d) => `<span class="${log[d] ? 'on' : ''}" title="${d}">${'日一二三四五六'[new Date(d + 'T00:00').getDay()]}</span>`).join('')}</div>
-    ${days.length && days.length < 7 ? `<p class="muted small" style="margin:6px 0 0">沒練習的日子：${week.filter((d) => !log[d]).map((d) => d.slice(5).replace('-', '/')).join('、')}</p>` : ''}</section>`;
+    ${days.length && days.length < 7 ? `<p class="muted small" style="margin:6px 0 0">沒練習的日子：${week.filter((d) => !log[d]).map((d) => d.slice(5).replace('-', '/')).join('、')}</p>` : ''}</details>`;
 }
 
 // 最近更新：讓使用者知道 App 有在自動更新（data/updates/<來源>.json，由 GitHub 自動更新和例行檢查寫入）
@@ -166,39 +178,22 @@ async function updatesHtml() {
 }
 
 async function renderHome(el) {
-  const done = await store.get('lessons', {});
-  const { cats, lessons: all } = await lessons();
-  const nextKana = all.find((l) => l.cat === '五十音與發音' && !done[l.id]);
-  const next = nextKana || all.find((l) => !done[l.id]);
-  const n = all.filter((l) => done[l.id]).length;
+  const st = await todayStatus();
+  const done = await taskDone(st);
+  const n = TASKS.filter(([k]) => done[k]).length;
   const hour = new Date().getHours();
-  const hello = hour < 11 ? '早安！' : hour < 18 ? '午安！' : '晚安！';
+  const hello = hour < 5 ? '夜深了' : hour < 11 ? '早安' : hour < 18 ? '午安' : '晚安';
   const mobile = matchMedia('(max-width: 760px)').matches;
   const a2hs = window.JP_WEB && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone && !localStorage.getItem('jp-a2hs-ok');
-  const groups = cats.map((c) => [c, all.filter((l) => l.cat === c)]).filter(([, ls]) => ls.length);
-  let cont = '';
-  if (next) {
-    const inCat = all.filter((x) => x.cat === next.cat);
-    cont = `<section class="card cont" style="--c:${catColor(cats, next.cat)}"><div class="chno">${nextKana ? '第一步：學五十音・' : ''}${esc(next.cat)}・第 ${inCat.indexOf(next) + 1} 課</div>
-      <div class="ct">${esc(next.title)}</div><p class="cont-sub">${nextKana ? '剛開始學日文，建議先把「五十音與發音」學完，再開始做每日單字。' : esc(next.summary || '')}</p>
-      <a class="btn accent big" href="#lesson/${next.id}">${n ? '繼續上課' : '開始上課'}</a></section>`;
-  }
-  el.innerHTML = `${a2hs ? `<div class="infobar warn"><span class="ic">${icon('info')}</span><div><b>建議把「日文練習」加到主畫面</b><br><span class="small">直接在 Safari 裡用的話，7 天沒打開，Safari 可能會清掉你的進度。按 Safari 下方的「分享」，選「加入主畫面」。</span></div><button class="btn sm" data-a2hs>知道了</button></div>` : ''}
-    <section class="hero"><div class="hero-l"><div class="eyebrow">學習進度</div><div class="hero-big">${n}<span> / ${all.length} 課</span></div><p class="hero-sub">${hello}${n ? '繼續保持，一次一小步。' : '從第一課開始，一次一小步。'}</p></div>${ring(all.length ? Math.round((n / all.length) * 100) : 0, 104)}</section>
-    ${cont}
+  const next = await nextStep(st, done);
+  el.innerHTML = `${a2hs ? `<div class="infobar warn"><div><b>建議把「日文練習」加到主畫面</b><br><span class="small">直接在 Safari 裡用的話，7 天沒打開，Safari 可能會清掉你的進度。按 Safari 下方的「分享」，選「加入主畫面」。</span></div><button class="btn" data-a2hs>知道了</button></div>` : ''}
+    <section class="hero"><div class="hero-l"><div class="eyebrow">今日進度</div><div class="hero-big">${n}<span> / ${TASKS.length} 項</span></div><p class="hero-sub">${hello}！繼續保持，一次一小步。</p></div>${ring(Math.round((n / TASKS.length) * 100), 104)}</section>
+    ${next.html}
     ${await updatesHtml()}
-    <div id="today-box">${await todayHtml()}</div>
-    <h2 class="sect-title">教學分類</h2>
-    <div class="chgrid">${groups.map(([c, ls], gi) => {
-      const fin = ls.filter((l) => done[l.id]).length;
-      const nx = ls.find((l) => !done[l.id]);
-      // 這類還有沒學的 → 直接進下一課；都學完了 → 到教學頁的這個分類
-      return `<a class="chcard" href="${nx ? `#lesson/${nx.id}` : '#lessons'}"${nx ? '' : ` data-lcat="${gi}"`} style="--c:${catColor(cats, c)}"><span class="chno">第 ${gi + 1} 類</span><span class="chname">${esc(c)}</span><span class="chnext">${nx ? `下一課：${esc(nx.title)}` : '✓ 全部學完'}</span><span class="bar"><i style="width:${Math.round((fin / ls.length) * 100)}%"></i></span><span class="chcount">${fin} / ${ls.length} 課</span></a>`;
-    }).join('')}</div>
-    ${await quizCard()}
-    ${await weakHtml()}
+    <div id="today-box">${todayHtml(done)}</div>
+    ${next.kind === 'words' ? '' : await wordCard(st)}
     ${await weekHtml()}
-    <p class="home-tip">小提示：在 App 裡任何日文上<b>${mobile ? '長按' : '用滑鼠反白'}</b>，就能看意思、讀音和例句，還能加入單字本。</p>`;
+    <p class="home-tip">在任何日文上<b>${mobile ? '長按' : '用滑鼠反白'}</b>，就能看意思、讀音和例句。</p>`;
 }
 
 // ---------- 共用點擊 ----------
@@ -210,8 +205,6 @@ async function onClick(e) {
     dm.textContent = c?.classList.contains('open') ? '收起' : `看全部 ${c.querySelectorAll('li').length} 個情境`;
     return;
   }
-  const lc = e.target.closest('[data-lcat]');
-  if (lc) sessionStorage.setItem('jp-lcat', lc.dataset.lcat);
   const um = e.target.closest('[data-updmore]');
   if (um) {
     const c = document.getElementById('upd-card');
@@ -250,12 +243,6 @@ async function onClick(e) {
     e.target.closest('.infobar').remove();
     return;
   }
-  const weak = e.target.closest('[data-weak-cat]');
-  if (weak) {
-    openCat(weak.dataset.weakCat);
-    location.hash = 'wrong';
-    return;
-  }
   // 點到目前這一頁的連結（例如「再練一次」）也要重新整理
   const a = e.target.closest('a[href^="#"]');
   if (a && a.getAttribute('href') === location.hash) {
@@ -268,22 +255,19 @@ async function onClick(e) {
   if (rs) {
     const [sid, eid] = rs.dataset.resume.split('/');
     resumeListen(sid, eid, rs.dataset.audio);
+    return;
   }
+  const vr = e.target.closest('[data-vresume]');
+  if (vr) return resumeVideo(vr.dataset.vresume);
   if (page === 'lessons' && (await lessonsListClick(e, view()))) return;
   if (page === 'quiz' && quizClick(e)) return;
   if (page === 'wrong' && (await wrongClick(e, view()))) return;
-  if (page === 'words' && (await wordsClick(e, view()))) return;
+  if (['words', 'book'].includes(page) && (await wordsClick(e, view()))) return;
   if (page === 'dialog' && dialogClick(e, view())) return;
   if (page === 'scene' && (await sceneClick(e, view()))) return;
   if (['listen', 'show', 'ep'].includes(page) && (await listenClick(e, view()))) return;
   if (page === 'videos' && (await videosClick(e, view()))) return;
   if (['lesson', 'drill', 'review'].includes(page)) lessonsClick(e, view());
-}
-
-async function badges() {
-  updateBadge();
-  const n = Object.keys(await getBook()).length;
-  $('#nav-words').textContent = n ? String(n) : '';
 }
 
 async function start() {
@@ -298,11 +282,14 @@ async function start() {
   document.addEventListener('click', onClick);
   window.addEventListener('hashchange', route);
   window.addEventListener('jp-save-fail', () => toast('手機空間不夠，紀錄存不進去。請到設定匯出備份。', 6000));
-  window.addEventListener('jp-saved', (e) => ['wrong', 'book'].includes(e.detail) && badges());
   initPop();
+  initVideos();
+  // 播放列：聽力和影片只顯示最近播的那一個；一邊開始播，另一邊就暫停
+  const now = () => [listenNow, videoNow].filter((x) => x.info()).sort((a, b) => b.info().at - a.info().at)[0];
+  initNowPlaying({ info: () => now()?.info() || null, toggle: () => now()?.toggle(), close: () => now()?.close(), back: () => now()?.back() });
+  addEventListener('jp-listen-play', pauseVideo);
   topBar();
   await route();
-  badges();
   cloud.auto();
 }
 
@@ -350,14 +337,28 @@ start();
     if (!el || !mobile() || el.closest?.('.nav')) return;
     const y = el.scrollTop;
     const prev = lastY.get(el) ?? 0;
-    if (y > prev + 8 && y > 60) showNav(false);
-    else if (y < prev - 8 || y < 20) showNav(true);
+    // 選單收起來會讓頁面變高、捲動位置被往回推；那不是自己往上捲，不能又把選單叫出來（不然會一直閃）
+    const max = el.scrollHeight - el.clientHeight;
+    if (y > prev + 8 && y > 60 && max > 160) showNav(false);
+    else if ((y < prev - 8 && y < max - 2) || y < 20) showNav(true);
     lastY.set(el, y);
   }, { capture: true, passive: true });
   addEventListener('hashchange', () => showNav(true));
 }
 
-// 聽力：選節目、改速度、拖動進度
+// 回到最上面
+{
+  const up = document.createElement('button');
+  up.id = 'to-top';
+  up.className = 'hidden';
+  up.setAttribute('aria-label', '回到最上面');
+  up.innerHTML = icon('back');
+  document.body.append(up);
+  up.onclick = () => view().scrollTo({ top: 0, behavior: 'smooth' });
+  view().addEventListener('scroll', () => up.classList.toggle('hidden', view().scrollTop < 600), { passive: true });
+}
+
+// 聽力：改速度、拖動進度
 document.addEventListener('change', (e) => {
   if (['listen', 'show', 'ep'].includes(view().dataset.page)) listenChange(e, view());
 });

@@ -48,16 +48,16 @@ export async function renderSettings(root) {
   </section>` : ''}
   <section class="card">
     <h2>備份</h2>
-    <p class="muted small">你的紀錄（單字進度、錯題、教學、設定）只存在這${window.JP_WEB ? '支手機' : '台電腦'}。可以匯出成檔案，或設定自動備份到你自己的 GitHub 私人倉庫。</p>
+    <p class="muted small">紀錄只存在這${window.JP_WEB ? '支手機' : '台電腦'}，可以匯出成檔案，或自動備份到你自己的 GitHub 私人倉庫。</p>
     <div class="q-actions wrap"><button class="btn" id="bk-out">匯出備份檔</button><label class="btn">匯入備份檔<input type="file" id="bk-in" accept=".json,application/json" hidden></label></div>
     <div id="cloud-box"></div>
   </section>
-  <section class="card about">
-    <h2>關於</h2>
+  <details class="card about">
+    <summary>關於、資料來源</summary>
     <p>日文練習 ${esc(info.version || '')}</p>
     <p class="muted small">字典 JMdict（EDRDG，CC BY-SA 4.0）、例句 Tatoeba（CC BY 2.0 FR）等資料的出處和授權，請看「資料來源與授權」。</p>
     <div class="q-actions wrap"><a class="btn" href="#about">資料來源與授權</a></div>
-  </section>`;
+  </details>`;
   const voiceMsg = () => $('#s-voice', root) && ($('#s-voice', root).textContent = hasJaVoice() ? '' : '這台裝置找不到日文語音。iPhone：設定 → 輔助使用 → 朗讀內容 → 聲音 → 日文，下載 Kyoko 或 Otoya。Windows：設定 → 時間與語言 → 語音 → 新增語音 → 日文。');
   voiceMsg();
   setTimeout(voiceMsg, 1000);

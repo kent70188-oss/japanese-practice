@@ -4,6 +4,7 @@ import { deinflect, posFlags, reasonText, VS } from './deinflect.js';
 import { romaToKana, toHira, toKata, isKana } from './kana.js';
 import { rubyHtml, wordRuby, plain } from './ruby.js';
 import { $, esc, icon, POS_ZH, MISC_ZH } from './ui.js';
+import { titleTabs } from './titletabs.js';
 import { inBook, toggleBook, itemFromEntry } from './book.js';
 
 const bucket = (key) => (key.codePointAt(0) % 256).toString(16).padStart(2, '0');
@@ -116,7 +117,7 @@ async function searchZh(q) {
 }
 
 export async function renderDict(root, query) {
-  root.innerHTML = `<header class="page-head"><h1>字典</h1></header>
+  root.innerHTML = `<header class="page-head">${await titleTabs('dict')}</header>
     <div class="search"><span class="ic">${icon('search')}</span><input id="dict-q" type="search" placeholder="輸入日文、假名、羅馬拼音或中文" autocomplete="off" autocapitalize="off" spellcheck="false" lang="ja" value="${esc(query || '')}"></div>
     <p class="muted small" id="dict-hint">動詞、形容詞可以直接打變化形，例如「食べました」會查到「食べる」。在 App 裡任何日文長按反白也能查字。</p>
     <div id="dict-out"></div>`;
@@ -202,7 +203,7 @@ export async function renderWord(root, id, hint) {
   remember(e);
   const ex = await examples(e);
   const h = headOf(e);
-  root.innerHTML = `<header class="page-head"><button class="btn subtle back" data-back>← 返回</button></header>
+  root.innerHTML = `<header class="page-head"><button class="btn back" data-back>← 返回</button></header>
     <article class="word-page">${entryCard({ e, term: h.w, reasons: [] })}
     <div class="word-actions">${await bookBtn(e)}</div>
     <h3 class="sub">例句</h3>${ex.length ? exampleHtml(ex) : '<p class="muted small">這個字還沒有例句。</p>'}

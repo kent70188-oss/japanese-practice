@@ -7,7 +7,7 @@ const L = (url, txt) => `<a href="${url}" target="_blank" rel="noopener" data-op
 
 export async function renderAbout(root) {
   const v = (await data('dict-version.json', null)) || {};
-  root.innerHTML = `<header class="page-head"><a class="btn subtle back" href="#settings">← 設定</a></header>
+  root.innerHTML = `<header class="page-head"><a class="btn back" href="#settings">← 設定</a></header>
   <h1>資料來源與授權</h1>
   <section class="card">
     <h2>字典：JMdict</h2>

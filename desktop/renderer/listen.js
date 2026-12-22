@@ -1,5 +1,5 @@
-// 聽力（版面和做法跟英文練習一樣）：上面選程度、選節目，下面是集數卡片；
-// 按 🔊 開始播放（上方固定播放列：倒退 10 秒、速度），點標題打開逐字稿（中日對照／只看日文／中文翻譯、字大小、放大到整個畫面）。
+// 聽力（版面和做法跟英文練習一樣）：上面選程度、左右滑選節目，下面是集數；
+// 點一集（或按播放）整頁打開：逐字稿的大按鈕一排（中日對照／只看日文／中文翻譯、全螢幕、字大小），播放器固定在下面。
 // 每一句可以從那裡開始聽、長按日文查字；記住上次聽到哪裡。
 // 資料：data/podcast/index.json、data/podcast/<節目>/<集>.json（GitHub Actions 每 2 小時更新，desktop/tools/podcast_build.py）
 import * as store from './store.js';
@@ -26,89 +26,118 @@ export async function podIndex() {
 const LEVELS = { beginner: ['初級', 'N5～N4'], mid: ['初級', 'N5～N4', '初中級', 'N4～N3'] };
 const inLevel = (s, lv) => !LEVELS[lv] || LEVELS[lv].includes(s.level);
 
-// ---------- 整頁 ----------
+// ---------- 節目頁：程度 → 左右滑的節目列 → 集數；點一集就整頁打開那一集 ----------
 export async function renderListen(root, sid, eid) {
   const idx = (IDX = await podIndex());
   const st = await store.settings();
   Object.assign(L, { mode: st.listenMode || 'both', size: st.listenSize || 18 });
+  const pos = await store.get('listen', {});
+  const ps = sid && eid && idx.shows.find((s) => s.id === sid);
+  const pe = ps?.eps.find((e) => e.id === eid);
+  if (pe) return renderEp(root, ps, pe, pos);
+  L.open = null;
+  L.openData = null;
+
   let lv = st.listenLevel || 'beginner';
-  // 從連結打開某個節目／某一集：程度篩選放寬到看得到那個節目
-  const want = sid && idx.shows.find((s) => s.id === sid);
+  // 上次看的節目、從連結打開的節目：程度放寬到看得到它
+  const want = idx.shows.find((s) => s.id === (sid || L.sid || st.listenShow));
   if (want && !inLevel(want, lv)) lv = 'all';
   const shows = idx.shows.filter((s) => inLevel(s, lv));
-  L.sid = want ? want.id : shows.find((s) => s.id === (P.show?.id || st.listenShow))?.id || shows[0]?.id || null;
-  if (eid) L.open = eid;
-  else if (P.ep && !L.open && L.sid === P.show?.id) L.open = P.ep.id;
-  else if (L.open && !idx.shows.find((s) => s.id === L.sid)?.eps.some((e) => e.id === L.open)) L.open = null;
+  L.sid = want?.id || shows[0]?.id || null;
   const s = idx.shows.find((x) => x.id === L.sid);
+  const old = $('.pod-strip', root)?.scrollLeft ?? L.stripX;
 
-  const pos = await store.get('listen', {});
-  const last = Object.entries(pos).sort((a, b) => (b[1].at || 0) - (a[1].at || 0))[0];
-  let lastHtml = '';
-  if (last && !P.audio) {
-    const [key, p] = last;
-    const [ls, le] = key.split('/');
-    const s2 = idx.shows.find((x) => x.id === ls);
-    const e2 = s2?.eps.find((x) => x.id === le);
-    if (e2 && !p.done) lastHtml = `<a class="lcard hl ls-cont" href="#ep/${ls}/${le}"><b>繼續聽</b><p>${esc(s2.title)}：${esc(e2.tz || e2.t)}<br><span class="muted small">上次聽到 ${fmt(p.t)}</span></p></a>`;
-  }
-
-  root.innerHTML = `<div class="m-lgroups lv-chips" role="tablist">${[['beginner', '初級'], ['mid', '初級＋初中級'], ['all', '全部']].map(([v, n]) => `<button data-lslv="${v}" aria-pressed="${lv === v}">${n}<span class="count">${idx.shows.filter((x) => inLevel(x, v)).length}</span></button>`).join('')}</div>
-    <header class="page-head"><h1>聽力</h1></header>
-    <p class="page-sub">適合學習者的日文 Podcast。按 🔊 開始聽，點標題看逐字稿和中文翻譯；點句子前面的 ▶ 從那句開始聽，長按日文可以查字。AI 聽寫可能有少數錯字。</p>
-    ${idx.updated ? `<p class="muted small">Podcast 每 2 小時自動更新新的集數、逐字稿和中文翻譯（上次更新：${esc(twTime(idx.updated))}）。</p>` : ''}
-    ${lastHtml}
-    ${shows.length ? `<div class="pod-top"><label>節目<select class="pick" id="pod-feed">${shows.map((x) => `<option value="${esc(x.id)}" ${x.id === L.sid ? 'selected' : ''}>${esc(x.title)}${x.title.includes(x.level) ? '' : `（${esc(x.level)}）`}</option>`).join('')}</select></label></div>` : ''}
+  root.innerHTML = `<header class="page-head"><h1>聽力</h1></header>
+    <div class="m-lgroups lv-chips" role="group" aria-label="程度">${[['beginner', '初級'], ['mid', '初級＋初中級'], ['all', '全部']].map(([v, n]) => `<button data-lslv="${v}" aria-pressed="${lv === v}">${n}<span class="count">${idx.shows.filter((x) => inLevel(x, v)).length}</span></button>`).join('')}</div>
+    ${shows.length ? `<div class="m-lgroups pod-strip" role="group" aria-label="選擇節目（可以左右滑）">${shows.map((x) => `<button data-podf="${esc(x.id)}" aria-pressed="${x.id === L.sid}"><span class="cn"><b>${esc(x.title.replace(/（.*?）|【.*?】/g, ''))}</b><small>${esc(x.level)}</small></span></button>`).join('')}</div>` : ''}
+    ${s ? `${resumeHtml(idx, s, pos)}
+    <section class="card pod-head"><h2>${esc(s.title)}</h2><p class="vid-meta"><span>${esc(s.level)}</span><span>${s.eps.length} 集</span></p><p class="pod-desc">${esc(s.zh)}</p>${s.site ? `<a class="btn sm" href="${esc(s.site)}" target="_blank" rel="noopener" data-open="${esc(s.site)}">節目網站</a>` : ''}</section>
     <div class="pod-player hidden" id="pod-player"></div>
-    <div id="pod-body">${s ? showHtml(s, pos) : '<div class="empty"><b>節目還在準備中</b>第一次自動更新完成後，這裡就會出現節目和逐字稿。</div>'}</div>
-    <p class="muted small credit">節目屬於各自的製作者，App 只是播放節目公開的 RSS 音檔；逐字稿和中文翻譯由 AI 產生，僅供學習參考。</p>`;
+    <div class="pod-list">${s.eps.map((e) => epHtml(s, e, pos)).join('')}</div>` : '<div class="empty"><b>節目還在準備中</b>第一次自動更新完成後，這裡就會出現節目和逐字稿。</div>'}
+    <p class="muted small credit">${idx.updated ? `上次更新：${esc(twTime(idx.updated))}。` : ''}節目屬於各自的製作者，App 只播放節目公開的 RSS 音檔；逐字稿和中文由 AI 產生，可能有少數錯字。</p>`;
   playerHtml();
-  if (L.open) await openTr(L.open, !!eid);
+  const strip = $('.pod-strip', root);
+  if (strip) {
+    strip.scrollLeft = old || 0;
+    const on = $('[aria-pressed="true"]', strip);
+    if (on && (on.offsetLeft < strip.scrollLeft || on.offsetLeft + on.offsetWidth > strip.scrollLeft + strip.clientWidth)) strip.scrollLeft = Math.max(0, on.offsetLeft - strip.offsetLeft - 12);
+    strip.onscroll = () => (L.stripX = strip.scrollLeft);
+  }
 }
 
-function showHtml(s, pos) {
-  return `<p class="muted pod-desc">${esc(s.zh)}${s.site ? `　<a href="${esc(s.site)}" target="_blank" rel="noopener" data-open="${esc(s.site)}">節目網站</a>` : ''}</p>
-    <div class="pod-list">${s.eps.map((e) => epHtml(s, e, pos)).join('')}</div>`;
+// 「這個節目上次聽到…」：先找這個節目最近沒聽完的，沒有的話放最近聽的那一集
+function resumeHtml(idx, s, pos) {
+  const list = Object.entries(pos).filter(([, p]) => p.t > 5 && !p.done).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
+  const mine = list.find(([k]) => k.startsWith(s.id + '/'));
+  const [key, p] = mine || list[0] || [];
+  if (!key || (P.audio && key === `${P.show.id}/${P.ep.id}`)) return '';
+  const [si, ei] = key.split('/');
+  const e = idx.shows.find((x) => x.id === si)?.eps.find((x) => x.id === ei);
+  if (!e) return '';
+  return `<a class="lp-card" href="#ep/${si}/${ei}" data-resume="${esc(si)}/${esc(ei)}" data-audio="${esc(e.audio || '')}"><span class="ic">${icon('headphones')}</span><span><small>${mine ? '這個節目' : ''}上次聽到 ${fmt(p.t)}</small><b>${esc(e.tz || e.t)}</b></span><i>繼續聽</i></a>`;
 }
+
+const badges = (s, e, pos) => {
+  const p = pos[`${s.id}/${e.id}`];
+  const tr = e.tr === 1 ? '<span class="pod-badge ok">逐字稿＋中文</span>' : e.tr === -1 ? '<span class="pod-badge">沒有聲音</span>' : '<span class="pod-badge">AI 聽寫中</span>';
+  const prog = p ? (p.done ? '<span class="pod-badge ok">✓ 聽完了</span>' : `<span class="pod-badge">聽到 ${fmt(p.t)}</span>`) : '';
+  return `${dlabel(e.d)}${e.dur ? `　${fmt(e.dur)}` : ''}　${tr}${prog}<span class="pod-offl" data-offurl="${esc(e.audio || '')}"></span>`;
+};
+const isNow = (s, e) => P.ep?.id === e.id && P.show?.id === s.id;
 
 function epHtml(s, e, pos) {
-  const p = pos[`${s.id}/${e.id}`];
-  const ready = e.tr === 1;
-  const badge = ready ? '<span class="pod-badge ok">AI 逐字稿＋對時＋中文</span>' : e.tr === -1 ? '<span class="pod-badge">沒有聲音</span>' : '<span class="pod-badge">AI 聽寫中</span>';
-  const prog = p ? (p.done ? '<span class="pod-badge ok">✓ 聽完了</span>' : `<span class="pod-badge">聽到 ${fmt(p.t)}</span>`) : '';
-  const open = L.open === e.id;
-  const playing = P.ep?.id === e.id && P.show?.id === s.id;
-  return `<div class="pod-ep ${open || playing ? 'on' : ''}" data-epid="${esc(e.id)}">
-      <button class="icon-btn pod-play" data-ep="${esc(e.id)}" aria-label="${playing && !P.audio?.paused ? '暫停' : '播放'}"><span class="ic">${icon(playing && !P.audio?.paused ? 'pause' : 'speaker')}</span></button>
-      <div class="pod-info" ${ready ? `data-tr="${esc(e.id)}" role="button" title="點一下打開逐字稿和中文翻譯"` : ''}><b>${esc(e.tz || e.t)}</b>${e.tz && e.tz !== e.t ? `<p class="pod-ja" lang="ja">${esc(e.t)}</p>` : ''}
-        <span class="muted pod-meta">${dlabel(e.d)}${e.dur ? `　${fmt(e.dur)}` : ''}　${badge}${prog}<span class="pod-offl" data-offurl="${esc(e.audio || '')}"></span></span>
-        ${ready ? `<span class="pod-open">${open ? '▲ 收起逐字稿' : '▼ 點標題看逐字稿和中文'}</span>` : ''}</div>
-    </div>${open ? '<div class="tr-box" id="tr-box"><p class="muted">讀取逐字稿…</p></div>' : ''}`;
+  const on = isNow(s, e);
+  return `<div class="pod-ep ${on ? 'on' : ''}">
+      <button class="pod-play" data-ep="${esc(e.id)}" aria-label="${on && !P.audio?.paused ? '暫停' : '播放'}"><span class="ic">${icon(on && !P.audio?.paused ? 'pause' : 'play')}</span></button>
+      <a class="pod-info" href="#ep/${esc(s.id)}/${esc(e.id)}"><b>${esc(e.tz || e.t)}</b>${e.tz && e.tz !== e.t ? `<span class="pod-ja" lang="ja">${esc(e.t)}</span>` : ''}
+        <span class="muted pod-meta">${badges(s, e, pos)}</span></a>
+    </div>`;
 }
 
-// 上方固定的播放列（跟英文練習一樣：節目名稱、播放器、倒退 10 秒、速度）
+// ---------- 一集一頁：返回、標題、播放、逐字稿、底下固定的播放器（跟英文練習一樣） ----------
+async function renderEp(root, s, e, pos) {
+  if (L.open !== e.id) L.toolX = 0;
+  L.sid = s.id;
+  L.open = e.id;
+  L.openData = null;
+  setSetting('listenShow', s.id);
+  root.innerHTML = `<a class="btn ep-back" href="#listen"><span class="ic">${icon('back')}</span><span>${esc(s.title.replace(/（.*?）/g, ''))}</span></a>
+    <h1 class="ep-title">${esc(e.tz || e.t)}</h1>${e.tz && e.tz !== e.t ? `<p class="pod-ja jp" lang="ja" data-lookup>${esc(e.t)}</p>` : ''}
+    <p class="muted pod-meta">${badges(s, e, pos)}</p>
+    <div class="ep-actions"><button class="btn accent big ep-play" data-ep="${esc(e.id)}"></button></div>
+    <div class="tr-box" id="tr-box"><p class="muted">${e.tr === 1 ? '讀取逐字稿…' : e.tr === -1 ? '這一集沒有聲音。' : '這一集 AI 還在聽寫，逐字稿好了就會出現在這裡；現在可以先聽。'}</p></div>
+    <div class="pod-player ep-sticky hidden" id="pod-player"></div>`;
+  playerHtml();
+  syncButtons();
+  if (e.tr === 1) await openTr(e.id);
+}
+
+// 播放器（節目名稱、倒退 10 秒、播放／暫停、速度）；點名稱打開那一集
 function playerHtml() {
   const box = $('#pod-player');
   if (!box) return;
   if (!P.audio) return box.classList.add('hidden');
   box.classList.remove('hidden');
-  box.innerHTML = `<div class="pod-now"><b>${esc(P.ep.tz || P.ep.t)}</b><span class="muted">${esc(P.show.title)}</span></div>
-    <div class="pod-ctl"><button class="btn subtle sm" data-pod="back10">倒退 10 秒</button>
+  box.innerHTML = `<a class="pod-now" href="#ep/${esc(P.show.id)}/${esc(P.ep.id)}"><b>${esc(P.ep.tz || P.ep.t)}</b></a>
+    <div class="pod-ctl"><button class="btn" data-pod="back10">倒退 10 秒</button>
     <button class="pod-pp" data-pod="pp" aria-label="${P.audio.paused ? '播放' : '暫停'}"><span class="ic">${icon(P.audio.paused ? 'play' : 'pause')}</span></button>
     <span class="pod-time" id="pod-time">${fmt(P.audio.currentTime)}</span>
     <label class="au-rate">速度<select class="pick" id="pod-rate">${[0.75, 0.85, 1, 1.1, 1.25].map((r) => `<option value="${r}" ${Math.abs(r - P.audio.playbackRate) < 0.01 ? 'selected' : ''}>${r}×</option>`).join('')}</select></label></div>`;
 }
 
 // ---------- 逐字稿 ----------
-async function openTr(eid, scroll) {
+async function openTr(eid) {
   const box = $('#tr-box');
   if (!box) return;
   const d = await store.data(`podcast/${L.sid}/${eid}.json`, null);
+  if (L.open !== eid) return; // 讀取時已經換到別集
   if (!d) return (box.innerHTML = '<p class="muted">這一集的逐字稿讀不到（沒有網路，而且還沒存到手機）。</p>');
   L.openData = d;
   renderTr();
-  if (scroll) box.previousElementSibling?.scrollIntoView({ block: 'start' });
 }
+
+// 逐字稿的大按鈕：一排、可以左右滑；重畫時停在原來滑到的位置
+const trTool = (attr, ic, text, cls = '') => `<button class="rd-tool ${cls}" ${attr}><span class="ic">${ic}</span><span>${text}</span></button>`;
 
 function renderTr() {
   const box = $('#tr-box');
@@ -119,16 +148,19 @@ function renderTr() {
   box.className = `tr-box mode-${L.mode} ${L.big ? 'big' : ''}`;
   box.style.setProperty('--tr-size', `${L.size}px`);
   box.innerHTML = `<div class="tr-tools">
-      ${L.big ? `<button class="btn sm tr-bigbtn" data-trbig>⤡ 縮小</button><button class="btn accent sm" data-trp>${isPlaying && !P.audio.paused ? '❚❚ 暫停' : '▶ 播放'}</button>` : ''}
-      <button class="chip" data-trmode="both" aria-pressed="${L.mode === 'both'}">中日對照</button><button class="chip" data-trmode="ja" aria-pressed="${L.mode === 'ja'}">只看日文</button><button class="chip" data-trmode="zh" aria-pressed="${L.mode === 'zh'}">中文翻譯</button>
-      <span class="tr-sep"></span>
-      <button class="btn subtle sm" data-trsize="-2" aria-label="字變小">A−</button><button class="btn subtle sm" data-trsize="2" aria-label="字變大">A＋</button>
-      ${L.big ? '' : '<button class="btn sm tr-bigbtn" data-trbig>⤢ 放大</button>'}
+      ${L.big ? trTool('data-trp', '', '', 'play') + trTool('data-trback', icon('back'), '倒退 10 秒') : ''}
+      ${[['both', '中日對照', 'あ中'], ['ja', '只看日文', 'あ'], ['zh', '中文翻譯', '中']].map(([k, n, g]) => trTool(`data-trmode="${k}" aria-pressed="${L.mode === k}"`, `<i>${g}</i>`, n, L.mode === k ? 'on' : '')).join('')}
+      ${trTool('data-trbig', icon(L.big ? 'shrink' : 'expand'), L.big ? '縮小' : '全螢幕')}
+      ${trTool('data-trsize="2" aria-label="字變大"', '<i>A＋</i>', '字放大')}${trTool('data-trsize="-2" aria-label="字變小"', '<i>A−</i>', '字縮小')}
     </div>
     <div class="tr-seek"><span id="trs-cur">${isPlaying ? fmt(P.audio.currentTime) : '0:00'}</span><input type="range" id="trs-range" min="0" max="${dur}" step="0.5" value="${isPlaying ? P.audio.currentTime : 0}" aria-label="播放進度（可以拖動）"><span id="trs-dur">${fmt(dur)}</span></div>
     <button class="tr-now-fab hidden" data-trnow>回到正在唸的句子</button>
     <div class="tr-lines" id="tr-lines">${d.lines.map((l, i) => `<div class="tr-line" data-tl="${i}"><span class="tr-btns"><button class="tr-go" data-tlgo="${i}" title="從這一句開始聽" aria-label="從這一句開始聽">▶</button></span><div class="tr-ja jp" lang="ja" data-lookup>${rubyHtml(l.ja)}</div><div class="tr-zh">${l.zh ? esc(l.zh) : '<span class="muted">（翻譯準備中）</span>'}</div></div>`).join('')}</div>`;
   setSeekFill();
+  const tools = $('.tr-tools', box);
+  tools.scrollLeft = L.toolX || 0;
+  tools.onscroll = () => (L.toolX = tools.scrollLeft);
+  syncButtons();
   P.cur = -1;
   if (isPlaying) onTime();
   $('#tr-lines')?.addEventListener('scroll', () => {
@@ -162,9 +194,13 @@ function play(sid, eid, at, url) {
   a.preload = 'auto';
   a.src = src;
   a.play().catch(() => toast('播放不了，請檢查網路'));
-  Object.assign(P, { show: s || { id: sid, title: '' }, ep: e || { id: eid, t: '', audio: src }, data: null, audio: a, cur: -1, lastT: 0 });
+  Object.assign(P, { show: s || { id: sid, title: '' }, ep: e || { id: eid, t: '', audio: src }, data: null, audio: a, cur: -1, lastT: 0, at: Date.now() });
   a.addEventListener('timeupdate', onTime);
-  a.addEventListener('play', syncButtons);
+  a.addEventListener('play', () => {
+    P.at = Date.now();
+    syncButtons();
+    dispatchEvent(new Event('jp-listen-play')); // 影片先暫停（app.js 接）
+  });
   a.addEventListener('pause', () => (syncButtons(), savePos()));
   a.addEventListener('ended', () => savePos(true));
   a.addEventListener('error', () => P.audio === a && a.src && toast('音檔讀不到。沒有網路時，只有已經存到手機的集數能聽（設定 → 離線使用）。', 5000));
@@ -219,16 +255,20 @@ function stopAudio() {
 
 function syncButtons() {
   const on = P.audio && !P.audio.paused;
-  $$('.pod-play').forEach((b) => {
+  $$('.pod-play, .ep-play').forEach((b) => {
     const me = P.ep && b.dataset.ep === P.ep.id && L.sid === P.show?.id;
-    b.innerHTML = `<span class="ic">${icon(me && on ? 'pause' : 'speaker')}</span>`;
-    b.setAttribute('aria-label', me && on ? '暫停' : '播放');
-    b.closest('.pod-ep')?.classList.toggle('on', me || b.dataset.ep === L.open);
+    const text = me && on ? '暫停' : '播放';
+    b.innerHTML = `<span class="ic">${icon(me && on ? 'pause' : 'play')}</span>${b.classList.contains('ep-play') ? (me && on ? '暫停' : me ? '繼續播放' : '播放這一集') : ''}`;
+    b.setAttribute('aria-label', text);
+    b.closest('.pod-ep')?.classList.toggle('on', !!me);
   });
   const pp = $('[data-pod="pp"]');
   if (pp) (pp.innerHTML = `<span class="ic">${icon(on ? 'pause' : 'play')}</span>`), pp.setAttribute('aria-label', on ? '暫停' : '播放');
   const trp = $('[data-trp]');
-  if (trp) trp.textContent = on && P.ep?.id === L.open ? '❚❚ 暫停' : '▶ 播放';
+  if (trp) {
+    const go = on && P.ep?.id === L.open;
+    trp.innerHTML = `<span class="ic">${icon(go ? 'pause' : 'play')}</span><span>${go ? '暫停' : '播放'}</span>`;
+  }
   if (!on) $('.tr-now-fab')?.classList.add('hidden');
 }
 
@@ -283,9 +323,9 @@ async function savePos(done = false) {
   const pos = await store.get('listen', {});
   const old = pos[key] || {};
   pos[key] = { t, at: Date.now(), done: done || old.done || false };
-  // 只留最近 60 集的紀錄
+  // 只留最近 300 集的紀錄
   const keys = Object.keys(pos).sort((a, b) => (pos[b].at || 0) - (pos[a].at || 0));
-  for (const k of keys.slice(60)) delete pos[k];
+  for (const k of keys.slice(300)) delete pos[k];
   await store.set('listen', pos);
   if (heard >= 1) {
     const log = await store.get('log', {});
@@ -312,8 +352,18 @@ async function markOffline() {
 export async function listenClick(e, root) {
   const lvb = e.target.closest('[data-lslv]');
   if (lvb) {
-    await setSetting('listenLevel', lvb.dataset.lslv);
-    L.open = null;
+    const lv = lvb.dataset.lslv;
+    await setSetting('listenLevel', lv);
+    const cur = IDX?.shows.find((x) => x.id === L.sid);
+    if (cur && !inLevel(cur, lv)) await setSetting('listenShow', (L.sid = IDX.shows.find((x) => inLevel(x, lv))?.id));
+    await renderListen(root);
+    markOffline();
+    return true;
+  }
+  const pf = e.target.closest('[data-podf]');
+  if (pf) {
+    L.sid = pf.dataset.podf;
+    await setSetting('listenShow', L.sid);
     await renderListen(root);
     markOffline();
     return true;
@@ -322,26 +372,20 @@ export async function listenClick(e, root) {
   if (pl) {
     const me = P.ep?.id === pl.dataset.ep && P.show?.id === L.sid;
     if (me && !P.audio.paused) P.audio.pause();
-    else await play(L.sid, pl.dataset.ep);
-    return true;
-  }
-  const tr = e.target.closest('[data-tr]');
-  if (tr && !e.target.closest('a')) {
-    const id = tr.dataset.tr;
-    L.open = L.open === id ? null : id;
-    L.openData = null;
-    const idx = await podIndex();
-    const s = idx.shows.find((x) => x.id === L.sid);
-    $('#pod-body').innerHTML = showHtml(s, await store.get('listen', {}));
-    markOffline();
-    if (L.open) await openTr(L.open, true);
-    syncButtons();
+    else {
+      play(L.sid, pl.dataset.ep);
+      if (L.open !== pl.dataset.ep) location.hash = `#ep/${L.sid}/${pl.dataset.ep}`; // 播放就打開那一集和逐字稿
+    }
     return true;
   }
   const pod = e.target.closest('[data-pod]');
   if (pod && P.audio) {
     if (pod.dataset.pod === 'back10') P.audio.currentTime = Math.max(0, P.audio.currentTime - 10);
     if (pod.dataset.pod === 'pp') P.audio.paused ? P.audio.play().catch(() => toast('播放不了，請檢查網路')) : P.audio.pause();
+    return true;
+  }
+  if (e.target.closest('[data-trback]')) {
+    if (P.audio && P.ep?.id === L.open) P.audio.currentTime = Math.max(0, P.audio.currentTime - 10);
     return true;
   }
   const go = e.target.closest('[data-tlgo]');
@@ -372,6 +416,7 @@ export async function listenClick(e, root) {
   }
   if (e.target.closest('[data-trbig]')) {
     L.big = !L.big;
+    L.toolX = 0;
     renderTr();
     if (P.cur >= 0) scrollToLine(document.querySelector(`.tr-line[data-tl="${P.cur}"]`));
     return true;
@@ -384,19 +429,8 @@ export async function listenClick(e, root) {
   return false;
 }
 
-// 選節目、拖動進度、改速度
-export async function listenChange(e, root) {
-  if (e.target.id === 'pod-feed') {
-    L.sid = e.target.value;
-    L.open = null;
-    L.openData = null;
-    await setSetting('listenShow', L.sid);
-    const idx = await podIndex();
-    $('#pod-body', root).innerHTML = showHtml(idx.shows.find((x) => x.id === L.sid), await store.get('listen', {}));
-    markOffline();
-    syncButtons();
-    return true;
-  }
+// 拖動進度、改速度
+export async function listenChange(e) {
   if (e.target.id === 'pod-rate' && P.audio) {
     P.audio.playbackRate = Number(e.target.value);
     await setSetting('listenRate', Number(e.target.value));
@@ -412,54 +446,22 @@ export function listenInput(e) {
   return true;
 }
 
-// ---------- 換到別的頁面：繼續播放，最上面留一條播放列（跟英文練習一樣） ----------
-// 暫停／繼續、回到聽力、✕ 關閉（停止播放）；手機上往上滑也可以關閉
-const mp = document.createElement('div');
-mp.id = 'mini-player';
-mp.className = 'hidden';
-mp.innerHTML = '<button class="mp-play" aria-label="暫停">❚❚</button><div class="mp-t"><b></b><span></span></div><button class="mp-back">回到聽力</button><button class="mp-close" aria-label="關閉播放列（停止播放）">✕</button>';
-document.body.append(mp);
+// ---------- 播放列（nowplaying.js）要的資料和動作 ----------
 const onListenPage = () => ['listen', 'show', 'ep'].includes($('#view')?.dataset.page);
-function tickMini() {
-  const a = P.audio;
-  const show = !!a && !onListenPage() && (a.currentTime > 0 || !a.paused) && !a.ended;
-  mp.classList.toggle('hidden', !show);
-  document.body.classList.toggle('has-mini', show);
-  if (!show) return;
-  mp.querySelector('b').textContent = P.ep.tz || P.ep.t;
-  mp.querySelector('span').textContent = `${P.show.title}　${fmt(a.currentTime)}${a.duration ? ` / ${fmt(a.duration)}` : ''}${a.paused ? '　已暫停' : ''}`;
-  const pb = mp.querySelector('.mp-play');
-  pb.textContent = a.paused ? '▶' : '❚❚';
-  pb.setAttribute('aria-label', a.paused ? '繼續播放' : '暫停');
-}
-setInterval(tickMini, 500);
-mp.addEventListener('click', (e) => {
-  const a = P.audio;
-  if (e.target.closest('.mp-play') && a) a.paused ? a.play().catch(() => toast('播放不了，請檢查網路')) : a.pause();
-  if (e.target.closest('.mp-close')) stopAudio();
-  if (e.target.closest('.mp-back') && P.ep) location.hash = `#ep/${P.show.id}/${P.ep.id}`;
-  tickMini();
-});
-let sy = null;
-mp.addEventListener('touchstart', (e) => (sy = e.touches[0].clientY), { passive: true });
-mp.addEventListener('touchmove', (e) => {
-  if (sy == null) return;
-  const dy = e.touches[0].clientY - sy;
-  mp.style.transform = dy < 0 ? `translateY(${dy}px)` : '';
-  mp.style.opacity = dy < 0 ? String(Math.max(0.2, 1 + dy / 80)) : '';
-}, { passive: true });
-mp.addEventListener('touchend', (e) => {
-  const dy = (e.changedTouches[0]?.clientY ?? sy) - sy;
-  sy = null;
-  mp.style.transform = '';
-  mp.style.opacity = '';
-  if (dy < -40) stopAudio(), tickMini();
-});
+export const listenNow = {
+  info() {
+    const a = P.audio;
+    if (!a || a.ended || (a.paused && !a.currentTime)) return null;
+    return { p: { title: P.ep.tz || P.ep.t }, at: P.at, video: false, t: a.currentTime, dur: a.duration, paused: a.paused, here: onListenPage() };
+  },
+  toggle: () => (P.audio.paused ? P.audio.play().catch(() => toast('播放不了，請檢查網路')) : P.audio.pause()),
+  close: stopAudio,
+  back: () => (location.hash = `#ep/${P.show.id}/${P.ep.id}`),
+};
 
-// 換頁時：記住聽到哪裡（不停止播放）；放大的逐字稿收起來
+// 換頁時：記住聽到哪裡（不停止播放）；全螢幕的逐字稿收起來
 export function leaveListen() {
   L.big = false;
   savePos();
-  setTimeout(tickMini, 0);
 }
-export const afterListenRender = () => (tickMini(), markOffline());
+export const afterListenRender = () => markOffline();

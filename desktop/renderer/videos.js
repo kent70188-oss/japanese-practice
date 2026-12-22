@@ -2,10 +2,12 @@
 // 清單由 GitHub 自動更新從頻道的官方 RSS 抓（desktop/tools/web_youtube.py → data/videos-yt.json），標題已經翻好中文。
 // 做法跟英文練習的「影片」頁一樣。
 import { data, get, set } from './store.js';
-import { esc } from './ui.js';
+import { $, esc, icon } from './ui.js';
 import { pauseListen } from './listen.js';
 
-const V = { ch: null, n: 8, yt: null, lv: null };
+// play＝正在播的影片、st＝播放器回報的狀態、stripX＝頻道列滑到哪
+const V = { ch: null, n: 8, yt: null, lv: null, play: null, st: null, stripX: 0 };
+const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
 // 從標題看出程度（頻道標題常寫 Complete Beginner、Beginner、Intermediate、Advanced 或 JLPT N5～N1）
 const LEVELS = [
@@ -35,7 +37,7 @@ const chipName = (n) => {
 export async function renderVideos(root) {
   const yt = (V.yt ||= await data('videos-yt.json', null));
   const chans = (yt?.channels || []).filter((c) => c.videos?.length);
-  root.innerHTML = '<h1>影片</h1>';
+  root.innerHTML = '<header class="page-head"><h1>影片</h1></header>';
   if (!chans.length) {
     root.insertAdjacentHTML('beforeend', '<p class="muted">影片清單還沒抓到，請連上網路後再打開這一頁。</p>');
     return;
@@ -43,29 +45,132 @@ export async function renderVideos(root) {
   if (!chans.some((c) => c.id === V.ch)) V.ch = chans[0].id;
   const c = chans.find((x) => x.id === V.ch);
   const seen = await seenSet();
+  const pos = await get('videos-pos', {});
   if (V.lv === null) V.lv = (await get('videos-lv', 'all')) || 'all';
   const has = new Set(c.videos.map((v) => levelOf(v.title)?.[0]).filter(Boolean));
   const lv = has.has(V.lv) ? V.lv : 'all';
   const list = lv === 'all' ? c.videos : c.videos.filter((v) => levelOf(v.title)?.[0] === lv);
   root.insertAdjacentHTML('beforeend', `
-    <p class="muted">官方 YouTube 頻道的日文影片，直接在 App 裡播放（要連網路）。</p>
     <div class="m-lgroups vid-chans" role="tablist">${chans.map((x) => `<button class="chip" data-vch="${esc(x.id)}" aria-pressed="${x.id === V.ch}">${chipName(x.name)}</button>`).join('')}</div>
+    ${resumeHtml(c, pos)}
     <section class="card yt-card">
-      <h2>${esc(c.name)}<span class="yt-badge">在 App 裡播放</span></h2>
-      <p class="vid-meta muted small">YouTube 官方頻道・${esc(c.level)}</p>
-      <p>${esc(c.desc)}</p>
+      <h2>${esc(c.name)}</h2>
+      <p class="vid-meta"><span>YouTube 官方頻道</span><span>${esc(c.level)}</span></p>
+      <p class="pod-desc">${esc(c.desc)}</p>
+      <details class="yt-tip"><summary>怎麼開中文字幕？</summary><p class="muted">按播放器右下的「CC」開日文字幕；想看中文，按齒輪 → 字幕 → 自動翻譯 → 中文（繁體）。</p></details>
       ${has.size ? `<div class="m-lgroups vid-lv" aria-label="程度">${[['all', '全部程度'], ...LEVELS.filter(([k]) => has.has(k))].map(([k, n]) => `<button class="chip" data-vlv="${k}" aria-pressed="${k === lv}">${n}</button>`).join('')}</div>` : ''}
-      <div class="yt-player hidden" id="yt-player"></div>
       <div class="yt-list">${list.slice(0, V.n).map((v) => {
         const l = levelOf(v.title);
+        const p = pos[v.id];
         return `<button class="yt-item${seen.has(v.id) ? ' seen' : ''}" data-yt="${esc(v.id)}">
         <img loading="lazy" alt="" src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg">
-        <span><b lang="ja">${esc(v.title)}</b>${v.zh ? `<small class="yt-zh">${esc(v.zh)}</small>` : ''}<small>${l ? `<span class="lv-pill lv-${l[0]}">${l[1]}</span> ` : ''}${seen.has(v.id) ? '<span class="done-pill">✓ 看過</span> ' : ''}${esc(v.date || '')}</small></span></button>`;
+        <span><b lang="ja">${esc(v.title)}</b>${v.zh ? `<small class="yt-zh">${esc(v.zh)}</small>` : ''}<small>${l ? `<span class="lv-pill lv-${l[0]}">${l[1]}</span> ` : ''}${p && !p.done && p.t > 5 ? `<span class="pod-badge">看到 ${mmss(p.t)}</span> ` : seen.has(v.id) ? '<span class="done-pill">✓ 看過</span> ' : ''}${esc(v.date || '')}</small></span></button>`;
       }).join('')}</div>
       ${list.length > V.n ? `<button class="btn subtle" data-ytmore>再看 ${Math.min(8, list.length - V.n)} 支</button>` : ''}
     </section>
-    <p class="muted small">影片版權屬於各頻道，App 只用 YouTube 官方的嵌入播放器播放。</p>`);
+    <p class="muted small">影片要連網路。版權屬於各頻道，App 只用 YouTube 官方的嵌入播放器播放。</p>`);
+  const strip = root.querySelector('.vid-chans');
+  strip.scrollLeft = V.stripX;
+  strip.onscroll = () => (V.stripX = strip.scrollLeft);
 }
+
+// 「這個頻道上次看到…」
+function resumeHtml(c, pos) {
+  const [id, p] = Object.entries(pos).filter(([k, x]) => x.ch === c.id && !x.done && x.t > 5 && k !== V.play?.id).sort((a, b) => b[1].at - a[1].at)[0] || [];
+  return id ? `<button class="lp-card" data-vres="${esc(id)}"><span class="ic">${icon('video')}</span><span><small>這個頻道上次看到 ${mmss(p.t)}${p.dur ? `／${mmss(p.dur)}` : ''}</small><b>${esc(p.title)}</b></span><i>繼續看</i></button>` : '';
+}
+
+// ---------- 播放：播放器放在換頁不會重畫的 #vid-live，換到別的頁面時縮到最上面的播放列裡繼續播 ----------
+// 用 YouTube 官方嵌入播放器的訊息知道播到哪、暫停和繼續（不用另外載入程式）
+const frame = () => document.getElementById('yt-if');
+const send = (m) => frame()?.contentWindow?.postMessage(JSON.stringify(m), '*');
+const onPage = () => $('#view').dataset.page === 'videos';
+
+async function playVideo(v, ch) {
+  pauseListen();
+  const p = (await get('videos-pos', {}))[v.id];
+  const start = p && !p.done && p.t > 5 ? Math.floor(p.t) : 0;
+  V.play = { id: v.id, title: v.zh || v.title, ch };
+  const my = (V.st = { t: start, dur: 0, paused: false, got: false, at: Date.now(), saved: 0 });
+  const origin = /^http/.test(location.origin) ? `&origin=${encodeURIComponent(location.origin)}` : '';
+  $('#vid-live').innerHTML = `<div class="vid-now-row"><b>${esc(V.play.title)}</b><button class="btn" data-vclose>關閉</button></div>
+    <div class="yt-frame"><iframe id="yt-if" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?playsinline=1&rel=0&cc_load_policy=1&cc_lang_pref=ja&hl=zh-TW&autoplay=1&enablejsapi=1${origin}${start ? `&start=${start}` : ''}" title="YouTube 影片" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+  let n = 0;
+  const hello = () => {
+    if (V.st !== my || my.got || n++ > 40) return;
+    send({ event: 'listening', id: 1, channel: 'widget' });
+    setTimeout(hello, 500);
+  };
+  frame().addEventListener('load', hello, { once: true });
+  const seen = await seenSet();
+  if (!seen.has(v.id)) {
+    seen.add(v.id);
+    await set('videos-seen', [...seen].slice(-500));
+  }
+  if (onPage()) await renderVideos($('#view'));
+}
+
+async function savePos() {
+  const { play, st } = V;
+  if (!play || !st?.dur) return;
+  st.saved = Date.now();
+  const pos = await get('videos-pos', {});
+  pos[play.id] = { t: Math.round(st.t), dur: Math.round(st.dur), done: st.t > st.dur - 15, at: Date.now(), title: play.title, ch: play.ch };
+  for (const k of Object.keys(pos).sort((a, b) => pos[b].at - pos[a].at).slice(300)) delete pos[k];
+  await set('videos-pos', pos);
+}
+
+window.addEventListener('message', (e) => {
+  if (!V.st || !/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin) || e.source !== frame()?.contentWindow) return;
+  let i;
+  try {
+    i = (typeof e.data === 'string' ? JSON.parse(e.data) : e.data)?.info;
+  } catch {
+    return;
+  }
+  if (!i || typeof i !== 'object') return;
+  const y = V.st;
+  y.got = true;
+  if (i.duration > 0) y.dur = i.duration;
+  if (typeof i.currentTime === 'number') y.t = i.currentTime;
+  if (typeof i.playerState === 'number') {
+    const was = y.paused;
+    y.paused = i.playerState !== 1 && i.playerState !== 3;
+    if (!y.paused && was) y.at = Date.now();
+    if (i.playerState === 1) pauseListen();
+    if (y.paused && !was) savePos();
+  }
+  if (!y.paused && Date.now() - y.saved > 5000) savePos();
+});
+
+/** 開始播聽力時，影片先暫停 */
+export const pauseVideo = () => V.st && !V.st.paused && send({ event: 'command', func: 'pauseVideo', args: [] });
+
+function closeVideo() {
+  savePos();
+  $('#vid-live').innerHTML = '';
+  V.play = V.st = null;
+  if (onPage()) renderVideos($('#view'));
+}
+export function initVideos() {
+  $('#vid-live').addEventListener('click', (e) => e.target.closest('[data-vclose]') && closeVideo());
+}
+
+/** 首頁、頻道頁的「繼續看」 */
+export async function resumeVideo(id) {
+  const p = (await get('videos-pos', {}))[id];
+  if (!p) return;
+  V.ch = p.ch;
+  await playVideo({ id, title: p.title }, p.ch);
+}
+
+/** 播放列（nowplaying.js）要的資料和動作 */
+export const videoNow = {
+  info: () => (V.play ? { p: { title: V.play.title }, at: V.st.at, video: true, t: V.st.t, dur: V.st.dur, paused: V.st.paused, here: onPage() } : null),
+  toggle: () => send({ event: 'command', func: V.st.paused ? 'playVideo' : 'pauseVideo', args: [] }),
+  close: closeVideo,
+  back: () => (location.hash = '#videos'),
+};
 
 export async function videosClick(e, root) {
   const ch = e.target.closest('[data-vch]');
@@ -88,25 +193,11 @@ export async function videosClick(e, root) {
     await renderVideos(root);
     return true;
   }
+  const rs = e.target.closest('[data-vres]');
+  if (rs) return await resumeVideo(rs.dataset.vres), true;
   const it = e.target.closest('[data-yt]');
   if (!it) return false;
-  const id = it.dataset.yt;
-  pauseListen();
-  document.querySelectorAll('audio, video').forEach((m) => !m.paused && m.pause());
-  const seen = await seenSet();
-  if (!seen.has(id)) {
-    seen.add(id);
-    await set('videos-seen', [...seen].slice(-500));
-  }
-  it.classList.add('seen');
-  const sm = it.querySelector('small:last-of-type');
-  if (sm && !sm.querySelector('.done-pill')) sm.insertAdjacentHTML('afterbegin', '<span class="done-pill">✓ 看過</span> ');
-  const box = root.querySelector('#yt-player');
-  box.classList.remove('hidden');
-  const url = `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
-  box.innerHTML = `<div class="yt-frame"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?playsinline=1&rel=0&cc_load_policy=1&cc_lang_pref=ja&hl=zh-TW&autoplay=1" title="YouTube 影片" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-    <p class="muted small yt-tip">字幕：按播放器右下的「CC」開日文字幕；想看中文，按齒輪 → 字幕 → 自動翻譯 → 中文（繁體）。<a href="${url}" target="_blank" rel="noopener" data-open="${url}">到 YouTube 看</a></p>`;
-  box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  const c = V.yt.channels.find((x) => x.id === V.ch);
+  await playVideo(c.videos.find((v) => v.id === it.dataset.yt), c.id);
   return true;
 }
-

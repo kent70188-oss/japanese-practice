@@ -12,18 +12,16 @@
     <div class="app-title"><span class="app-icon" aria-hidden="true" lang="ja">あ</span><span>日文練習</span></div>
     <div class="nav-items" id="nav">
       <a href="#home" data-tab="home"><span class="ic" data-icon="home"></span>首頁</a>
-      <a href="#wrong" data-tab="wrong"><span class="ic" data-icon="wrong"></span>錯題練習<span class="badge" id="nav-wrong"></span></a>
-      <a href="#words" data-tab="words"><span class="ic" data-icon="words"></span>單字<span class="badge" id="nav-words"></span></a>
-      <a href="#dict" data-tab="dict"><span class="ic" data-icon="search"></span>字典</a>
+      <a href="#words" data-tab="words"><span class="ic" data-icon="words"></span>單字</a>
       <a href="#listen" data-tab="listen"><span class="ic" data-icon="headphones"></span>聽力</a>
-      <a href="#videos" data-tab="videos"><span class="ic" data-icon="video"></span>影片</a>
       <a href="#lessons" data-tab="lessons"><span class="ic" data-icon="lesson"></span>教學</a>
+      <a href="#videos" data-tab="videos"><span class="ic" data-icon="video"></span>影片</a>
     </div>
     <div class="nav-items bottom">
       <a href="#settings" data-tab="settings"><span class="ic" data-icon="gear"></span>設定</a>
     </div>
   </nav>
-  <main class="main"><div class="page" id="view"></div></main>
+  <main class="main"><div id="vid-live"></div><div class="page" id="view"></div></main>
   <div id="pop" class="pop" aria-hidden="true" role="dialog" aria-label="查字"></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script type="module" src="app.js"></script>

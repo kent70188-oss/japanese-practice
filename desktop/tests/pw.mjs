@@ -3,7 +3,8 @@ let m;
 try {
   m = await import('playwright');
 } catch {
-  m = await import('/opt/npm-tools/node_modules/playwright/index.mjs');
+  const { createRequire } = await import('node:module');
+  m = createRequire('/')('playwright');
 }
 export const chromium = m.chromium;
 export const devices = m.devices;

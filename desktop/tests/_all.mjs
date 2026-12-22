@@ -12,6 +12,7 @@ const ok = (cond, msg) => {
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ ...devices['iPhone 13'] });
 const p = await ctx.newPage();
+p.setDefaultTimeout(10000);  // 找不到按鈕時早點停，不用等 30 秒
 const errors = [];
 p.on('pageerror', (e) => errors.push(e.message));
 p.on('console', (m) => m.type() === 'error' && !/favicon|Failed to load resource/.test(m.text()) && errors.push(m.text()));
@@ -34,21 +35,21 @@ async function layout(name) {
     const vis = (el) => {
       const r = el.getBoundingClientRect();
       const st = getComputedStyle(el);
-      return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none' && !el.closest('[aria-hidden="true"], .hidden');
+      return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none' && !el.closest('[aria-hidden="true"], .hidden') && !(el.closest('details:not([open])') && !el.closest('summary'));
     };
     const label = (el) => (el.innerText || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 20);
     for (const el of document.querySelectorAll('#view button, #view a.btn, #view .opt, #view select, #view .tag, .nav a')) {
       if (!vis(el)) continue;
       const r = el.getBoundingClientRect();
-      const inNav = !!el.closest('.nav');
+      const inNav = !!el.closest('.nav, .m-lgroups, .pod-strip, .vid-chans, .tr-tools, .ttl-tabs');
       // 文字被截斷（按鈕裡的字比按鈕寬）
       if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflowX !== 'auto') out.push(`字被擋住：${label(el)}`);
-      // 跑出畫面（選單可以左右滑動，不算）
+      // 跑出畫面（選單、節目列可以左右滑動，不算）
       if (!inNav && (r.right > vw + 1 || r.left < -1)) out.push(`超出畫面：${label(el)}`);
       // 小標籤不能折成兩行
       if (el.classList.contains('tag') && r.height > parseFloat(getComputedStyle(el).lineHeight) * 1.6) out.push(`標籤折行：${label(el)}`);
-      // 按鈕太小不好按（至少 30px 高）
-      if (el.matches('button, a.btn, .opt') && !el.classList.contains('tag') && r.height < 30) out.push(`按鈕太小（${Math.round(r.height)}px）：${label(el)}`);
+      // 按鈕太小不好按（手機至少 44px 高；例句裡的小喇叭等圖示不算）
+      if (el.matches('button, a.btn, .opt') && !el.classList.contains('tag') && r.height < (innerWidth > 760 || el.matches('.icon-btn, .tr-line button, .kcell, .link') ? 30 : 43.5)) out.push(`按鈕太小（${Math.round(r.height)}px）：${label(el)}`);
       // 按鈕要有文字或 aria-label（螢幕閱讀器、自己也看得懂）
       if (el.matches('button, a.btn') && !label(el)) out.push('有按鈕沒有名稱');
     }
@@ -76,26 +77,36 @@ console.log('首頁');
 await p.goto(URL);
 await p.waitForSelector('.today-card');
 await sane('首頁');
-ok((await p.textContent('#view')).includes('今日任務') && (await p.textContent('#view')).includes('每日單字'), '首頁有今日任務和每日單字');
+ok((await p.textContent('#view')).includes('今日任務') && (await p.textContent('#view')).includes('單字練習'), '首頁有今日任務和單字練習');
 ok((await p.textContent('#view')).includes('這 7 天的學習報告'), '首頁有這 7 天的學習報告');
 
 console.log('每個分頁');
-for (const tab of ['wrong', 'words', 'dict', 'listen', 'lessons', 'settings', 'home']) {
+for (const tab of ['words', 'listen', 'lessons', 'videos', 'settings', 'home']) {
   await p.click(`.nav [data-tab="${tab}"]`);
   await p.waitForTimeout(500);
   ok((await p.getAttribute(`.nav [data-tab="${tab}"]`, 'aria-current')) !== null, `選單「${tab}」切換`);
   await sane(tab);
 }
 
-console.log('首頁分類卡');
-await go('home');
-await p.waitForTimeout(500);
+console.log('選單和標題列切換');
+ok((await p.$$('.nav a')).length === 6, '選單併成 6 項');
+await go('words');
+for (const [h, t] of [['book', '單字本'], ['wrong', '錯題'], ['dict', '字典'], ['words', '背單字']]) {
+  await p.click(`.ttl-tabs a[href="#${h}"]`);
+  await p.waitForFunction((t) => document.querySelector('.ttl-tabs h1')?.textContent.includes(t), t);
+  ok((await p.getAttribute('.nav [data-tab="words"]', 'aria-current')) !== null, `標題列切到「${t}」，選單停在單字`);
+  await sane(t);
+}
+
+console.log('教學分類卡');
+await go('lessons');
 {
-  const card = await p.$('.chcard[href^="#lesson/"]');
-  ok(card && /下一課：/.test((await card.textContent()) || ''), '首頁分類卡顯示這類的下一課');
-  const href = card && (await card.getAttribute('href'));
-  if (card) { await card.click(); await p.waitForTimeout(700); }
-  ok(href && (await p.evaluate(() => location.hash)) === href, '點分類卡直接進那一課');
+  const cards = await p.$$('[data-lcat]');
+  ok(cards.length >= 5, `教學有分類卡（${cards.length}）`);
+  const t0 = await p.textContent('#cat-list');
+  await cards[1].click();
+  await p.waitForTimeout(400);
+  ok((await p.textContent('#cat-list')) !== t0 && (await p.$$('[data-lcat][aria-pressed="true"]')).length === 1, '點分類卡：下面換成那一類的課');
 }
 
 console.log('首頁最近更新');
@@ -107,6 +118,7 @@ await sane('首頁最近更新');
 
 console.log('資料來源與授權');
 await go('settings');
+await p.click('details.about > summary');
 await p.click('a[href="#about"]');
 await p.waitForFunction(() => /目前使用的版本：\d{4}-/.test(document.querySelector('#view')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
 {
@@ -115,6 +127,7 @@ await p.waitForFunction(() => /目前使用的版本：\d{4}-/.test(document.que
   ok(/目前使用的版本：\d{4}-\d{2}-\d{2}/.test(t), '資料來源頁顯示字典版本');
   ok((await p.getAttribute('.nav [data-tab="settings"]', 'aria-current')) !== null, '資料來源頁時選單停在「設定」');
 }
+await p.waitForTimeout(500);
 await sane('資料來源與授權');
 
 console.log('每日單字測驗');
@@ -158,6 +171,36 @@ await p.click('[data-q="more"]');
 ok((await p.textContent('.q-type')).includes('認識新字'), '再學 5 個新字');
 console.log('  第一個新字：', firstWord.trim());
 
+console.log('記憶方式');
+{
+  const modes = await p.$$eval('[data-qmode]', (b) => b.map((x) => x.dataset.qmode));
+  ok(modes.length === 9, `有 9 種記憶方式（${modes.length}）`);
+  // 換成一題「考」的題目，再一種一種切換
+  await p.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('jp-day'));
+    d.items.push({ k: '食べる|たべる', t: 'jp2zh' });
+    d.i = d.items.length - 1;
+    localStorage.setItem('jp-day', JSON.stringify(d));
+  });
+  await p.reload();
+  await p.waitForSelector('.qcard');
+  for (const m of modes) {
+    await p.click(`[data-qmode="${m}"]`);
+    await p.waitForSelector(`[data-qmode="${m}"][aria-pressed="true"]`);
+    await p.waitForTimeout(250);
+    ok(await p.$('.opt, #spell-in, [data-q="show"], [data-self]'), `記憶方式「${m}」有題目可以做`);
+    await sane(`記憶方式 ${m}`);
+    if (m === 'context') ok(await p.evaluate(() => { const c = document.querySelector('.cloze'); return c && c.textContent.includes('＿') && !c.textContent.includes('食べる'); }), '例句：要考的字挖空');
+  }
+  ok((await p.evaluate(() => JSON.parse(localStorage.getItem('jp-settings')).quizMode)) === modes.at(-1), '記憶方式會記住');
+  await p.click('[data-qmode="flip"]');
+  await p.click('[data-q="show"]');
+  await p.click('[data-self="1"]');
+  await p.waitForTimeout(400);
+  ok(await p.evaluate(() => JSON.parse(localStorage.getItem('jp-day')).items.at(-1).ok === true || document.querySelector('.qcard.done')), '翻卡：自己按會不會也算作答');
+  await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('jp-settings')); s.quizMode = 'mix'; localStorage.setItem('jp-settings', JSON.stringify(s)); });
+}
+
 console.log('拼假名（羅馬拼音輸入）');
 await p.evaluate(() => {
   const d = JSON.parse(localStorage.getItem('jp-day'));
@@ -175,7 +218,16 @@ ok((await p.textContent('.fb')).includes('答對了'), '拼對了');
 console.log('教學');
 await go('lessons');
 await sane('課程列表');
-ok((await p.$$('.lesson-list li')).length >= 32, '教學課程都在');
+{
+  let n = 0;
+  for (const c of await p.$$eval('[data-lcat]', (b) => b.map((x) => x.dataset.lcat))) {
+    await p.click(`[data-lcat="${c}"]`);
+    await p.waitForTimeout(150);
+    n += (await p.$$('#cat-list .lesson-list li')).length;
+  }
+  const total = await p.evaluate(async () => { const d = await (await fetch('data/lessons.json')).json(); return (Array.isArray(d) ? d : d.lessons).length; });
+  ok(n === total, `教學課程都在（${n}／${total}）`);
+}
 ok((await p.textContent('#view')).includes('基礎文法'), '有基礎文法分類');
 await go('lesson/gram-08');
 await p.waitForSelector('.tbl');
@@ -282,7 +334,7 @@ await go('lessons');
   const all0 = (await p.$$('.lesson-list li')).length;
   await p.click('[data-lstodo="1"]');
   await p.waitForTimeout(300);
-  const todo = await p.evaluate(() => ({ n: document.querySelectorAll('.lesson-list li').length, done: document.querySelectorAll('.lesson-list a.done').length, on: document.querySelector('[data-lstodo="1"]').getAttribute('aria-pressed') }));
+  const todo = await p.evaluate(() => ({ n: document.querySelectorAll('.lesson-list li').length, done: document.querySelectorAll('.lesson-list a.done').length, on: document.querySelector('[data-lstodo="1"]').getAttribute('aria-selected') }));
   ok(todo.on === 'true' && todo.done === 0 && todo.n <= all0, `只看還沒學的：列表裡沒有學完的課（${todo.n}／${all0}）`);
   await sane('教學：只看還沒學的');
   await p.click('[data-lstodo="0"]');
@@ -320,7 +372,22 @@ console.log('影片');
   await p.waitForTimeout(300);
   await p.click('.yt-item');
   await p.waitForTimeout(500);
-  ok(/youtube-nocookie\.com\/embed\/vid0aaaaaa/.test((await p.getAttribute('#yt-player iframe', 'src')) || ''), '影片：點影片在 App 裡用 YouTube 官方播放器播放');
+  ok(/youtube-nocookie\.com\/embed\/vid0aaaaaa/.test((await p.getAttribute('#yt-if', 'src')) || ''), '影片：點影片在 App 裡用 YouTube 官方播放器播放');
+  await sane('影片：播放中');
+  // 換到別的頁面：影片縮到上面的播放列繼續播（iframe 不能重新載入）
+  await p.evaluate(() => { document.getElementById('yt-if').dataset.same = '1'; window.dispatchEvent(new MessageEvent('message', { origin: 'https://www.youtube-nocookie.com', source: document.getElementById('yt-if').contentWindow, data: JSON.stringify({ event: 'infoDelivery', info: { currentTime: 75, duration: 600, playerState: 1 } }) })); });
+  await go('words');
+  await p.waitForTimeout(1200);
+  const vm = await p.evaluate(() => { const f = document.getElementById('yt-if'), r = f.getBoundingClientRect(), b = document.getElementById('mini-player').getBoundingClientRect(), h = document.querySelector('.ttl-tabs').getBoundingClientRect(); return { same: f.dataset.same, vis: getComputedStyle(f).visibility, w: r.width, h: r.height, inBar: r.left >= b.left && r.right <= b.right && r.top >= b.top && r.bottom <= b.bottom, clear: h.top >= b.bottom, pos: JSON.stringify(JSON.parse(localStorage.getItem('jp-videos-pos') || '{}')) }; });
+  ok(vm.same && vm.vis === 'visible' && vm.inBar && vm.clear, `影片：換到別的頁面在播放列繼續播，沒有蓋住標題 ${JSON.stringify(vm)}`);
+  ok(/75/.test(vm.pos), '影片：記住看到哪裡');
+  await sane('有影片播放列時的單字頁');
+  await p.click('#mini-player .mp-back');
+  await p.waitForTimeout(800);
+  ok((await p.evaluate(() => location.hash === '#videos' && document.getElementById('yt-if').dataset.same === '1')), '影片：按「回去」回到影片頁，沒有重新載入');
+  await p.click('[data-vclose]');
+  await p.waitForTimeout(400);
+  ok(!(await p.$('#yt-if')) && (await p.$('[data-vres]')), '影片：關掉後，上面有「上次看到」可以接著看');
   ok(await p.$('.yt-item.seen'), '影片：看過的會標記');
   await p.click('[data-vch="yt-b"]');
   await p.waitForTimeout(300);
@@ -335,21 +402,21 @@ await sane('聽力');
 ok((await p.$$('.m-lgroups [data-lslv]')).length === 3, '聽力：上面有程度選項（初級、初級＋初中級、全部）');
 await p.click('[data-lslv="all"]');
 await p.waitForTimeout(400);
-const nShow = (await p.$$('#pod-feed option')).length;
-ok(nShow > 3, `聽力：節目選單有 ${nShow} 個節目`);
-// 換節目
-const shows = await p.$$eval('#pod-feed option', (os) => os.map((o) => o.value));
-await p.selectOption('#pod-feed', shows[1]);
+const shows = await p.$$eval('[data-podf]', (b) => b.map((x) => x.dataset.podf));
+ok(shows.length > 3, `聽力：節目列有 ${shows.length} 個節目`);
+await p.click(`[data-podf="${shows[1]}"]`);
 await p.waitForTimeout(400);
 ok((await p.$$('.pod-ep')).length > 0, '聽力：換節目後有集數卡片');
-const trs = await p.$$('[data-tr]');
+await p.click(`[data-podf="${shows[0]}"]`);
+await p.waitForTimeout(400);
+const trs = await p.$$('.pod-info');
 ok(trs.length > 0, `聽力有可以看逐字稿的集數（${trs.length}）`);
 if (trs.length) {
   await trs[0].click();
   await p.waitForSelector('.tr-line');
   await sane('聽力：逐字稿');
   ok((await p.$$('.tr-line')).length > 5, '有逐字稿');
-  ok(/收起逐字稿/.test(await p.textContent('.pod-ep.on')), '點標題打開逐字稿，卡片上顯示「收起逐字稿」');
+  ok((await p.evaluate(() => location.hash.startsWith('#ep/'))) && !(await p.$('.pod-list')) && (await p.$('.ep-back')), '點標題：打開整頁的單集頁，有返回按鈕');
   await p.click('[data-trmode="ja"]');
   ok(await p.evaluate(() => getComputedStyle(document.querySelector('.tr-zh')).display === 'none'), '只看日文：中文藏起來');
   await p.click('[data-trmode="zh"]');
@@ -359,10 +426,9 @@ if (trs.length) {
   await p.click('[data-trsize="2"]');
   ok((await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.tr-ja')).fontSize))) > s0, 'A＋ 字變大');
   await p.click('[data-trsize="-2"]');
-  // 播放：上方出現播放列（倒退 10 秒、速度）
-  await p.click('.pod-ep.on [data-ep]');
+  await p.click('.ep-play');
   await p.waitForTimeout(800);
-  ok(await p.evaluate(() => !document.getElementById('pod-player').classList.contains('hidden') && !!document.querySelector('[data-pod="back10"]') && !!document.getElementById('pod-rate')), '按 🔊 播放：上方出現播放列（倒退 10 秒、速度）');
+  ok(await p.evaluate(() => !document.getElementById('pod-player').classList.contains('hidden') && !!document.querySelector('[data-pod="back10"]') && !!document.getElementById('pod-rate')), '按「播放這一集」：出現播放器（倒退 10 秒、速度）');
   await sane('聽力：播放中');
   // 放大到整個畫面
   await p.click('[data-trbig]');
@@ -381,22 +447,32 @@ if (trs.length) {
   await sane('有播放列時的單字頁');
   await p.click('#mini-player .mp-back');
   await p.waitForTimeout(1200);
-  ok(await p.evaluate(() => location.hash.startsWith('#ep/') && !document.getElementById('pod-player').classList.contains('hidden') && document.getElementById('mini-player').classList.contains('hidden')), '按「回到聽力」：回到聽力頁，播放列在上面');
+  ok(await p.evaluate(() => location.hash.startsWith('#ep/') && !document.getElementById('pod-player').classList.contains('hidden') && document.getElementById('mini-player').classList.contains('hidden')), '按「回去」：回到那一集，播放列收起來');
   await go('home');
   await p.waitForTimeout(800);
   await p.click('#mini-player .mp-close');
   await p.waitForTimeout(800);
   ok(await p.evaluate(() => document.getElementById('mini-player').classList.contains('hidden')), '按 ✕：停止播放，播放列收起來');
   // 首頁今日任務：接著聽上次沒聽完的那一集
-  await p.evaluate(() => { const k = Object.keys(JSON.parse(localStorage.getItem('jp-listen') || '{}'))[0]; if (k) { const v = JSON.parse(localStorage.getItem('jp-listen')); v[k].t = Math.max(v[k].t, 30); v[k].done = false; localStorage.setItem('jp-listen', JSON.stringify(v)); } });
+  // （音檔連不到時可能沒有播放紀錄，所以直接寫一筆）
+  await p.evaluate(async () => {
+    const { shows } = await (await fetch('data/podcast/index.json')).json();
+    const sh = shows.find((x) => x.eps.some((e) => e.audio));
+    const v = JSON.parse(localStorage.getItem('jp-listen') || '{}');
+    const k = Object.keys(v)[0] || `${sh.id}/${sh.eps.find((e) => e.audio).id}`;
+    v[k] = { ...v[k], t: Math.max(v[k]?.t || 0, 30), done: false, at: Date.now() };
+    localStorage.setItem('jp-listen', JSON.stringify(v));
+  });
+  await p.reload(); // 紀錄有記憶體快取，直接改 localStorage 要重新載入才讀得到
+  await p.waitForSelector('.today-card');
   await go('home');
   await p.waitForTimeout(800);
   const rs = await p.$('[data-resume]');
-  ok(!!rs && /接著聽/.test(await rs.textContent()), '首頁今日任務：聽力顯示「接著聽」上次沒聽完的那一集');
+  ok(!!rs && /繼續聽/.test(await rs.textContent()), '首頁下一步：「繼續聽」上次沒聽完的那一集');
   if (rs) {
     await rs.click();
     await p.waitForTimeout(1500);
-    ok(await p.evaluate(() => location.hash.startsWith('#ep/') && !document.getElementById('pod-player').classList.contains('hidden')), '按「接著聽」：直接開始播那一集，逐字稿打開');
+    ok(await p.evaluate(() => location.hash.startsWith('#ep/') && !document.getElementById('pod-player').classList.contains('hidden')), '按「繼續聽」：直接開始播那一集，逐字稿打開');
     await p.click('[data-pod="pp"]').catch(() => {});
   }
 }
@@ -431,13 +507,6 @@ ok(true, '錯題練習可以作答');
 await p.click('[data-w="next"]');
 await p.waitForTimeout(300);
 await sane('錯題練習中');
-await go('home');
-await p.waitForSelector('.today-card');
-ok((await p.textContent('#view')).includes('你的弱點'), '首頁「你的弱點」有出現');
-await p.click('[data-weak-cat] >> nth=0');
-await p.waitForTimeout(500);
-ok((await p.evaluate(() => location.hash)) === '#wrong', '「練這類錯題」到錯題練習');
-
 console.log('單字本');
 await go('dict');
 await p.fill('#dict-q', '駐車場');
@@ -447,12 +516,12 @@ await p.waitForSelector('.word-page [data-book]');
 await p.click('.word-page [data-book]');
 await p.waitForTimeout(300);
 ok((await p.textContent('.word-page [data-book]')).includes('已在單字本'), '字典可以加入單字本');
-await go('words');
-await p.click('[data-wt="book"]');
-await p.waitForSelector('[data-wt="book"][aria-selected="true"]');
-await sane('單字頁');
+await go('book');
+await p.waitForSelector('#w-list');
+await sane('單字本');
 ok((await p.textContent('#w-list')).includes('駐車場'), '單字本列表有這個字');
-ok((await p.textContent('.nav')).includes('1'), '選單顯示單字本數量');
+await go('words');
+ok(/\d/.test(await p.textContent('.ttl-tabs a[href="#book"] .count')), '標題列的「單字本」顯示數量');
 await p.click('[data-wt="n5"]');
 await p.waitForSelector('[data-wt="n5"][aria-selected="true"]');
 await p.fill('#w-q', 'taberu');
@@ -490,7 +559,7 @@ if (/^https?:/.test(URL)) {
 
 console.log('小螢幕（iPhone SE，320px 寬）');
 await p.setViewportSize({ width: 320, height: 640 });
-for (const h of ['home', 'words', 'wrong', 'dict', 'listen', 'videos', 'lessons', 'lesson/gram-08', 'dialog/konbini', 'scene/izakaya', 'settings']) {
+for (const h of ['home', 'words', 'book', 'quiz', 'wrong', 'dict', 'listen', 'videos', 'lessons', 'lesson/gram-08', 'dialog/konbini', 'scene/izakaya', 'settings']) {
   await go(h);
   await p.waitForTimeout(400);
   await sane(`小螢幕：${h}`);
@@ -523,6 +592,7 @@ for (const h of ['home', 'words', 'wrong', 'dict', 'listen', 'videos', 'lessons'
   });
   ok(nav.lefts.every((x, i) => i === 0 || x > nav.lefts[i - 1]), '小螢幕：下方選單照順序排');
   ok(nav.set[1] <= nav.w + 1 && nav.set[0] > nav.w - 80, `小螢幕：設定固定在最右邊 ${nav.set}`);
+  ok(await p.evaluate(() => { const a = document.querySelector('.nav a[aria-current]').getBoundingClientRect(), s = document.querySelector('.nav-items:not(.bottom)').getBoundingClientRect(); return a.left >= s.left - 1 && a.right <= s.right + 1; }), '小螢幕：目前頁的按鈕整個看得到');
   ok(nav.scroll === 'fit' || nav.scroll === 'auto', '小螢幕：選項放不下時可以左右滑');
   await p.evaluate(() => { const m = document.querySelector('#view'); m.scrollTop = 0; });
   await p.waitForTimeout(100);
@@ -534,11 +604,26 @@ for (const h of ['home', 'words', 'wrong', 'dict', 'listen', 'videos', 'lessons'
   ok(await p.evaluate(() => !document.body.classList.contains('nav-hidden')), '按「選單」：下方選單叫回來');
 }
 await p.setViewportSize({ width: 390, height: 844 });
+// 捲到最底：選單收一次就好，不能一直收起又跳出來（畫面會閃）
+for (const h of ['settings', 'about', 'wrong']) {
+  await go(h);
+  const n = await p.evaluate(async () => {
+    let n = 0, was = document.body.classList.contains('nav-hidden');
+    const o = new MutationObserver(() => { const now = document.body.classList.contains('nav-hidden'); if (now !== was) { n++; was = now; } });
+    o.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    document.getElementById('view').scrollTop = 99999;
+    await new Promise((r) => setTimeout(r, 1500));
+    o.disconnect();
+    return n;
+  });
+  ok(n <= 1, `捲到最底選單不會一直閃：${h}（切換 ${n} 次）`);
+}
 
 console.log('桌機寬度');
 await p.setViewportSize({ width: 1280, height: 800 });
 await go('home');
 await sane('桌機首頁');
+for (const h of ['words', 'listen', 'videos', 'lessons', 'settings']) { await go(h); await sane(`桌機：${h}`); }
 
 const realErr = errors.filter((x) => !/audio|media|NotSupported|play\(\)|ERR_|net::/i.test(x));
 ok(realErr.length === 0, `沒有錯誤訊息 ${realErr.join(' | ')}`);

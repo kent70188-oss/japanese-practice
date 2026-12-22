@@ -74,7 +74,7 @@ async function draw(root) {
   }
   const total = d.steps.filter((s) => s.t === 'r').length;
   const end = cur.i >= d.steps.length;
-  root.innerHTML = `<header class="page-head"><a class="btn subtle back" href="#lessons">← 教學</a></header>
+  root.innerHTML = `<header class="page-head"><a class="btn back" href="#lessons">← 教學</a></header>
     <h1 class="dg-title">${esc(d.icon)} ${esc(d.title)}</h1>
     <label class="chk"><input type="checkbox" id="dg-think" ${think ? 'checked' : ''}> 先自己想再看選項</label>
     <p class="muted">${esc(d.intro)}</p>
