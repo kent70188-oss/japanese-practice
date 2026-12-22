@@ -76,7 +76,7 @@ FEEDS = [
     {"id": "serika", "title": "Serika's Japanese", "zh": "Serika 用日文聊生活和人生（保持正面的方法、跟朋友聊當媽媽的經驗），N4～N2，約 8～25 分鐘（太長的集數不收）", "level": "N4～N3", "rss": "https://anchor.fm/s/1179e493c/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/serika-japanese", "maxmin": 25},
     {"id": "nana", "title": "ななせんせい | Nana Sensei Japanese", "zh": "Nana 老師用很慢的日文（Slowly Japanese）聊約會後傳什麼訊息、課本沒教的真實用語，N5～N4（35 分鐘以上的長篇不收）", "level": "N5～N4", "rss": "https://anchor.fm/s/e7817ae4/podcast/rss", "site": "https://www.italki.com/en/teacher/8493931", "maxmin": 35},
 ]
-KEEP = 10  # 每個節目列出最新幾集
+KEEP = 20  # 每個節目列出最新幾集（2026-12-22 從 10 改成 20）
 ITUNES = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
 MODEL = "small"
 
