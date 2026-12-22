@@ -77,6 +77,9 @@ FEEDS = [
     {"id": "nana", "title": "ななせんせい | Nana Sensei Japanese", "zh": "Nana 老師用很慢的日文（Slowly Japanese）聊約會後傳什麼訊息、課本沒教的真實用語，N5～N4（35 分鐘以上的長篇不收）", "level": "N5～N4", "rss": "https://anchor.fm/s/e7817ae4/podcast/rss", "site": "https://www.italki.com/en/teacher/8493931", "maxmin": 35},
     {"id": "meg", "title": "Meg’s Simple Japanese Podcast", "zh": "日文老師 Meg 用簡單、慢速的日文講小故事、日本人物和日常生活，N5～N3，約 4～20 分鐘", "level": "初中級", "rss": "https://anchor.fm/s/97402954/podcast/rss", "site": "https://meg-smile.com/"},
     {"id": "misato", "title": "ゆっくり日本語ポッドキャスト（Slow Japanese Podcast）", "zh": "日文家教 Misato 很慢、很清楚地介紹日本文化（居酒屋、酒、神道和佛教、量詞），約 8～11 分鐘", "level": "初級", "rss": "https://anchor.fm/s/dc21a3a4/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/yukkuri-nihongo-pod"},
+    {"id": "nozomi", "title": "のぞみのにほんご｜Japanese for Beginners", "zh": "東京的日文老師 Nozomi 每集用一個初級句型（例如〜たあとで、〜とおりに）慢慢說明和造句，約 5 分鐘", "level": "零基礎～初級", "rss": "https://anchor.fm/s/112a7c3b8/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/nonko3"},
+    {"id": "akane", "title": "あかね的日本語教室 Podcast（日本語の聴解のためのPodcast）", "zh": "日文老師あかね的聽力節目：短的單字介紹和 20 多分鐘的聊天廣播，網站有文字稿", "level": "初級～中級", "rss": "https://anchor.fm/s/1fe5323c/podcast/rss", "site": "https://akanesenseijp.com/"},
+    {"id": "konchi", "title": "日本語を大切にしたい Slow Japanese Podcast", "zh": "こんち用很慢、很仔細的日文隨意聊生活瑣事，適合練習聽比較長的日常對話，約 25～35 分鐘", "level": "初中級", "rss": "https://anchor.fm/s/6cbdbe8/podcast/rss", "site": "https://www.youtube.com/@ganbare.nihongo"},
 ]
 KEEP = 30  # 每個節目列出最新幾集（2026-12-22 從 10 改成 30）
 ITUNES = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"

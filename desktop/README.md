@@ -5,6 +5,7 @@
 執行電腦版：`pip install -r requirements.txt`，然後 `python app.py`。
 
 ## 下一版（尚未發布）
+- 聽力新增節目：のぞみのにほんご、あかね的日本語教室 Podcast、日本語を大切にしたい Slow Japanese Podcast（こんち）；影片新增頻道：YUYU NIHONGO、Megumi。
 - 聽力新增節目：Meg’s Simple Japanese Podcast、ゆっくり日本語ポッドキャスト（Misato）。
 - 聽力：每個節目從最新 10 集改成 30 集；自動更新改成每小時跑。
 - 首頁「教學分類」卡顯示這類的下一課課名，點了直接進那一課（這類學完了就到教學頁的那個分類）。
