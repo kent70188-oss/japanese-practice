@@ -191,7 +191,9 @@ async function renderHome(el) {
     <h2 class="sect-title">教學分類</h2>
     <div class="chgrid">${groups.map(([c, ls], gi) => {
       const fin = ls.filter((l) => done[l.id]).length;
-      return `<a class="chcard" href="#lessons" data-lcat="${gi}" style="--c:${catColor(cats, c)}"><span class="chno">第 ${gi + 1} 類</span><span class="chname">${esc(c)}</span><span class="bar"><i style="width:${Math.round((fin / ls.length) * 100)}%"></i></span><span class="chcount">${fin} / ${ls.length} 課</span></a>`;
+      const nx = ls.find((l) => !done[l.id]);
+      // 這類還有沒學的 → 直接進下一課；都學完了 → 到教學頁的這個分類
+      return `<a class="chcard" href="${nx ? `#lesson/${nx.id}` : '#lessons'}"${nx ? '' : ` data-lcat="${gi}"`} style="--c:${catColor(cats, c)}"><span class="chno">第 ${gi + 1} 類</span><span class="chname">${esc(c)}</span><span class="chnext">${nx ? `下一課：${esc(nx.title)}` : '✓ 全部學完'}</span><span class="bar"><i style="width:${Math.round((fin / ls.length) * 100)}%"></i></span><span class="chcount">${fin} / ${ls.length} 課</span></a>`;
     }).join('')}</div>
     ${await quizCard()}
     ${await weakHtml()}

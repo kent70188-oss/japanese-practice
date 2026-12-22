@@ -87,6 +87,17 @@ for (const tab of ['wrong', 'words', 'dict', 'listen', 'lessons', 'settings', 'h
   await sane(tab);
 }
 
+console.log('首頁分類卡');
+await go('home');
+await p.waitForTimeout(500);
+{
+  const card = await p.$('.chcard[href^="#lesson/"]');
+  ok(card && /下一課：/.test((await card.textContent()) || ''), '首頁分類卡顯示這類的下一課');
+  const href = card && (await card.getAttribute('href'));
+  if (card) { await card.click(); await p.waitForTimeout(700); }
+  ok(href && (await p.evaluate(() => location.hash)) === href, '點分類卡直接進那一課');
+}
+
 console.log('首頁最近更新');
 await go('home');
 await p.waitForTimeout(500);

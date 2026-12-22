@@ -678,3 +678,6 @@ body { font: 16px/1.7 var(--font); letter-spacing: .01em; }
 .m-lgroups .cn { display: flex; flex-direction: column; line-height: 1.3; }
 .m-lgroups .cn b { font-weight: inherit; }
 .m-lgroups .cn small { font-size: 12px; font-weight: 600; opacity: .8; }
+/* 首頁分類卡：這類的下一課課名 */
+.chcard .chname { min-height: 0; }
+.chcard .chnext { font-size: 12.5px; line-height: 1.45; color: var(--text-2); margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.9em; overflow-wrap: anywhere; }
