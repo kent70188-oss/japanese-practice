@@ -38,6 +38,21 @@ def todo(show, line):
     return bool(names) and not has_all(names, line["zh"])
 
 
+def accept(show, line, z, bad_zh):
+    """收下重翻的結果 z。翻譯網站沒回應（z 空白）就什麼都不記，下次再試"""
+    if not z:
+        return
+    src, must = apply(show, line["ja"])
+    old = line.get("zh")
+    if old and bad_zh(src, old):
+        line["rt"] = line.get("rt", 0) + 1
+    elif old and not has_all(must, z):
+        z = old  # 重翻還是沒有正確名稱：留原本的
+    if must:
+        line["nv"] = VER[show]
+    line["zh"] = z
+
+
 def translate(show, lines, translate_many):
     """翻譯多句。整個節目名稱（好幾個英文字）先換成記號 [51]，翻完再放回去，免得被翻成中文；記號不見了就留空白，由呼叫的地方決定"""
     src, marks = [], []

@@ -99,6 +99,24 @@ def test_names():
     assert names.todo("shun", line) and not names.todo("shun", {**line, "nv": names.VER["shun"]}) and not names.todo("shun", {**line, "zh": "我是 Shun。"})
 
 
+def test_names_accept():
+    """重翻結果：網站沒回應要能再試；名稱對了才換；翻壞的一定換"""
+    import names
+    from core.translate import bad_zh
+
+    def go(zh, z):
+        line = {"ja": "シュンです", "zh": zh}
+        names.accept("shun", line, z, bad_zh)
+        return line
+
+    assert go("我是舜。", "") == {"ja": "シュンです", "zh": "我是舜。"}
+    assert go("我是舜。", "我是 Shun。")["zh"] == "我是 Shun。"
+    kept = go("我是舜。", "我是俊。")
+    assert kept["zh"] == "我是舜。" and not names.todo("shun", kept)
+    assert go("シュンです", "我是俊。") == {"ja": "シュンです", "zh": "我是俊。", "rt": 1, "nv": names.VER["shun"]}
+    assert go("", "我是 Shun。")["zh"] == "我是 Shun。"
+
+
 def test_bad_zh():
     from core.translate import bad_zh
 

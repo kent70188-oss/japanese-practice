@@ -357,14 +357,7 @@ def main():
             if miss or named:
                 time.sleep(0.5)  # 一集一集翻，中間也停一下，避免 Google 判定請求太多（429）
             for l, z in zip(miss + named, names.translate(s["id"], [l["ja"] for l in miss + named], translate_many)):
-                src, must = names.apply(s["id"], l["ja"])
-                if l.get("zh") and bad_zh(src, l["zh"]):
-                    l["rt"] = l.get("rt", 0) + 1
-                elif l.get("zh") and not (z and names.has_all(must, z)):
-                    z = l["zh"]  # 重翻還是沒有正確名稱：留原本的
-                if z and must:
-                    l["nv"] = names.VER[s["id"]]
-                l["zh"] = z or l.get("zh", "")
+                names.accept(s["id"], l, z, bad_zh)
             # 台灣用語表更新過的話，舊的翻譯也一起改
             for l in d["lines"]:
                 l["zh"] = tw(l.get("zh", ""), convert=False)

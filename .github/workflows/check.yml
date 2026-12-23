@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: pip install pytest fugashi unidic-lite opencc
+      - run: pip install pytest requests fugashi unidic-lite opencc
       - name: pytest＋JS 單元測試
         run: cd desktop && python -m pytest -q tests
       - name: 手機版全頁點擊（模擬 iPhone）
