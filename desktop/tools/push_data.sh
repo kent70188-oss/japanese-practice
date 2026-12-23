@@ -2,7 +2,7 @@
 # GitHub Actions 把資料 commit 存回 main（先 git commit 好再跑這個）。
 # 執行期間別的更新也推送過時：接在最新版後面；同一個檔案兩邊都改就用這次做好的，這次刪掉的就刪掉，不要整輪白做。
 for i in 1 2 3 4 5; do
-  if ! git pull --rebase -X theirs -q; then
+  if ! git pull --rebase --autostash -X theirs -q; then
     while [ -d "$(git rev-parse --git-path rebase-merge)" ]; do
       git diff --name-only --diff-filter=U -z | while IFS= read -r -d '' f; do
         # rebase 時 theirs 是這次的 commit；沒有 theirs 表示這次把它刪了

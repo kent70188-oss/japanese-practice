@@ -136,15 +136,31 @@ def query(text, read, word):
     is_word = text == read and not re.search(r"[^ぁ-ゖァ-ヶー]", text)
     sure = not re.search(r"[A-Za-zＡ-Ｚａ-ｚ0-9０-９一-龯々]", read)  # 讀音裡還有英文、數字、漢字：沒辦法核對
     want = norm(read, not is_word)
-    first = None
-    for cand in dict.fromkeys(x for x in (word, text, read) if x):
-        q = s.create_audio_query(cand, STYLE)
-        first = first or q
+    hira = "".join(chr(ord(c) - 0x60) if "ァ" <= c <= "ヶ" else c for c in text) if is_word else ""
+    for cand in dict.fromkeys(x for x in (word, text, read, hira) if x):
+        try:
+            q = s.create_audio_query(cand, STYLE)
+        except Exception:  # noqa: BLE001  冷僻的漢字寫法讀不出來：換下一種寫法
+            continue
         if not sure or norm(moras(q), not is_word) == want:
             return q, True
     if is_word:
-        return s.create_audio_query_from_kana(kata(text) + "'", STYLE), True
+        k = ""
+        for c in kata(text):  # 這種寫法不認得「ー」，換成前一個音的母音
+            k += VOWEL.get(k[-1:], "") if c == "ー" else c
+        try:
+            return s.create_audio_query_from_kana(k + "'", STYLE), True
+        except Exception:  # noqa: BLE001  フュ 這種音沒有假名寫法：用下面一般唸法
+            pass
     return s.create_audio_query(text, STYLE), False
+
+
+def fyu(q):
+    """VOICEVOX 沒有「フュ」這個音，會唸成「フユ」兩拍：把フ的母音壓到幾乎沒有，聽起來就是フュ"""
+    for ph in q.accent_phrases:
+        for a, b in zip(ph.moras, ph.moras[1:]):
+            if a.text == "フ" and b.text == "ユ":
+                a.vowel, a.vowel_length, a.pitch = "U", 0.02, 0
 
 
 def louder(wav):
@@ -167,6 +183,8 @@ def record(job):
     tmp = out / f"_{i}.wav"
     try:
         q, same = query(text, read, word)
+        if "フュ" in kata(read):
+            fyu(q)
         q.speed_scale = 0.95
         q.output_sampling_rate = 24000
         tmp.write_bytes(louder(synth().synthesis(q, STYLE)))
