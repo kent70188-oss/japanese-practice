@@ -24,8 +24,24 @@ const catColor = (cats, c) => CAT_COLORS[Math.max(0, cats.indexOf(c)) % CAT_COLO
 
 let openCat = null; // 目前打開哪一類
 
+// 合併掉的課：舊代號 → 新代號（學完紀錄搬過去，舊連結也會打開新的那課）
+const MERGED = { 'gram-59': 'gram-49' };
+async function moveMerged() {
+  const done = await store.get('lessons', {});
+  let changed = false;
+  for (const [o, n] of Object.entries(MERGED)) {
+    if (o in done) {
+      if (!done[n]) done[n] = done[o];
+      delete done[o];
+      changed = true;
+    }
+  }
+  if (changed) await store.set('lessons', done);
+}
+
 export async function renderLessons(root) {
   const { cats, lessons: all } = await lessons();
+  await moveMerged();
   const done = await store.get('lessons', {});
   const sent = await store.get('sent', {});
   const due = dueKeys(sent).length;
@@ -83,6 +99,8 @@ export async function lessonsListClick(e, root) {
 let cur = null;
 export async function renderLesson(root, id) {
   const { lessons: all } = await lessons();
+  id = MERGED[id] || id;
+  await moveMerged();
   const i = all.findIndex((l) => l.id === id);
   const l = all[i];
   if (!l) {
