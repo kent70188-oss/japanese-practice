@@ -6,7 +6,7 @@ export const BOOK_NEW_PER_DAY = 10;
 export const keyOfEntry = (w, r) => `${w}|${r}`;
 
 // JMdict 詞性 → 單字表用的詞類代號
-export function posCode(pos = []) {
+function posCode(pos = []) {
   for (const p of pos) {
     if (p === 'v1' || p === 'v1-s') return 'v1';
     if (p.startsWith('v5')) return 'v5';

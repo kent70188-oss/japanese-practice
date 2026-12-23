@@ -32,6 +32,11 @@ def test_kv_and_backup(tmp_path):
         b.import_backup_data({"app": "english-practice"})
     with pytest.raises(ValueError):
         b.kv_get("../x")
+    # 壞掉的備份檔：不能先把舊紀錄刪掉才發現讀不懂
+    for bad in ({"app": "japanese-practice"}, {"app": "japanese-practice", "ls": {"jp-srs": "{壞掉"}}):
+        with pytest.raises(ValueError):
+            b.import_backup_data(bad)
+        assert b.kv_get("srs") == {"食べる|たべる": {"st": 1}}
 
 
 def test_get_data_stays_inside(tmp_path):

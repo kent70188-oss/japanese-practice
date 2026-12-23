@@ -121,10 +121,12 @@ def has_ml(k, s):
     """s 裡有沒有大陸用語 k（「手機號碼」裡的「手機號」不算）"""
     b = TW_FIX[k]
     return k in (s.replace(b, "") if b.startswith(k) else s)
+
+
 ROMAJI = re.compile(r"[A-Za-z]*[āīūēōĀĪŪĒŌ][A-Za-z]*")
 
 
-def tr_check(where, src, zh):
+def tr_check(src, zh):
     """回傳這句翻譯的問題（空清單＝沒問題）"""
     probs = []
     if not zh:
@@ -150,14 +152,14 @@ if pi.exists():
             vm = re.match(r"^\s*[^\s:：（(]{1,12}[（(][ぁ-んァ-ンー・]+[）)]\s*[:：]\s*(.+)$", src)
             if vm and "：" in tz:  # 單字節目「逆（ぎゃく）: conversely」：只檢查英文解釋的翻譯
                 src, tz = vm.group(1), tz.split("：", 1)[1]
-            for pr in tr_check("標題", src, tz):
+            for pr in tr_check(src, tz):
                 tr_bad.setdefault(f"聽力標題：{pr}", []).append(f"{s['id']}「{e.get('tz', '')[:24]}」")
             f = D / "podcast" / s["id"] / f"{e['id']}.json"
             if e["tr"] == 1 and f.exists():
                 for l in json.loads(f.read_text("utf-8"))["lines"]:
                     if l.get("rt"):  # 已經換來源重翻過，機器翻譯就只能到這樣
                         continue
-                    for pr in tr_check("逐字稿", l["ja"], l.get("zh", "")):
+                    for pr in tr_check(l["ja"], l.get("zh", "")):
                         tr_bad.setdefault(f"聽力逐字稿：{pr.split(' ')[0]}", []).append(f"{s['id']}「{l.get('zh', '')[:20]}」")
 for name in ("lessons.json", "dialogs.json", "scenes.json"):
     fp = D / name

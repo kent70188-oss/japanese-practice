@@ -21,23 +21,19 @@ export async function get(name, fallback = null) {
 export async function set(name, value) {
   cache.set(name, value);
   await api.kvSet(name, value);
-  window.dispatchEvent(new CustomEvent('jp-saved', { detail: name }));
   return value;
 }
 
 /** 還原備份之後要清掉記憶體裡的舊資料 */
 export const forget = () => cache.clear();
 
-/** App 內建的資料（字典、單字表、教學）；找不到回傳 fallback */
-export function data(path, fallback = null) {
-  if (!dataCache.has(path)) {
-    dataCache.set(path, Promise.resolve(api.getData(path)).then((v) => v ?? fallback).catch(() => {
-      dataCache.delete(path);
-      return fallback;
-    }));
-  }
-  return dataCache.get(path);
+/** App 內建的資料（字典、單字表、教學）；讀過的會記著。讀不到（例如沒網路）回傳 fallback，而且不記著，下次再讀一次 */
+export async function data(path, fallback = null) {
+  if (!dataCache.has(path)) dataCache.set(path, Promise.resolve(api.getData(path)).catch(() => null));
+  const v = await dataCache.get(path);
+  if (v == null) dataCache.delete(path);
+  return v ?? fallback;
 }
 
-export const DEFAULT_SETTINGS = { theme: 'system', newPerDay: 15, maxReview: 60, furigana: 'all', rate: 0.9, thinkFirst: true };
+const DEFAULT_SETTINGS = { theme: 'system', newPerDay: 15, maxReview: 60, furigana: 'all', rate: 0.9, thinkFirst: true };
 export const settings = async () => ({ ...DEFAULT_SETTINGS, ...(await get('settings', {})) });

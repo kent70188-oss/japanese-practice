@@ -2,7 +2,7 @@
 import { data } from './store.js';
 import { deinflect, posFlags, reasonText, VS } from './deinflect.js';
 import { romaToKana, toHira, toKata, isKana } from './kana.js';
-import { rubyHtml, wordRuby, plain } from './ruby.js';
+import { rubyHtml, wordRuby } from './ruby.js';
 import { $, esc, icon, POS_ZH, MISC_ZH } from './ui.js';
 import { titleTabs } from './titletabs.js';
 import { inBook, toggleBook, itemFromEntry } from './book.js';
@@ -84,8 +84,8 @@ export function entryCard(r, { brief = false } = {}) {
   const { e } = r;
   const h = headOf(e);
   const from = r.reasons.length ? `<div class="deinf">原形 <b lang="ja">${esc(r.term)}</b>：${esc(reasonText(r.reasons))}</div>` : '';
-  const en = e.s.slice(0, brief ? 2 : 5).map((s, i) => `<li><span class="pos">${esc(s[0].map((p) => POS_ZH[p] || p).join('、'))}</span>${s[2] ? `<span class="misc">${esc(s[2].map((m) => MISC_ZH[m] || m).join('、'))}</span>` : ''} ${esc(s[1])}</li>`).join('');
-  return `<div class="entry" data-id="${e.id}">
+  const en = e.s.slice(0, brief ? 2 : 5).map((s) => `<li><span class="pos">${esc(s[0].map((p) => POS_ZH[p] || p).join('、'))}</span>${s[2] ? `<span class="misc">${esc(s[2].map((m) => MISC_ZH[m] || m).join('、'))}</span>` : ''} ${esc(s[1])}</li>`).join('');
+  return `<div class="entry">
     <div class="ehead"><span class="eword jp" lang="ja">${rubyHtml(h.ruby)}</span>
       <button class="icon-btn" data-say="${esc(h.r)}" data-word="1" aria-label="發音"><span class="ic">${icon('speaker')}</span></button>
       ${e.n ? `<span class="tag">${esc(e.n)}</span>` : ''}${e.c ? '<span class="tag soft">常用</span>' : ''}</div>
@@ -110,10 +110,8 @@ export function exampleHtml(ex) {
 }
 
 // ---------- 字典頁 ----------
-let n5Index = null;
 async function searchZh(q) {
-  if (!n5Index) n5Index = await data('n5.json', []);
-  return n5Index.filter((x) => x.zh.includes(q)).slice(0, 30);
+  return (await data('n5.json', [])).filter((x) => x.zh.includes(q)).slice(0, 30);
 }
 
 export async function renderDict(root, query) {
@@ -168,7 +166,6 @@ const byId = new Map();
 export function remember(e) {
   byId.set(String(e.id), e);
 }
-export const remembered = (id) => byId.get(String(id));
 
 /** 「加入單字本」按鈕 */
 export async function bookBtn(e, cls = 'btn') {
@@ -177,12 +174,11 @@ export async function bookBtn(e, cls = 'btn') {
   return `<button class="${cls}" data-book="${e.id}">${on ? '✓ 已在單字本（移除）' : '＋ 加入單字本'}</button>`;
 }
 export async function clickBook(btn) {
-  const e = remembered(btn.dataset.book);
+  const e = byId.get(btn.dataset.book);
   if (!e) return;
   const h = headOf(e);
   const on = await toggleBook(itemFromEntry(e, h.w));
   btn.textContent = on ? '✓ 已在單字本（移除）' : '＋ 加入單字本';
-  window.dispatchEvent(new CustomEvent('jp-book'));
 }
 
 export async function renderWord(root, id, hint) {
@@ -192,8 +188,7 @@ export async function renderWord(root, id, hint) {
   }
   if (!e) {
     // 從 N5 表找寫法再查
-    const n5 = (n5Index ||= await data('n5.json', []));
-    const row = n5.find((x) => String(x.id) === String(id));
+    const row = (await data('n5.json', [])).find((x) => String(x.id) === String(id));
     if (row) for (const x of await entries(row.w, true)) if (String(x.id) === String(id)) e = x;
   }
   if (!e) {
@@ -211,5 +206,3 @@ export async function renderWord(root, id, hint) {
     <p class="muted small credit">字典：JMdict（EDRDG，CC BY-SA 4.0）。例句：Tatoeba（CC BY 2.0 FR），中文翻譯轉成台灣用字。${e.z ? '中文意思為自行整理。' : ''}</p>`;
   $('details.een', root)?.setAttribute('open', '');
 }
-
-export { plain };

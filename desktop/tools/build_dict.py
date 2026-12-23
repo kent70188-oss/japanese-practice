@@ -82,8 +82,6 @@ def parse_jmdict(path):
             if k.find("ke_pri") is not None:
                 ent["c"] = 1
         for r in e.findall("r_ele"):
-            if r.find("re_nokanji") is not None and ent["k"]:
-                pass
             ent["r"].append(r.findtext("reb"))
             if r.find("re_pri") is not None:
                 ent["c"] = 1

@@ -30,6 +30,7 @@ echo "=== 4. 手機全頁點擊（模擬 iPhone） ==="
 cd $REPO
 (python3 -m http.server 8799 >/dev/null 2>&1 &) ; sleep 1
 timeout 600 node $SRC/tests/_all.mjs http://localhost:8799/ > $OUT/local.txt 2>&1; echo "本機：$(grep -E '全部通過|項失敗' $OUT/local.txt || echo '沒跑完')"; grep '✗' $OUT/local.txt | head -8
+timeout 120 node $SRC/tests/regress.mjs http://localhost:8799/ > $OUT/regress.txt 2>&1; echo "修過的錯誤：$(grep -E '全部通過|項失敗' $OUT/regress.txt || echo '沒跑完')"; grep '✗' $OUT/regress.txt | head -8
 timeout 900 node $SRC/tests/_all.mjs $SITE > $OUT/live.txt 2>&1; echo "線上網站：$(grep -E '全部通過|項失敗' $OUT/live.txt || echo '沒跑完')"; grep '✗' $OUT/live.txt | head -8
 pkill -f "http.server 8799" 2>/dev/null
 

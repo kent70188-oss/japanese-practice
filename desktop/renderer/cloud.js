@@ -27,6 +27,7 @@ export function makeCloud(o) {
   const gh = async (cfg, path, opts = {}) => {
     const r = await fetch(API + path, {
       ...opts,
+      cache: 'no-store', // 不用瀏覽器暫存的舊回應，不然一分鐘內備份兩次會失敗（409）
       headers: { Authorization: `Bearer ${cfg.token}`, Accept: opts.raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) },
     });
     if (r.status === 401) throw new Error('權杖不對或已經過期，請到 GitHub 重新產生一組權杖');

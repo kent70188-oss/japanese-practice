@@ -1,6 +1,6 @@
 // 遺忘曲線排程：答對就往下一關，間隔 1、2、4、7、15、30 天，之後每 60 天；答錯回到第 1 關（隔天再考）
-export const INTERVALS = [1, 2, 4, 7, 15, 30];
-export const LAST = 60;
+const INTERVALS = [1, 2, 4, 7, 15, 30];
+const LAST = 60;
 
 const pad = (n) => String(n).padStart(2, '0');
 /** 今天（本地時間）YYYY-MM-DD */
@@ -9,7 +9,6 @@ export function addDays(ymd, n) {
   const [y, m, d] = ymd.split('-').map(Number);
   return today(new Date(y, m - 1, d + n));
 }
-export const daysBetween = (a, b) => Math.round((Date.parse(b + 'T00:00') - Date.parse(a + 'T00:00')) / 86400000);
 
 /**
  * 回答一題後的新狀態

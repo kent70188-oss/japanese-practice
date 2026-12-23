@@ -14,7 +14,7 @@ const ui = { tab: 'today', q: '', bq: '' };
 const LEVEL = (st) => (!st ? ['還沒學', ''] : st.st >= 5 ? ['熟練', 'ok'] : st.st >= 2 ? ['學習中', ''] : ['剛學', '']);
 
 /** 連續練習幾天（今天還沒練習就算到昨天） */
-export async function streak() {
+async function streak() {
   const log = await store.get('log', {});
   let d = log[today()] ? today() : addDays(today(), -1);
   let n = 0;

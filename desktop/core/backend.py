@@ -13,7 +13,8 @@ from pathlib import Path
 from .version import VERSION
 
 APP_ID = "japanese-practice"
-DEVICE_ONLY = {"cloud"}  # 不放進備份檔
+# 不放進備份檔：雲端備份設定（含權杖）、手機版離線下載的紀錄（舊的手機備份檔裡可能有，電腦用不到）
+DEVICE_ONLY = {"cloud", "offline-have", "offline-dictver", "offline-blocked"}
 NAME_OK = re.compile(r"^[\w.-]{1,64}$")
 
 
@@ -67,16 +68,19 @@ class Backend:
         return {"app": APP_ID, "version": VERSION, "ls": ls}
 
     def import_backup_data(self, d):
-        if not isinstance(d, dict) or d.get("app") != APP_ID:
+        if not isinstance(d, dict) or d.get("app") != APP_ID or not isinstance(d.get("ls"), dict):
             raise ValueError("這不是日文練習的備份檔")
+        # 先把備份全部讀懂再刪舊紀錄：備份檔壞掉時，原本的紀錄才不會不見
+        new = {}
+        for k, v in d["ls"].items():
+            name = k[3:] if k.startswith("jp-") else k
+            if name not in DEVICE_ONLY and NAME_OK.match(name):
+                new[name] = json.loads(v) if isinstance(v, str) else v
         for f in self.root.glob("kv-*.json"):
             if f.stem[3:] not in DEVICE_ONLY:
                 f.unlink()
-        for k, v in (d.get("ls") or {}).items():
-            name = k[3:] if k.startswith("jp-") else k
-            if name in DEVICE_ONLY or not NAME_OK.match(name):
-                continue
-            self.kv_set(name, json.loads(v) if isinstance(v, str) else v)
+        for name, v in new.items():
+            self.kv_set(name, v)
         return True
 
 

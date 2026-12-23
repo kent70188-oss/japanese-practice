@@ -3,7 +3,8 @@
 window.JP_WEB = true;
 const VERSION = '__VERSION__';
 const P = 'jp-';
-const DEVICE_ONLY = new Set(['jp-cloud']); // 雲端備份設定（含權杖）只存在這支手機，不放進備份檔
+// 只存在這支手機、不放進備份檔的：雲端備份設定（含權杖）、離線下載的紀錄（哪些檔案已經在「這支」手機裡；很大，換手機也用不到）
+const DEVICE_ONLY = new Set(['jp-cloud', 'jp-offline-have', 'jp-offline-dictver', 'jp-offline-blocked']);
 
 function kvGet(name) {
   try {
@@ -38,9 +39,9 @@ function backupData() {
   return { app: 'japanese-practice', version: VERSION, ls };
 }
 function importBackupData(d) {
-  if (d?.app !== 'japanese-practice') throw new Error('這不是日文練習的備份檔');
+  if (d?.app !== 'japanese-practice' || !d.ls) throw new Error('這不是日文練習的備份檔');
   for (const k of Object.keys(localStorage)) if (k.startsWith(P) && !DEVICE_ONLY.has(k)) localStorage.removeItem(k);
-  for (const [k, v] of Object.entries(d.ls || {})) if (k.startsWith(P) && !DEVICE_ONLY.has(k)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+  for (const [k, v] of Object.entries(d.ls)) if (k.startsWith(P) && !DEVICE_ONLY.has(k)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
   return true;
 }
 async function saveFile(name, text) {

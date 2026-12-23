@@ -8,5 +8,5 @@ export async function titleTabs(cur) {
     book: Object.keys(await store.get('book', {})).length,
     wrong: Object.values(await store.get('wrong', {})).filter((x) => !x.hidden).length,
   };
-  return `<div class="ttl-tabs" data-ttl>${TABS.map(([t, name]) => (t === cur ? `<h1>${name}</h1>` : `<a href="#${t}">${name}${n[t] ? `<span class="count">${n[t]}</span>` : ''}</a>`)).join('')}</div>`;
+  return `<div class="ttl-tabs">${TABS.map(([t, name]) => (t === cur ? `<h1>${name}</h1>` : `<a href="#${t}">${name}${n[t] ? `<span class="count">${n[t]}</span>` : ''}</a>`)).join('')}</div>`;
 }

@@ -15,7 +15,7 @@ const LEVELS = [
   ['mid', '中級'],
   ['hard', '高級'],
 ];
-export function levelOf(title) {
+function levelOf(title) {
   const t = title || '';
   if (/complete\s*beginner|超初心者|超初級|absolute\s*beginner/i.test(t)) return ['easy', '零基礎'];
   if (/\bbeginner|初心者|初級|\bN5\b|\bN4\b/i.test(t)) return ['easy', '初級'];
@@ -37,9 +37,9 @@ const chipName = (n) => {
 export async function renderVideos(root) {
   const yt = (V.yt ||= await data('videos-yt.json', null));
   const chans = (yt?.channels || []).filter((c) => c.videos?.length);
-  root.innerHTML = '<header class="page-head"><h1>影片</h1></header>';
+  const head = '<header class="page-head"><h1>影片</h1></header>';
   if (!chans.length) {
-    root.insertAdjacentHTML('beforeend', '<p class="muted">影片清單還沒抓到，請連上網路後再打開這一頁。</p>');
+    root.innerHTML = `${head}<p class="muted">影片清單還沒抓到，請連上網路後再打開這一頁。</p>`;
     return;
   }
   if (!chans.some((c) => c.id === V.ch)) V.ch = chans[0].id;
@@ -50,7 +50,8 @@ export async function renderVideos(root) {
   const has = new Set(c.videos.map((v) => levelOf(v.title)?.[0]).filter(Boolean));
   const lv = has.has(V.lv) ? V.lv : 'all';
   const list = lv === 'all' ? c.videos : c.videos.filter((v) => levelOf(v.title)?.[0] === lv);
-  root.insertAdjacentHTML('beforeend', `
+  // 資料都讀好才一次畫上去（換頁和開始播放同時重畫時，內容才不會出現兩份）
+  root.innerHTML = `${head}
     <div class="m-lgroups vid-chans" role="tablist">${chans.map((x) => `<button class="chip" data-vch="${esc(x.id)}" aria-pressed="${x.id === V.ch}">${chipName(x.name)}</button>`).join('')}</div>
     ${resumeHtml(c, pos)}
     <section class="card yt-card">
@@ -68,7 +69,7 @@ export async function renderVideos(root) {
       }).join('')}</div>
       ${list.length > V.n ? `<button class="btn subtle" data-ytmore>再看 ${Math.min(8, list.length - V.n)} 支</button>` : ''}
     </section>
-    <p class="muted small">影片要連網路。版權屬於各頻道，App 只用 YouTube 官方的嵌入播放器播放。</p>`);
+    <p class="muted small">影片要連網路。版權屬於各頻道，App 只用 YouTube 官方的嵌入播放器播放。</p>`;
   const strip = root.querySelector('.vid-chans');
   strip.scrollLeft = V.stripX;
   strip.onscroll = () => (V.stripX = strip.scrollLeft);

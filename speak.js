@@ -43,13 +43,13 @@ function playClip(id) {
   return player.play();
 }
 
-function tts(say, o) {
+function tts(say) {
   const synth = window.speechSynthesis;
   if (!synth || !say) return false;
   synth.cancel();
   const u = new SpeechSynthesisUtterance(say);
   u.lang = 'ja-JP';
-  u.rate = o.rate || rate;
+  u.rate = rate;
   const v = voices.find((x) => /Kyoko|O-ren|Nanami|Haruka|Google/i.test(x.name)) || voices[0];
   if (v) u.voice = v;
   synth.speak(u);
@@ -66,8 +66,8 @@ export function speak(text, o = {}) {
   const id = exId(say.trim());
   if (exAudio?.has(id)) {
     player?.pause();
-    playClip(id).catch(() => tts(say, o));
+    playClip(id).catch(() => tts(say));
     return true;
   }
-  return tts(say, o);
+  return tts(say);
 }

@@ -1,0 +1,170 @@
+// 修過的錯誤，確認不會再出現（跟 _all.mjs 分開，可以同時跑，約 20 秒）
+// 用法：node desktop/tests/regress.mjs [網址]
+import { chromium, devices } from './pw.mjs';
+
+const SITE = process.argv[2] || 'http://localhost:8765/';
+let fail = 0;
+const ok = (cond, msg) => {
+  if (!cond) fail++;
+  console.log(cond ? '  ✓' : '  ✗', msg);
+};
+// 90 秒的無聲音檔（測試時不連節目網站）
+const wav = (() => {
+  const n = 8000 * 90;
+  const b = Buffer.alloc(44 + n, 128);
+  b.write('RIFF', 0);
+  b.writeUInt32LE(36 + n, 4);
+  b.write('WAVEfmt ', 8);
+  b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20);
+  b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(8000, 24);
+  b.writeUInt32LE(8000, 28);
+  b.writeUInt16LE(1, 32);
+  b.writeUInt16LE(8, 34);
+  b.write('data', 36);
+  b.writeUInt32LE(n, 40);
+  return b;
+})();
+// 播放器跳到中間時會一段一段要
+const part = (range) => {
+  const s = Number(/bytes=(\d+)-/.exec(range || '')?.[1] || 0);
+  return { status: 206, body: wav.subarray(s), headers: { 'Content-Type': 'audio/wav', 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${s}-${wav.length - 1}/${wav.length}` } };
+};
+const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+const idx = await (await fetch(SITE + 'data/podcast/index.json')).json();
+const usable = (s) => s.eps.filter((e) => e.tr === 1 && e.audio);
+const show = idx.shows.find((s) => usable(s).length > 1);
+const [e1, e2] = usable(show);
+
+/** 開一個全新的手機畫面；init：先寫好的紀錄；routes：要攔下來的網址 */
+async function open(init, hash, routes = async () => {}) {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' });
+  const p = await ctx.newPage();
+  p.setDefaultTimeout(8000);
+  p.errs = [];
+  p.on('pageerror', (e) => p.errs.push(e.message));
+  await p.addInitScript((o) => {
+    if (sessionStorage.getItem('t-init')) return;
+    sessionStorage.setItem('t-init', '1');
+    for (const [k, v] of Object.entries({ offline: { auto: false }, ...o })) localStorage.setItem('jp-' + k, typeof v === 'string' ? v : JSON.stringify(v));
+  }, init);
+  const host = new URL(SITE).host;
+  await p.route((u) => u.host !== host, (r) => ([e1.audio, e2.audio].includes(r.request().url()) ? r.fulfill(part(r.request().headers().range)) : r.abort()));
+  await routes(p);
+  await p.goto(`${SITE}#${hash}`);
+  return p;
+}
+const go = async (p, h, ms = 400) => {
+  await p.evaluate((x) => (location.hash = x), h);
+  await p.waitForTimeout(ms);
+};
+const slow = (ms) => async (r) => {
+  await new Promise((f) => setTimeout(f, ms));
+  await r.continue().catch(() => {});
+};
+
+const T = [
+  async function listen() {
+    const key = `${show.id}/${e1.id}`;
+    const p = await open({ listen: { [key]: { t: 40, at: 1, done: false } } }, `show/${show.id}`, (x) => x.route(`**/podcast/${key}.json`, slow(1500)));
+    const b = `.pod-play[data-ep="${e1.id}"]`;
+    await p.waitForSelector('.pod-ep');
+    await p.click(b);
+    await p.waitForTimeout(900);
+    const t0 = await p.evaluate((k) => JSON.parse(localStorage.getItem('jp-listen'))[k].t, key);
+    await p.waitForSelector('.tr-line');
+    await p.waitForTimeout(700);
+    const cur = await p.textContent('#pod-time');
+    ok(t0 === 40 && /^0:4\d$/.test(cur), `聽力：開始播時不會把「上次聽到」蓋掉，從 0:40 接著聽（紀錄 ${t0}、播放器 ${cur}）`);
+    await p.click('[data-trbig]');
+    await p.goBack();
+    await p.waitForSelector('.pod-ep');
+    const label = await p.getAttribute(b, 'aria-label');
+    await p.click(b);
+    await p.waitForTimeout(300);
+    ok(label === '暫停' && (await p.getAttribute(b, 'aria-label')) === '播放' && (await p.$(`${b} .cov`)), '聽力：在清單按暫停，封面還在');
+    await p.click(`a.pod-info[href$="${e2.id}"]`);
+    await p.waitForSelector('.tr-line');
+    ok(!(await p.$('.tr-box.big')), '聽力：全螢幕時按返回，下一集不會一打開就是全螢幕');
+    return p;
+  },
+  async function fastNav() {
+    const p = await open({}, 'settings', (x) => x.route('**/data/updates/*.json', slow(1200)));
+    await p.waitForSelector('#s-theme');
+    await go(p, 'home', 60);
+    await go(p, 'settings', 2000);
+    ok((await p.$('#s-theme')) && !(await p.$('.hero')), '換頁很快時，前一頁不會蓋掉現在這一頁');
+    await go(p, 'drill/hb');
+    await p.click('.opt');
+    await go(p, 'words', 1800);
+    ok((await p.$('.ws-today')) && !(await p.$('.kana-big')), '五十音練習答完馬上離開，不會蓋掉別的頁面');
+    await go(p, 'drill/hb');
+    await p.click('.opt');
+    await go(p, 'drill', 1800);
+    ok((await p.$$('.tile')).length === 6, '五十音練習答完馬上回選單，不會又跳回題目');
+    return p;
+  },
+  async function quiz() {
+    const p = await open({ settings: { quizMode: 'spell' }, srs: { '食べる|たべる': { st: 5, due: '2020-01-01', n: 5, w: 0 } } }, 'quiz');
+    await p.waitForSelector('#spell-in');
+    await p.fill('#spell-in', 'tabe');
+    const enter = (o) => p.evaluate((x) => document.getElementById('spell-in').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, ...x })), o);
+    await enter({ isComposing: true });
+    await enter({ keyCode: 229 });
+    await p.waitForTimeout(200);
+    const early = await p.$('.fb');
+    ok(!early, '拼假名：輸入法選字時按 Enter 不會直接送出');
+    if (early) return p;
+    await p.fill('#spell-in', 'taberu');
+    await enter({});
+    await p.waitForTimeout(300);
+    ok(await p.$('.fb.ok'), '拼假名：打完按 Enter 送出');
+    return p;
+  },
+  async function backup() {
+    const p = await open({ cloud: { repo: 'a/b', token: 'secret', last: 9e12 }, 'offline-have': ['x'], srs: { a: { st: 1 } } }, 'about');
+    await p.waitForSelector('.src-list');
+    const r = await p.evaluate(async () => {
+      const d = await window.api.backupData();
+      let err = '';
+      await window.api.importBackupData({ app: 'japanese-practice' }).catch((e) => (err = e.message));
+      return { keys: Object.keys(d.ls), err, srs: localStorage.getItem('jp-srs') };
+    });
+    ok(!r.keys.includes('jp-cloud') && !r.keys.includes('jp-offline-have') && r.keys.includes('jp-srs'), '備份檔沒有權杖，也沒有這支手機的離線下載紀錄');
+    ok(r.err && r.srs, '內容不完整的備份檔：不還原，原本的紀錄還在');
+    return p;
+  },
+  async function homeAndOffline() {
+    let block = true;
+    const p = await open({ 'upd-seen': '2020-01-01T00:00Z' }, 'lessons', (x) => x.route('**/data/lessons.json', (r) => (block ? r.abort() : r.continue())));
+    await p.waitForTimeout(800);
+    block = false;
+    await go(p, 'home', 800);
+    const first = await p.$('.upd-new');
+    await go(p, 'lessons', 600);
+    ok((await p.$$('.chcard')).length > 3, '沒網路時讀不到的資料，連上網後會再讀一次');
+    await go(p, 'home', 600);
+    ok(first && (await p.$('.upd-new')), '最近更新：離開再回首頁，「新」標記還在');
+    return p;
+  },
+  async function videos() {
+    const p = await open({}, 'videos', (x) => x.route('**/data/videos-yt.json', slow(400)));
+    await p.waitForTimeout(150);
+    await p.evaluate(() => window.dispatchEvent(new HashChangeEvent('hashchange')));
+    await p.waitForTimeout(1200);
+    ok((await p.$$('.yt-card')).length === 1 && (await p.$$('.vid-chans')).length === 1, '影片：同時重畫兩次，內容不會出現兩份');
+    return p;
+  },
+];
+await Promise.all(T.map(async (t) => {
+  try {
+    const p = await t();
+    ok(!p.errs.length, `${t.name}：沒有錯誤訊息 ${p.errs.join(' | ')}`);
+  } catch (e) {
+    ok(false, `${t.name}：${e.message.split('\n')[0]}`);
+  }
+}));
+await browser.close();
+console.log(fail ? `\n✗ ${fail} 項失敗` : '\n全部通過');
+process.exit(fail ? 1 : 0);

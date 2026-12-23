@@ -6,11 +6,7 @@ import { getBook, keyOfEntry } from './book.js';
 import { today } from './srs.js';
 import { esc, icon, toast } from './ui.js';
 
-let SC = null;
-export async function scenes() {
-  SC ||= await store.data('scenes.json', { scenes: [] });
-  return SC.scenes;
-}
+const scenes = async () => (await store.data('scenes.json', { scenes: [] })).scenes;
 
 /** 單字頁「場景」分頁 */
 export async function sceneList() {

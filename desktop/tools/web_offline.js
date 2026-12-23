@@ -47,7 +47,7 @@
       { id: 'tr', name: '聽力逐字稿和翻譯', desc: `${tr.length - nCov} 集的日文逐字稿、中文翻譯、注音`, files: tr, size: 6e6 },
       { id: 'dictx', name: '完整字典', desc: '比較少見的字也查得到', files: range('dictx'), size: 67e6 },
       { id: 'exsay', name: '例句 AI 語音', desc: `${exIds.length} 句例句、教學句子的 AI 發音`, files: exIds.map((id) => `exsay/${id}.mp3`), size: 230e6 },
-      { id: 'audio', name: 'Podcast 音檔', desc: n ? `每個節目最新 ${n >= 99 ? '全部' : n + ' 集'}（約 5～15 MB 一集）` : '不下載', files: audio, size: audio.length * 8e6, audio: true },
+      { id: 'audio', name: 'Podcast 音檔', desc: n ? `每個節目${n >= 99 ? '的全部集數' : `最新 ${n} 集`}（約 5～15 MB 一集）` : '不下載', files: audio, size: audio.length * 8e6, audio: true },
     ];
   }
 

@@ -2,12 +2,12 @@
 // 例如 食べました → 食べる（ます形・過去）、行かなかった → 行く、高くない → 高い、書かせられた → 書く
 // 做法：從字尾一條一條規則往回推，可以連續推好幾次；推出來的字還要在字典裡、詞性對得上才算數。
 
-export const V1 = 1; // 一段動詞（食べる、見る）
-export const V5 = 2; // 五段動詞（書く、話す）
-export const VK = 4; // 来る
+const V1 = 1; // 一段動詞（食べる、見る）
+const V5 = 2; // 五段動詞（書く、話す）
+const VK = 4; // 来る
 export const VS = 8; // する
-export const ADJ = 16; // い形容詞
-export const TE = 32; // て形（還要再往回推）
+const ADJ = 16; // い形容詞
+const TE = 32; // て形（還要再往回推）
 const ALL = V1 | V5 | VK | VS | ADJ; // 「什麼都可以」（不含 て形）
 const RAW = ALL | TE; // 使用者選的原字
 

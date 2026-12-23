@@ -26,7 +26,7 @@
 | `desktop/core/` | 電腦版後端（`backend.py`：讀 data、存紀錄、備份） |
 | `desktop/content/` | **自己寫的內容**：N5 單字中文意思、教學課程 |
 | `desktop/tools/` | 建置：`build_dict.py`（字典、例句、N5）、`build_lessons.py`（教學，會檢查格式和簡體字）、`build_web.py`（手機版）、`furigana.py`（自動注音，fugashi＋unidic-lite）、`zhcheck.py`（簡體字檢查）、`make_icons.py` |
-| `desktop/tests/` | `test_core.py`（pytest）、`unit.mjs`（JS 單元測試）、`_all.mjs`（Playwright 模擬 iPhone 全頁點擊） |
+| `desktop/tests/` | `test_core.py`（pytest）、`unit.mjs`（JS 單元測試）、`_all.mjs`（Playwright 模擬 iPhone 全頁點擊）、`regress.mjs`（修過的錯誤不會再出現） |
 | `desktop/README.md` | 最上面的「下一版（尚未發布）」記錄還沒打包的改動 |
 
 ## 資料建置
@@ -77,6 +77,7 @@ python3 tools/build_web.py ..             # 建手機版到倉庫根目錄
 cd desktop && python3 -m pytest -q tests
 cd .. && python3 -m http.server 8765 &      # 在倉庫根目錄
 node desktop/tests/_all.mjs                 # 需要 playwright（desktop 裡 npm install playwright && npx playwright install chromium）
+node desktop/tests/regress.mjs              # 修過的錯誤（約 20 秒，可以跟上面同時跑）
 ```
 
 ## 使用者資料（都只存在使用者的裝置）

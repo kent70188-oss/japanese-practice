@@ -12,7 +12,7 @@ import { renderWrong, wrongClick } from './wrong.js';
 import { renderWords, renderBook, wordsClick, wordCard, goLabel, goHref } from './words.js';
 import { renderDialog, dialogClick } from './dialogs.js';
 import { renderScene, sceneClick } from './scenes.js';
-import { renderListen, listenClick, listenChange, listenInput, leaveListen, afterListenRender, resumeListen, podIndex, listenNow } from './listen.js';
+import { renderListen, listenClick, listenChange, listenInput, leaveListen, markOffline, resumeListen, podIndex, listenNow } from './listen.js';
 import { renderVideos, videosClick, videoNow, resumeVideo, pauseVideo, initVideos } from './videos.js';
 import { initNowPlaying, tickNow } from './nowplaying.js';
 import { initPop } from './pop.js';
@@ -23,24 +23,22 @@ const scrolls = new Map(); // 每一頁的捲動位置（按返回時回到原�
 
 const ROUTES = {
   home: renderHome,
-  quiz: (el, a) => renderQuiz(el, a),
-  wrong: (el, a) => renderWrong(el, a),
+  quiz: renderQuiz,
+  wrong: renderWrong,
   words: renderWords,
   book: renderBook,
   lessons: renderLessons,
-  lesson: (el, id) => renderLesson(el, id),
-  kana: (el, k) => renderKana(el, k),
-  drill: (el, s) => renderDrill(el, s),
+  lesson: renderLesson,
+  kana: renderKana,
+  drill: renderDrill,
   review: renderReview,
   dict: (el, q) => renderDict(el, q ? decodeURIComponent(q) : sessionStorage.getItem('jp-dict-q') || ''),
   word: (el, id, hint) => renderWord(el, id, hint ? decodeURIComponent(hint) : ''),
   settings: renderSettings,
   about: renderAbout,
-  dialog: (el, id) => renderDialog(el, id),
-  scene: (el, id) => renderScene(el, id),
-  listen: (el) => renderListen(el).then(afterListenRender),
-  show: (el, id) => renderListen(el, id).then(afterListenRender),
-  ep: (el, s, e) => renderListen(el, s, e).then(afterListenRender),
+  dialog: renderDialog,
+  scene: renderScene,
+  ...Object.fromEntries(['listen', 'show', 'ep'].map((k) => [k, (el, s, e) => renderListen(el, s, e).then(markOffline)])),
   videos: renderVideos,
 };
 // 併在一起的頁面屬於哪個選單項（單字本、錯題、字典在「單字」的標題列切換，見 titletabs.js）
@@ -59,7 +57,12 @@ function centerNav() {
 }
 
 let lastHash = null;
+// 換頁很快時，前一頁可能還在讀資料，讀完會畫到新的頁面上：發現這種情況就把現在這一頁重畫一次
+let routeNo = 0;
+let drawnNo = 0;
+let overwritten = false;
 async function route() {
+  const my = ++routeNo;
   if (lastHash !== null) scrolls.set(lastHash, view().scrollTop);
   const hash = location.hash.slice(1) || 'home';
   lastHash = hash;
@@ -76,9 +79,18 @@ async function route() {
     await fn(el, ...args);
   } catch (err) {
     console.error(err);
-    el.innerHTML = `<p class="err">這一頁出了問題：${esc(err.message || err)}</p>`;
+    if (my === routeNo) el.innerHTML = `<p class="err">這一頁出了問題：${esc(err.message || err)}</p>`;
   }
-  fillIcons(el);
+  if (my !== routeNo) {
+    if (drawnNo === routeNo) return route();
+    overwritten = true;
+    return;
+  }
+  drawnNo = my;
+  if (overwritten) {
+    overwritten = false;
+    return route();
+  }
   el.scrollTop = scrolls.get(hash) || 0;
 }
 
@@ -161,17 +173,20 @@ function ago(iso) {
   if (m < 60 * 24) return `${Math.round(m / 60)} 小時前`;
   return `${Math.round(m / 1440)} 天前`;
 }
+let updSeen = null; // 上次打開 App 的時間（這次打開期間都不變，回首頁時「新」標記才不會馬上消失）
 async function updatesHtml() {
   const files = (await Promise.all(UPD_SRC.map((s) => store.data(`updates/${s}.json`, null)))).filter(Boolean);
   if (!files.length) return '';
   const items = files.flatMap((f) => f.items || []).sort((a, b) => (a.t < b.t ? 1 : -1)).slice(0, 12);
   const ranAuto = files.filter((f) => f.src !== 'content' && f.ran).map((f) => f.ran).sort().pop();
-  let seen = '';
-  try {
-    seen = localStorage.getItem('jp-upd-seen') || '';
-    localStorage.setItem('jp-upd-seen', new Date().toISOString().slice(0, 16) + 'Z');
-  } catch {}
-  const row = (it, i) => `<li class="${i >= 3 ? 'upd-more' : ''}">${seen && it.t > seen ? '<span class="upd-new">新</span>' : ''}<span>${esc(it.text)}</span><small class="muted">${ago(it.t)}</small></li>`;
+  if (updSeen === null) {
+    updSeen = '';
+    try {
+      updSeen = localStorage.getItem('jp-upd-seen') || '';
+      localStorage.setItem('jp-upd-seen', new Date().toISOString().slice(0, 16) + 'Z');
+    } catch {}
+  }
+  const row = (it, i) => `<li class="${i >= 3 ? 'upd-more' : ''}">${updSeen && it.t > updSeen ? '<span class="upd-new">新</span>' : ''}<span>${esc(it.text)}</span><small class="muted">${ago(it.t)}</small></li>`;
   return `<section class="upd-card" id="upd-card"><div class="weak-h"><b>最近更新</b><span class="muted">${ranAuto ? `自動更新 ${ago(ranAuto)}有跑` : ''}</span></div>
     ${items.length ? `<ul class="upd-list">${items.map(row).join('')}</ul>` : '<p class="muted small">還沒有更新紀錄。</p>'}
     ${items.length > 3 ? '<button class="btn subtle sm" data-updmore>看更多更新</button>' : ''}</section>`;

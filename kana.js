@@ -82,7 +82,7 @@ export function romaToKana(input, final = true) {
   let i = 0;
   while (i < s.length) {
     const c = s[i];
-    if (!/[a-z'\-]/.test(c)) {
+    if (!/[a-z'-]/.test(c)) {
       out += c;
       i++;
       continue;

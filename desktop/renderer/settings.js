@@ -3,6 +3,7 @@ import * as store from './store.js';
 import { makeCloud } from './cloud.js';
 import { setFuriganaMode, rubyHtml } from './ruby.js';
 import { setRate, speak, hasJaVoice } from './speak.js';
+import { today } from './srs.js';
 import { $, esc, toast, icon, applyTheme } from './ui.js';
 
 export const cloud = makeCloud({
@@ -88,7 +89,7 @@ export async function renderSettings(root) {
   };
   $('#bk-out', root).onclick = async () => {
     const d = await store.api.backupData();
-    const name = `日文練習備份_${new Date().toISOString().slice(0, 10)}.json`;
+    const name = `日文練習備份_${today()}.json`;
     await store.api.saveFile(name, JSON.stringify(d));
   };
   $('#bk-in', root).onchange = async (e) => {

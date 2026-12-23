@@ -1,4 +1,4 @@
-// 每日單字測驗（N5）：遺忘曲線排程、四種題型、每答一題就存、同一天可以接著做、可以按「上一題」回去看
+// 每日單字測驗（N5）：遺忘曲線排程、九種記憶方式、每答一題就存、同一天可以接著做、可以按「上一題」回去看
 import * as store from './store.js';
 import { answer, dueKeys, seededShuffle, today } from './srs.js';
 import { rubyHtml, wordRuby } from './ruby.js';
@@ -58,10 +58,10 @@ function cloze(ex, w) {
   return null;
 }
 async function examplesOf(w) {
-  const e = (await entries(w.w)).find((x) => x.id === w.id) || (w.id ? null : (await entries(w.w))[0]);
+  const list = await entries(w.w);
+  const e = w.id ? list.find((x) => x.id === w.id) : list[0];
   return e ? examples(e) : [];
 }
-
 
 let words = null; // N5 單字表
 let byKey = null;
@@ -69,7 +69,7 @@ const keyOf = (x) => x.w + '|' + x.r;
 
 // N5 單字表＋單字本裡的字（單字本隨時會變，每次都重新合併）
 export async function loadWords() {
-  if (!words) words = (await store.data('n5.json', [])).filter((x) => x.pos !== 'exp');
+  if (!words?.length) words = (await store.data('n5.json', [])).filter((x) => x.pos !== 'exp');
   byKey = new Map(words.map((x) => [keyOf(x), x]));
   for (const [k, it] of Object.entries(await getBook())) if (!byKey.has(k)) byKey.set(k, { ...it, zh: meaning(it), book: true });
   return { words, byKey };
@@ -124,11 +124,11 @@ function makeItems(keys, day, srs, isNew) {
 }
 
 /** 今天的題目（沒有就建一份新的） */
-export async function getSession(force = false) {
+async function getSession() {
   await loadWords();
   const day = today();
   let sess = await store.get('day', null);
-  if (sess && sess.date === day && !force) return topUpBook(sess);
+  if (sess && sess.date === day) return topUpBook(sess);
   const st = await store.settings();
   const srs = await store.get('srs', {});
   const due = dueKeys(srs, day, st.maxReview).filter((k) => byKey.has(k));
@@ -171,6 +171,7 @@ async function logDay(patch) {
 let now = { t: null, cz: null }; // 畫面上這一題的方式、挖空的例句
 let view = null; // 目前看的是第幾題（按「上一題」時會小於 sess.i）
 let root = null;
+const onQuiz = () => $('#view').dataset.page === 'quiz'; // 等資料、存檔時可能已經換到別頁，不要蓋掉那一頁
 
 export async function renderQuiz(el, arg) {
   root = el;
@@ -205,6 +206,7 @@ async function draw() {
   await quizMode();
   const sess = await store.get('day');
   if (!sess) return;
+  if (my !== ticket || !onQuiz()) return;
   if (view >= sess.items.length) return drawDone(sess);
   const it = sess.items[view];
   const w = byKey.get(it.k);
@@ -217,7 +219,7 @@ async function draw() {
   const past = view < sess.i;
   const nav = `<div class="q-nav"><button class="btn" data-q="prev" ${view === 0 ? 'disabled' : ''}>← 上一題</button>
     ${past ? `<button class="btn" data-q="now">回到目前題目 →</button>` : ''}</div>`;
-  let body = '';
+  let body;
   let t = typeOf(it, w);
   let cz = null;
   let note = '';
@@ -230,13 +232,13 @@ async function draw() {
   else if (SELF.has(t)) body = await selfCard(it, w, t);
   else body = question(it, w, t, sess.date, cz);
   const modes = await modeButtons();
-  if (my !== ticket || $('#view').dataset.page !== 'quiz') return; // 等資料時已經換題、換方式或離開
+  if (my !== ticket || !onQuiz()) return; // 等資料時已經換題、換方式或離開
   root.innerHTML = headerHtml(sess) + modes + `<div class="qcard ${past ? 'past' : ''}" data-view="${view}">
     <div class="q-type">${esc(TYPE_NAME[t])}${it.isNew ? ' <span class="tag">新字</span>' : ''}${it.book || w.book ? ' <span class="tag soft">單字本</span>' : ''}${wrongN(it.k) ? ` <span class="tag bad">之前錯過 ${wrongN(it.k)} 次</span>` : ''}${it.retry ? ' <span class="tag warn">再考一次</span>' : ''}${past ? ' <span class="tag soft">之前的題目</span>' : ''}</div>
     ${note ? `<p class="muted small">${note}</p>` : ''}${body}</div>${nav}`;
   if (it.ok !== undefined) showResult(it, w);
   if (t === 'audio' && it.ok === undefined) setTimeout(() => speak(w.r, { word: true }), 250);
-  if (t === 'spell' && it.ok === undefined) setupSpell(it, w);
+  if (t === 'spell' && it.ok === undefined) setupSpell();
 }
 
 // 翻卡、遮釋義：先自己想，翻開後按「記得／忘了」（結果一樣進遺忘曲線）
@@ -253,8 +255,7 @@ async function selfCard(it, w, t) {
 }
 
 async function learnCard(w, past) {
-  const e = (await entries(w.w)).find((x) => x.id === w.id);
-  const ex = e ? (await examples(e)).slice(0, 1) : [];
+  const ex = (await examplesOf(w)).slice(0, 1);
   return `<div class="learn">
     <div class="big jp" lang="ja">${rubyHtml(wordRuby(w.w, w.r))}</div>
     <div class="reading"><span lang="ja">${esc(w.r)}</span>　<span class="roma">${esc(kanaToRoma(w.r))}</span> <button class="icon-btn" data-say="${esc(w.r)}" data-word="1" aria-label="發音"><span class="ic">${icon('speaker')}</span></button></div>
@@ -291,13 +292,13 @@ function question(it, w, t, day, cz) {
   return prompt + `<div class="opts">${opts.map((x) => `<button class="opt" data-opt="${esc(keyOf(x))}" ${it.ok !== undefined ? 'disabled' : ''}>${optLabel(t, x)}</button>`).join('')}</div><div class="feedback" id="fb"></div>`;
 }
 
-function setupSpell(it, w) {
+function setupSpell() {
   const inp = $('#spell-in', root);
   const out = $('#spell-kana', root);
   const upd = () => (out.textContent = romaToKana(inp.value, false));
   inp.addEventListener('input', upd);
   inp.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') submit(romaToKana(inp.value));
+    if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) submit(romaToKana(inp.value)); // 輸入法選字的 Enter 不算（229：Safari）
   });
   if (!matchMedia('(pointer: coarse)').matches) inp.focus();
 }
@@ -350,6 +351,7 @@ async function submit(value) {
     }
   }
   await store.set('day', sess);
+  if (!onQuiz()) return;
   if (SELF.has(t)) return draw();
   if (t === 'spell') {
     $('#spell-in', root).disabled = true;
@@ -381,10 +383,10 @@ async function nextInner() {
   shown = null;
   view = Math.min(view + 1, sess.i);
   await draw();
-  $('#view').scrollTop = 0;
+  if (onQuiz()) $('#view').scrollTop = 0;
 }
 
-async function drawDone(sess) {
+function drawDone(sess) {
   const qs = sess.items.filter((x) => x.t !== 'learn' && !x.retry);
   const right = qs.filter((x) => x.ok).length;
   root.innerHTML = headerHtml(sess) + `<div class="qcard done">

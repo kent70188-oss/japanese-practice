@@ -14,6 +14,7 @@ function put(el, v) { if (el.textContent !== v) el.textContent = v; }
 function tick() {
   const n = src.info();
   const show = !!n && !n.here;
+  if (!show && !document.body.classList.contains('has-mini')) return; // 沒在播、原本就沒顯示：不用算位置
   bar.classList.toggle('hidden', !show);
   document.body.classList.toggle('has-mini', show);
   document.body.classList.toggle('np-video', show && n.video);
@@ -40,7 +41,6 @@ export function initNowPlaying(source) {
     tick();
   });
   setInterval(tick, 500);
-  for (const ev of ['play', 'pause', 'ended']) document.addEventListener(ev, tick, true);
   document.addEventListener('click', () => setTimeout(tick)); // 換頁後馬上出現，不用等半秒
   // 往上滑：關閉
   let y0 = null;

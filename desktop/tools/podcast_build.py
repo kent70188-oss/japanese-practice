@@ -1,5 +1,5 @@
 """聽力：抓 Podcast 新集數 → AI 聽寫日文逐字稿（含時間）→ 假名注音 → 翻成繁體中文。
-在 GitHub Actions 每 2 小時跑一次（.github/workflows/update.yml）。
+在 GitHub Actions 每小時跑一次（.github/workflows/update.yml）。
 
 用法：python desktop/tools/podcast_build.py <data 資料夾> [--minutes 60] [--per-show 2]
 
@@ -282,7 +282,7 @@ def main():
         for e in eps:
             p = prev.get(e["id"], {})
             e["tr"] = p.get("tr", 0) if (pdir / f["id"] / f"{e['id']}.json").exists() or p.get("tr") == -1 else 0
-            e["tz"] = p.get("tz", "") if p.get("tzv") == TZV or (p.get("tzv") == 4 and not VOCAB.match(e["t"])) else ""
+            e["tz"] = p.get("tz", "") if p.get("tzv") == TZV else ""
             e["tzv"] = TZV
         shows.append({k: f[k] for k in ("id", "title", "zh", "level", "site")} | {"eps": eps})
     # 標題翻成中文

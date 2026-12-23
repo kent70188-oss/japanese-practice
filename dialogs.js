@@ -6,12 +6,8 @@ import { speak } from './speak.js';
 import { today, seededShuffle } from './srs.js';
 import { $, esc, icon, toast, ring } from './ui.js';
 
-let DLG = null;
 let cur = null; // { d, i（現在要回答的步驟）, ans: {步驟: 選了第幾個，0 是正確}, ord, rev, ok }
-export async function dialogs() {
-  DLG ||= await store.data('dialogs.json', { dialogs: [] });
-  return DLG.dialogs;
-}
+const dialogs = async () => (await store.data('dialogs.json', { dialogs: [] })).dialogs;
 const nextR = (d, k) => {
   while (k < d.steps.length && d.steps[k].t !== 'r') k++;
   return k;
@@ -96,7 +92,8 @@ async function pick(root, k, o) {
   speak(s.ja);
   cur.i = nextR(cur.d, k + 1);
   const nextO = cur.d.steps[k + 1];
-  if (nextO?.t === 'o') setTimeout(() => speak(nextO.ja), 2400);
+  const now = cur;
+  if (nextO?.t === 'o') setTimeout(() => cur === now && $('#view').dataset.page === 'dialog' && speak(nextO.ja), 2400); // 已經離開就不要唸
   if (cur.i >= cur.d.steps.length) await finish();
   await draw(root);
   setTimeout(() => root.querySelector('.dg-ask:last-of-type, .qcard.done')?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 50);

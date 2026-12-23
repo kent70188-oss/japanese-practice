@@ -5,16 +5,16 @@ import { lessons } from './lessons.js';
 import { rubyHtml, wordRuby } from './ruby.js';
 import { speak } from './speak.js';
 import { seededShuffle, today } from './srs.js';
-import { $, $$, esc, icon, N5_POS } from './ui.js';
+import { $, $$, esc, icon, toast, N5_POS } from './ui.js';
 import { titleTabs } from './titletabs.js';
 
 // 錯題分類
 const GROUP = { v1: '動詞', v5: '動詞', vk: '動詞', vsi: '動詞', vs: '名詞', 'adj-i': '形容詞', 'adj-na': '形容詞', n: '名詞', pron: '名詞', num: '名詞', adv: '副詞與其他', adn: '副詞與其他', conj: '副詞與其他', int: '副詞與其他' };
-export const catOf = (k, it) => (it.kind === 'lesson' ? '教學小測驗' : GROUP[wordOf(k)?.pos] || '名詞');
+const catOf = (k, it) => (it.kind === 'lesson' ? '教學小測驗' : GROUP[wordOf(k)?.pos] || '名詞');
 
 const ui = { tab: 'word', showHidden: false, cat: 'all', practice: null };
 
-export async function wrongItems() {
+async function wrongItems() {
   await loadWords();
   const wrong = await store.get('wrong', {});
   return Object.entries(wrong).map(([k, it]) => ({ k, ...it, cat: catOf(k, it) }));
@@ -75,6 +75,7 @@ async function toggleHide(k) {
 // ---------- 練習：最多 20 題，答對不影響每日排程；練習時也能直接按「背熟了」 ----------
 async function startPractice(root) {
   const items = (await wrongItems()).filter((x) => x.kind !== 'lesson' && !x.hidden && wordOf(x.k) && (ui.cat === 'all' || x.cat === ui.cat));
+  if (!items.length) return toast('這個分類沒有要練習的錯題');
   const pick = seededShuffle(items, Date.now()).slice(0, 20);
   ui.practice = {
     i: 0, right: 0,

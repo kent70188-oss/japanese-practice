@@ -14,7 +14,6 @@ function textFromSelection(sel) {
   const node = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
   if (!node || node.closest('input, textarea, #pop, [data-nolookup]')) return null;
   const block = node.closest('[data-lookup], .jp, p, li, div') || node;
-  let picked = sel.toString();
   const r = document.createRange();
   r.setStart(range.startContainer, range.startOffset);
   r.setEnd(block, block.childNodes.length);
@@ -24,7 +23,7 @@ function textFromSelection(sel) {
   // 選到的字本身也要去掉注音
   const pf = range.cloneContents();
   pf.querySelectorAll('rt, rp, button').forEach((x) => x.remove());
-  picked = (pf.textContent || picked).trim();
+  const picked = (pf.textContent || sel.toString()).trim();
   return { picked, after: after.trim() };
 }
 
@@ -33,7 +32,6 @@ async function lookup(sel) {
   if (!t || !JP.test(t.picked)) return;
   if (t.picked + '|' + t.after === lastText) return;
   lastText = t.picked + '|' + t.after;
-  // 先試選到的整段；查不到再從開頭找最長的詞
   // 先試選到的字；後面接著的字能組成更長的詞（例如只選到「来」，後面是「ました」）就用長的
   let res = await scan(t.picked, Math.max(12, t.picked.length));
   if (t.after && t.after !== t.picked) {
@@ -43,7 +41,7 @@ async function lookup(sel) {
   show(t.picked, res);
 }
 
-export async function show(picked, res) {
+async function show(picked, res) {
   const box = $('#pop');
   if (!res.results.length) {
     box.innerHTML = `<div class="pop-in"><button class="pop-x" aria-label="關閉"><span class="ic">${icon('x')}</span></button><p>查不到「<span lang="ja">${esc(picked)}</span>」。</p></div>`;
