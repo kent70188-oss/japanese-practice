@@ -44,7 +44,7 @@ jobs:
           mkdir -p /tmp/vv && cd /tmp/vv
           V=https://github.com/VOICEVOX
           curl -sSfL --retry 3 -O $V/voicevox_core/releases/download/0.16.2/voicevox_core-0.16.2-cp310-abi3-manylinux_2_34_x86_64.whl
-          for f in 3 6; do curl -sSfL --retry 3 -O $V/voicevox_vvm/releases/download/0.16.0/$f.vvm; done
+          for f in 3; do curl -sSfL --retry 3 -O $V/voicevox_vvm/releases/download/0.16.0/$f.vvm; done
           curl -sSfL --retry 3 $V/onnxruntime-builder/releases/download/voicevox_onnxruntime-1.17.3/voicevox_onnxruntime-linux-x64-1.17.3.tgz | tar xz
           curl -sSfL --retry 3 https://github.com/r9y9/open_jtalk/releases/download/v1.11.1/open_jtalk_dic_utf_8-1.11.tar.gz | tar xz
           pip install -q ./voicevox_core-*.whl
@@ -57,9 +57,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          n=$(git ls-files --others --exclude-standard data/say data/kana | grep -c '\.mp3$' || true)
+          n=$(git ls-files --others --exclude-standard data/say | grep -c '\.mp3$' || true)
           if [ "${n:-0}" -gt 0 ]; then python desktop/tools/updates_log.py data add exsay "例句 AI 語音：新錄好 $n 句的發音" && git add data/updates; fi
-          git add data/say data/kana
+          git add data/say
           git diff --cached --quiet && exit 0
           git commit -qm "例句 AI 語音（$(python3 -c 'import json;print(len(json.load(open("data/say/index.json"))))') 句）"
           bash desktop/tools/push_data.sh

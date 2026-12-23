@@ -175,16 +175,17 @@ def test_scenes():
 
 
 def test_ex_audio_reading():
-    """AI 語音：核對讀音用的轉換；五十音和教學例句都排在最前面"""
+    """AI 語音：核對讀音用的轉換；五十音用真人錄音"""
     import ex_audio as ea
 
     assert ea.norm("きゅう") != ea.norm("きう") and ea.norm("おとうさん") == ea.norm("オトーサン") and ea.norm("せんせい") == ea.norm("センセー")
     assert ea.norm("は") != ea.norm("わ") and ea.norm("きょうは", True) == ea.norm("キョーワ", True)
     its = ea.items(DATA)
-    assert [x[0] for x in its[:3]] == ["あ", "い", "う"] and len({x[0] for x in its}) == len(its)
+    assert not {x[0] for x in its} & ea.KANA_ALL, "單獨一個假名用真人錄音，不可以錄 AI"
+    assert len({x[0] for x in its}) == len(its)
     assert ("こんびに", "こんびに", "コンビニ") in its
-    done = set(json.loads((DATA / "kana" / "index.json").read_text("utf-8")))
-    assert {ea.ex_id(k) for k in list(ea.KANA) + ea.YOON} <= done, "五十音要全部錄好"
+    done = set(json.loads((DATA / "gojuon" / "index.json").read_text("utf-8")))
+    assert {ea.ex_id(k) for k in ea.KANA_ALL} == done, "五十音真人錄音要齊全"
 
 
 def test_ex_audio_id_matches_js():
