@@ -1,11 +1,10 @@
 """日文 → 繁體中文（台灣）翻譯，做法跟英文練習一樣：免費的網頁翻譯介面，一個被擋就換下一個。
-這些都是非官方的介面（Google 翻譯網頁版、Microsoft Edge 內建翻譯、Yandex、MyMemory），不保證一直能用。
+這些都是非官方的介面（Google 翻譯網頁版、Microsoft Edge 內建翻譯、MyMemory），不保證一直能用。
 翻完再用 OpenCC（s2twp）和自訂表轉成台灣用語。
 """
 import json
 import re
 import time
-import uuid
 from urllib.parse import quote
 
 import requests
@@ -66,20 +65,7 @@ def _microsoft(lines):
     r = S.post("https://edge.microsoft.com/translate/translatetext?from=ja&to=zh-Hant&isEnterpriseClient=false", json=lines, timeout=20)
     if r.status_code != 200:
         raise RuntimeError(f"Microsoft HTTP {r.status_code}")
-    return [((d.get("translations") or [{}])[0].get("text") or "").strip() for d in r.json()]
-
-
-def full_punct(s):
-    """中文字後面的半形標點 → 全形（Yandex 會給半形）"""
-    return re.sub(r"(?<=[\u4e00-\u9fff])([,.?!;:]) ?(?![.,])", lambda m: dict(zip(",.?!;:", "，。？！；："))[m.group(1)], s)
-
-
-def _yandex(lines):
-    r = S.post("https://translate.yandex.net/api/v1/tr.json/translate", params={"id": uuid.uuid4().hex + "-0-0", "srv": "android"},
-               data={"lang": "ja-zh", "text": lines}, timeout=20)
-    if r.status_code != 200:
-        raise RuntimeError(f"Yandex HTTP {r.status_code}")
-    return [full_punct(t.strip()) for t in r.json().get("text") or []]
+    return [re.sub(r"(?<=[。！？，]) +", "", ((d.get("translations") or [{}])[0].get("text") or "").strip()) for d in r.json()]
 
 
 def _mymemory(lines):
@@ -93,7 +79,7 @@ def _mymemory(lines):
     return out
 
 
-PROVIDERS = [("Google", _gtx), ("Microsoft", _microsoft), ("Yandex", _yandex), ("MyMemory", _mymemory)]
+PROVIDERS = [("Google", _gtx), ("Microsoft", _microsoft), ("MyMemory", _mymemory)]
 # 中文裡本來就會照寫英文的字，檢查「是不是沒翻成中文」時不算
 BRANDS = re.compile(r"podcasts?|youtube|instagram|spotify|patreon|netflix|facebook|substack|amazon music|apple|line|zoom|google|email|gmail|jlpt|n[1-5]\b", re.I)
 KANA = re.compile(r"[\u3040-\u309f\u30a0-\u30ff]")
