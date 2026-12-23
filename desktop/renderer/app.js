@@ -57,6 +57,16 @@ function centerNav() {
 }
 
 let lastHash = null;
+// 按過「看全部」的區塊：去別頁再回來、或畫面重畫，都保持展開（按「收起」才收）
+const unfolded = new Set();
+function applyFolds() {
+  for (const b of view().querySelectorAll('[data-fold]')) {
+    const open = unfolded.has(b.dataset.fold);
+    b.dataset.label ||= b.textContent;
+    document.getElementById(b.dataset.fold)?.classList.toggle('open', open);
+    b.textContent = open ? '收起' : b.dataset.label;
+  }
+}
 // 換頁很快時，前一頁可能還在讀資料，讀完會畫到新的頁面上：發現這種情況就把現在這一頁重畫一次
 let routeNo = 0;
 let drawnNo = 0;
@@ -91,6 +101,7 @@ async function route() {
     overwritten = false;
     return route();
   }
+  applyFolds();
   el.scrollTop = scrolls.get(hash) || 0;
 }
 
@@ -189,7 +200,7 @@ async function updatesHtml() {
   const row = (it, i) => `<li class="${i >= 3 ? 'upd-more' : ''}">${updSeen && it.t > updSeen ? '<span class="upd-new">新</span>' : ''}<span>${esc(it.text)}</span><small class="muted">${ago(it.t)}</small></li>`;
   return `<section class="upd-card" id="upd-card"><div class="weak-h"><b>最近更新</b><span class="muted">${ranAuto ? `自動更新 ${ago(ranAuto)}有跑` : ''}</span></div>
     ${items.length ? `<ul class="upd-list">${items.map(row).join('')}</ul>` : '<p class="muted small">還沒有更新紀錄。</p>'}
-    ${items.length > 3 ? '<button class="btn subtle sm" data-updmore>看更多更新</button>' : ''}</section>`;
+    ${items.length > 3 ? '<button class="btn subtle sm" data-fold="upd-card">看更多更新</button>' : ''}</section>`;
 }
 
 async function renderHome(el) {
@@ -213,18 +224,11 @@ async function renderHome(el) {
 
 // ---------- 共用點擊 ----------
 async function onClick(e) {
-  const dm = e.target.closest('[data-dgmore]');
-  if (dm) {
-    const c = document.getElementById('dg-shelf');
-    c?.classList.toggle('open');
-    dm.textContent = c?.classList.contains('open') ? '收起' : `看全部 ${c.querySelectorAll('li').length} 個情境`;
-    return;
-  }
-  const um = e.target.closest('[data-updmore]');
-  if (um) {
-    const c = document.getElementById('upd-card');
-    c?.classList.toggle('open');
-    um.textContent = c?.classList.contains('open') ? '收起' : '看更多更新';
+  const fold = e.target.closest('[data-fold]');
+  if (fold) {
+    const id = fold.dataset.fold;
+    if (!unfolded.delete(id)) unfolded.add(id);
+    applyFolds();
     return;
   }
   const say = e.target.closest('[data-say]');

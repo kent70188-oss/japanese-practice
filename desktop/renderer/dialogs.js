@@ -24,7 +24,7 @@ export async function dialogShelf() {
   return `<section class="lesson-group dg-shelf" id="dg-shelf" style="--c:var(--accent)"><div class="chhead"><div><div class="chno">情境練習・${list.length} 個</div><h2 class="chname">情境對話練習</h2></div>${ring(Math.round((fin / list.length) * 100), 64, 'var(--c)')}</div>
     <p class="muted small dg-intro">對方說一句，你選最合適的回答，選完會解釋為什麼（也會提醒敬語和常體用得對不對）。</p>
     <ul class="lesson-list">${order.map((d, i) => `<li class="${i >= 3 ? 'dg-more' : ''}"><a href="#dialog/${d.id}" class="${done[d.id] ? 'fin' : ''}"><span class="check">${done[d.id] ? '✓' : esc(d.icon)}</span><span class="lt"><b>${esc(d.title)}</b><small>${done[d.id] ? `選對 ${done[d.id].score}／${done[d.id].total}・` : ''}對象：${esc(d.who)}</small></span><span class="arr" aria-hidden="true">›</span></a></li>`).join('')}</ul>
-    ${list.length > 3 ? `<button class="btn subtle sm dg-toggle" data-dgmore>看全部 ${list.length} 個情境</button>` : ''}</section>`;
+    ${list.length > 3 ? `<button class="btn subtle sm dg-toggle" data-fold="dg-shelf">看全部 ${list.length} 個情境</button>` : ''}</section>`;
 }
 
 export async function renderDialog(root, id) {

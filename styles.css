@@ -630,7 +630,7 @@ a.btn, .chcard, .lp-card, .ws-mode, .rd-tool { -webkit-tap-highlight-color: tran
 .upd-list li span:not(.upd-new) { flex: 1; }
 .upd-list li small { font-size: 13px; }
 .upd-list .upd-new { flex: none; }
-.upd-card [data-updmore] { background: var(--card2); }
+.upd-card [data-fold] { background: var(--card2); }
 
 /* 背單字：記憶方式、測驗上方 */
 .ws-today .hm-wnums { margin-top: 12px; }

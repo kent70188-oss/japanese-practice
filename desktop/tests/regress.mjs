@@ -187,6 +187,30 @@ const T = [
     ok((await p.textContent('#s-speed-t')) === '1 倍（正常）', '語速：可以恢復正常');
     return p;
   },
+  async function folds() {
+    const p = await open({}, 'lessons');
+    const shown = () => p.$$eval('#dg-shelf li', (l) => l.filter((li) => li.offsetHeight).length);
+    await p.waitForSelector('#dg-shelf li');
+    const few = await shown();
+    await p.click('[data-fold="dg-shelf"]');
+    const all = await shown();
+    const last = p.locator('#dg-shelf li a').nth(20);
+    await last.scrollIntoViewIfNeeded();
+    const y = await p.$eval('#view', (v) => v.scrollTop);
+    await last.click();
+    await p.waitForFunction(() => location.hash.startsWith('#dialog/'));
+    await p.waitForTimeout(400);
+    await p.goBack();
+    await p.waitForTimeout(600);
+    const y2 = await p.$eval('#view', (v) => v.scrollTop);
+    ok(few === 3 && all > 30 && (await shown()) === all && Math.abs(y2 - y) < 5, `「看全部情境」：點進去再返回，還是展開、停在原本的位置（${few}→${all}，${y}→${y2}）`);
+    await go(p, 'home');
+    await go(p, 'lessons');
+    ok((await shown()) === all, '「看全部情境」：換到別的分頁再回來也還是展開');
+    await p.click('[data-fold="dg-shelf"]');
+    ok((await shown()) === 3 && (await p.textContent('[data-fold="dg-shelf"]')).includes('看全部'), '「看全部情境」：按收起才收起來');
+    return p;
+  },
   async function noZoom() {
     const p = await open({}, 'home');
     const small = [];
