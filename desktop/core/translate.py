@@ -92,6 +92,8 @@ def bad_zh(src, zh):
     if len(KANA.findall(zh)) > 2:
         return True
     zh = BRANDS.sub("", zh)
+    for w in set(re.findall(r"[A-Za-z]{2,}", src or "")):  # 原文就有的英文（節目名稱、人名）不算
+        zh = re.sub(rf"\b{w}\b", "", zh, flags=re.I)
     if not zh.strip():
         return False
     # 假名的字被翻成羅馬拼音（例如 はず → hazu）：原文沒有的英文字

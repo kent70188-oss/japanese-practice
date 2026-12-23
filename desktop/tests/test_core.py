@@ -136,6 +136,7 @@ def test_bad_zh():
 
     assert not bad_zh("ポッドキャストをよく聞きます", "我常聽Podcast。")
     assert not bad_zh("youtubeの動画", "編輯 youtube 影片")
+    assert not bad_zh("Nihongo con Teppei、ユニバースはもっと大きいですから", "Nihongo con Teppei 宇宙大得多。")
     assert bad_zh("ワンプレイ100円です", "One play is 100 yen")
     assert bad_zh("早く帰ってきてね", "早く帰ってきてね") and bad_zh("はず", "是 hazu")
 
