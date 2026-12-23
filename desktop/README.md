@@ -6,6 +6,7 @@
 
 ## 下一版（尚未發布）
 - 刪掉舊的 AI 語音（data/exsay/，252 MB），手機裡存的舊檔也會自動清掉。
+- 影片新增頻道：Nihongo con Teppei、Sayuri Saying、Speak Japanese Naturally（Fumi）。
 - 教學：重複的「受身形」課（gram-59）併進 gram-49，學完紀錄和舊連結會自動轉到 gram-49。
 - 影片新增頻道：じゃぱすた（日文老師まな，用日文教 JLPT 文法和工作日文）。
 - 手機版的版本號會跟著更新自動加一（以前綁在電腦版打包，一直停在 v0.1）；設定 → 關於也看得到更新時間。

@@ -43,6 +43,12 @@ CHANNELS = [
      "日文老師あかね全程用日文講日文學習、日本生活和旅行，字幕有日文和假名注音；跟聽力頁的「あかね的日本語教室 Podcast」是同一位。"),
     ("yt-japasuta", "じゃぱすた（Let's study Japanese）", "UCq62LsItH2ADzfT4dnjtVIA,@japasuta", "じゃぱすた", "初級～中級",
      "日文老師まな全程用日文教 JLPT 文法、工作上用的日文和日常自然的說法。"),
+    ("yt-teppei", "Nihongo con Teppei", "UCH88l3_ltyJm67gAFzDFNRw,@nihongoconteppei", "Teppei", "初級～中級",
+     "鐵平老師用日文聊日常話題，跟聽力頁的「Nihongo con Teppei」是同一位（頻道說明連到同一個 Patreon）。"),
+    ("yt-sayurisaying", "Sayuri Saying", "UCqMY-cp1He6IAi1cIz-gX1g,@SayuriSaying", "Sayuri", "初級～中級",
+     "日文老師 Sayuri 和朋友用日文聊天，示範日常生活的對話。"),
+    ("yt-fumi", "Speak Japanese Naturally（Fumi）", "UCSbH_BPR_AoARW6RDYLlLog,@SpeakJapaneseNaturally", "Speak Japanese Naturally", "中級",
+     "Fumi 邊在日本各地散步邊用自然的日文聊天，可以順便看日本街景。"),
 ]
 ZV = 3  # 標題翻譯的版本：翻譯方式改了就加 1，全部重翻
 NAMES = re.compile(r"日本語の森|EASY JAPANESE PODCAST|Onomappu|Japanese Immersion with Asami|Japanese with Shun|Learn Japanese with Tanaka san|Haru no Nihongo|YUYU NIHONGO|Megumi|Japanese Podcast with Hana|Nihongo Hiyori|あかね的日本語教室", re.I)
