@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import names  # noqa: E402
 from zhcheck import simplified_chars  # noqa: E402
 
 D = Path(sys.argv[1])
@@ -159,7 +160,7 @@ if pi.exists():
                 for l in json.loads(f.read_text("utf-8"))["lines"]:
                     if l.get("rt"):  # 已經換來源重翻過，機器翻譯就只能到這樣
                         continue
-                    for pr in tr_check(l["ja"], l.get("zh", "")):
+                    for pr in tr_check(names.apply(s["id"], l["ja"])[0], l.get("zh", "")):
                         tr_bad.setdefault(f"聽力逐字稿：{pr.split(' ')[0]}", []).append(f"{s['id']}「{l.get('zh', '')[:20]}」")
 for name in ("lessons.json", "dialogs.json", "scenes.json"):
     fp = D / name

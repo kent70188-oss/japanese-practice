@@ -84,6 +84,30 @@ def test_furigana():
     assert annotate("{日本|にっぽん}へ行く") .startswith("{日本|にっぽん}"), "手寫的注音要保留"
 
 
+def test_names():
+    """聽力的主持人、節目名稱有固定翻法"""
+    import names
+
+    ids = {s["id"] for s in json.loads((DATA / "podcast" / "index.json").read_text("utf-8"))["shows"]}
+    assert set(names.TABLE) <= ids, "names.json 有不存在的節目"
+    assert names.apply("shun", "{日本語|にほんご}{教師|きょうし}のシュンです") == ("日本語教師のShunです", ["Shun"])
+    assert names.apply("shun", "シュント日本語ポッドキャスト")[1] == ["Japanese with Shun Podcast"]
+    assert names.apply("kimi", "キミが好き")[1] == [] and names.apply("sally", "シュンです")[1] == []
+    got = names.translate("shun", ["シュンと日本語ポッドキャスト、シュンです"], lambda xs: [x.replace("、", "，").replace("です", "") + "。" for x in xs])
+    assert got == ["Japanese with Shun Podcast，Shun。"]
+    line = {"ja": "シュンです", "zh": "我是舜。"}
+    assert names.todo("shun", line) and not names.todo("shun", {**line, "nv": names.VER["shun"]}) and not names.todo("shun", {**line, "zh": "我是 Shun。"})
+
+
+def test_bad_zh():
+    from core.translate import bad_zh
+
+    assert not bad_zh("ポッドキャストをよく聞きます", "我常聽Podcast。")
+    assert not bad_zh("youtubeの動画", "編輯 youtube 影片")
+    assert bad_zh("ワンプレイ100円です", "One play is 100 yen")
+    assert bad_zh("早く帰ってきてね", "早く帰ってきてね") and bad_zh("はず", "是 hazu")
+
+
 def test_js_units():
     r = subprocess.run(["node", str(ROOT / "tests" / "unit.mjs")], capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr

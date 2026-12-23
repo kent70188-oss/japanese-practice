@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 from core.translate import S, bad_zh, translate_many, tw  # noqa: E402
+import names  # noqa: E402
 from furigana import annotate  # noqa: E402
 
 # 節目（都確認過 RSS 公開、適合學習者、還在更新；見 MAINTAINING.md「聽力來源」）
@@ -324,7 +325,7 @@ def main():
             print(f"✗ {s['id']} {e['t'][:30]} 整集聽不到說話")
             continue
         lines = to_lines(segs)
-        zh = translate_many([l["ja"] for l in lines])
+        zh = names.translate(s["id"], [l["ja"] for l in lines], translate_many)
         for l, z in zip(lines, zh):
             l["zh"] = z
             l["ja"] = annotate(l["ja"])
@@ -345,17 +346,25 @@ def main():
                 continue
             raw = fp.read_text("utf-8")
             d = json.loads(raw)
-            # 沒翻的，和之前翻得不像中文、還沒重翻過的（rt＝已經換來源重翻過，翻不好也不再重翻）
-            miss = [l for l in d["lines"] if not l.get("zh") or (not l.get("rt") and bad_zh(l["ja"], l["zh"]))]
+            # 沒翻的，和之前翻得不像中文的（rt＝重翻過幾次，最多 2 次，翻不好也不再重翻）
+            miss = [l for l in d["lines"] if not l.get("zh") or (l.get("rt", 0) < 2 and bad_zh(names.apply(s["id"], l["ja"])[0], l["zh"]))]
             if miss and backfill >= BACKFILL_MAX:
                 miss = []
-            if miss:
-                backfill += len(miss)
-                plain = [re.sub(r"\{([^{}|]*)\|[^{}]*\}", r"\1", l["ja"]) for l in miss]
-                for l, z in zip(miss, translate_many(plain)):
-                    if l.get("zh"):
-                        l["rt"] = 1
-                    l["zh"] = z or l.get("zh", "")
+            backfill += len(miss)
+            # 主持人、節目名稱翻錯的（固定翻法在 names.json）：量不多，不受上面的句數限制
+            ids = {id(l) for l in miss}
+            named = [l for l in d["lines"] if id(l) not in ids and names.todo(s["id"], l)]
+            if miss or named:
+                time.sleep(0.5)  # 一集一集翻，中間也停一下，避免 Google 判定請求太多（429）
+            for l, z in zip(miss + named, names.translate(s["id"], [l["ja"] for l in miss + named], translate_many)):
+                src, must = names.apply(s["id"], l["ja"])
+                if l.get("zh") and bad_zh(src, l["zh"]):
+                    l["rt"] = l.get("rt", 0) + 1
+                elif l.get("zh") and not (z and names.has_all(must, z)):
+                    z = l["zh"]  # 重翻還是沒有正確名稱：留原本的
+                if z and must:
+                    l["nv"] = names.VER[s["id"]]
+                l["zh"] = z or l.get("zh", "")
             # 台灣用語表更新過的話，舊的翻譯也一起改
             for l in d["lines"]:
                 l["zh"] = tw(l.get("zh", ""), convert=False)

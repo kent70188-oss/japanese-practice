@@ -204,6 +204,7 @@ git pull --rebase && git push origin main
 - 2026-12-23 新增 Podcast：nozomi（anchor.fm/s/112a7c3b8）、akane（anchor.fm/s/1fe5323c，akanesenseijp.com 有文字稿）、konchi（anchor.fm/s/6cbdbe8）；影片：YUYU NIHONGO（UC8dWfySP_cKDMFj6aFfQbFA，來源：YUYU 的 Podcast RSS 的 link）、Megumi（@megumi.japanese，來源：她的 Podcast 說明）。NIHONGO CANDY 主要用英文講解，沒加。
 - 2026-12-23 新增 Podcast：amao（anchor.fm/s/412c0ec）、hiyori（anchor.fm/s/ec45f320）、shabe（anchor.fm/s/9fbf9b64）、hana（anchor.fm/s/f7f92958）；都是 Apple Podcasts 搜尋 API 查到，確認主要用日文講、最近有更新。網站欄位用 RSS 的 link。
 - 聽力標題人工修正：寫進 desktop/tools/tz_fix.json（集數 id → 中文標題），自動更新每次都會套用，不會被重翻蓋掉。逐字稿檔案（data/podcast/<節目>/<集>.json）直接改就好，自動更新不會重做已經做好的集數。
+- 主持人、節目名稱的固定翻法：desktop/tools/names.json（節目代號 → [日文寫法的正規表示式, 固定寫法]，AI 常聽錯的寫法也寫進去）。改了之後，下次自動更新只會重翻受影響、名稱不對的句子（每句的 nv 記對照表版本）。新增節目時一起加主持人的名字。
 - 2026-12-23 影片新增 Japanese Podcast with Hana（UCqRoGBcr5fESDTUf5n8kw4Q）、Nihongo Hiyori（@nihongohiyori）；頻道連結取自她們自己 Podcast RSS 的說明。
 - 2026-12-23 影片新增 あかね的日本語教室（@Akane-JapaneseClass：她 Podcast 說明裡的 YouTube 影片連結，用 YouTube oEmbed 查到作者頻道）、日本語を大切にしたい（@ganbare.nihongo：こんち Podcast RSS 的 link）。
 - 2026-12-23 新增 Podcast：mimi（anchor.fm/s/11794d35c）、iisaku（rss.buzzsprout.com/673871.rss）、oshaberi（anchor.fm/s/a5e437ac）。沒加：Midori の「へぇ」な日本語ラジオ、毎日の日本語（中日夾雜，日文語音辨識會亂掉）、Speak Japanese Naturally（中上級、每集 30 分鐘以上）。

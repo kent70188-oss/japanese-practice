@@ -87,6 +87,8 @@ def _mymemory(lines):
 
 
 PROVIDERS = [("Google", _gtx), ("Microsoft", _microsoft), ("MyMemory", _mymemory)]
+# 中文裡本來就會照寫英文的字，檢查「是不是沒翻成中文」時不算
+BRANDS = re.compile(r"podcasts?|youtube|instagram|spotify|patreon|netflix|facebook|substack|amazon music|apple|line|zoom|google|email|gmail|jlpt|n[1-5]\b", re.I)
 KANA = re.compile(r"[\u3040-\u309f\u30a0-\u30ff]")
 
 
@@ -96,6 +98,9 @@ def bad_zh(src, zh):
         return True
     if len(KANA.findall(zh)) > 2:
         return True
+    zh = BRANDS.sub("", zh)
+    if not zh.strip():
+        return False
     # 假名的字被翻成羅馬拼音（例如 はず → hazu）：原文沒有的英文字
     if not re.search(r"[A-Za-z]", src or "") and re.search(r"\b[a-z]{3,}\b", zh):
         return True
