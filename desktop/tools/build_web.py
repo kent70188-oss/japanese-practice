@@ -6,14 +6,28 @@ import hashlib
 import json
 import re
 import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-from core.version import VERSION  # noqa: E402
 
+# 手機版版本號（0.<n>）：App 內容跟上次推送的不一樣就自動加一；還沒推送前重建幾次都只加一次。電腦版的在 core/version.py
+VER = ROOT / "web_version.json"
+
+
+def web_version():
+    src = [p for d in ("renderer", "icons") for p in (ROOT / d).rglob("*") if p.is_file()] + [ROOT / "tools" / n for n in ("bridge_web.js", "web.css", "web_offline.js", "web_sw.js", "build_web.py")]
+    h = hashlib.sha1(b"".join(p.relative_to(ROOT).as_posix().encode() + p.read_bytes() for p in sorted(src))).hexdigest()[:10]
+    r = subprocess.run(["git", "show", "HEAD:./web_version.json"], cwd=ROOT, capture_output=True, text=True)
+    old = json.loads(r.stdout if r.returncode == 0 else VER.read_text("utf-8"))
+    n = old["n"] + (old["hash"] != h)
+    VER.write_text(json.dumps({"n": n, "hash": h}) + "\n", "utf-8")
+    return f"0.{n}"
+
+
+VERSION = web_version()
 out = Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=True)
 for item in (ROOT / "renderer").iterdir():
@@ -62,4 +76,4 @@ files = ["./"] + files
 digest = hashlib.sha1(b"".join((out / f).read_bytes() for f in files[1:])).hexdigest()[:10]
 sw = (ROOT / "tools" / "web_sw.js").read_text("utf-8").replace("__BUILD__", digest).replace("/*APP_FILES*/[]", json.dumps(files, ensure_ascii=False))
 (out / "sw.js").write_text(sw, "utf-8")
-print("App 檔案", len(files), "個；ok", out)
+print(f"v{VERSION}", "App 檔案", len(files), "個；ok", out)

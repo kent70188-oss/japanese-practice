@@ -197,3 +197,9 @@ def test_ex_audio_id_matches_js():
     assert len(expect) == 16
     if r.returncode == 0:
         assert r.stdout.strip() == expect
+
+
+def test_web_version_built():
+    """手機版的版本號：網站上的檔案要跟 web_version.json 一樣（改了 App 卻忘了重建會在這裡擋下來）"""
+    n = json.loads((ROOT / "web_version.json").read_text("utf-8"))["n"]
+    assert f"'v0.{n}（手機版" in (ROOT.parent / "bridge.js").read_text("utf-8")
