@@ -1,4 +1,4 @@
-// 唸日文：有 AI 語音檔（Kokoro 日文女聲，GitHub Actions 事先錄好放在 data/exsay/）就播語音檔，
+// 唸日文：有 AI 語音檔就播（GitHub Actions 事先錄好：data/say/ 是 VOICEVOX，data/exsay/ 是還沒重錄到的舊檔），
 // 沒有的句子才用手機／電腦內建的日文語音（iPhone 有 Kyoko、Otoya）
 import { plain, reading } from './ruby.js';
 import { data } from './store.js';
@@ -10,9 +10,10 @@ if (window.speechSynthesis) {
   speechSynthesis.addEventListener?.('voiceschanged', load);
 }
 /** 有沒有可以用的日文發音（AI 語音檔或裝置內建語音） */
-export const hasJaVoice = () => load().length > 0 || !!exAudio?.size;
-let rate = 0.9;
-export const setRate = (r) => (rate = Number(r) || 0.9);
+export const hasJaVoice = () => load().length > 0 || exAudio.size > 0;
+// 語速：1 是正常，設定 → 語音速度
+let speed = 1;
+export const setSpeed = (v) => (speed = Math.min(1.5, Math.max(0.5, Number(v) || 1)));
 
 // AI 語音檔的編號：去掉注音後文字的 FNV-1a 64 位元雜湊（要跟 tools/ex_audio.py 一樣）
 export function exId(s) {
@@ -20,26 +21,25 @@ export function exId(s) {
   for (const b of new TextEncoder().encode(s)) h = ((h ^ BigInt(b)) * 0x100000001b3n) & 0xffffffffffffffffn;
   return h.toString(16).padStart(16, '0');
 }
-let exAudio = null;
+let exAudio = new Map(); // 編號 → 資料夾
 let player = null;
 // 語音檔放在手機版網站上；電腦版有網路時直接播網站上的檔案，沒網路才用內建語音
 const SITE = 'https://kent70188-oss.github.io/japanese-practice/';
 const base = () => (window.JP_WEB ? '' : SITE);
-export const loadExAudio = () =>
-  (window.JP_WEB ? Promise.resolve(data('exsay/index.json', null)) : fetch(SITE + 'data/exsay/index.json').then((r) => (r.ok ? r.json() : null)))
-    .then((j) => (exAudio = j ? new Set(j) : null))
-    .catch(() => {});
+const list = (dir) => (window.JP_WEB ? data(`${dir}/index.json`, null) : fetch(`${SITE}data/${dir}/index.json`).then((r) => (r.ok ? r.json() : null))).catch(() => null);
+export async function loadExAudio() {
+  const [old, now] = await Promise.all([list('exsay'), list('say')]);
+  exAudio = new Map([...(old || []).map((i) => [i, 'exsay']), ...(now || []).map((i) => [i, 'say'])]);
+}
 
 function playClip(id) {
   window.speechSynthesis?.cancel();
   player ||= new Audio();
-  player.src = `${base()}data/exsay/${id}.mp3`;
-  // 跟「設定 → 發音速度」一樣放慢（音調不變），最慢 0.75 倍，太慢聲音會不自然
-  const r = Math.min(1.2, Math.max(0.75, rate / 0.9));
+  player.src = `${base()}data/${exAudio.get(id)}/${id}.mp3`;
   player.preservesPitch = true;
-  player.webkitPreservesPitch = true;
-  player.defaultPlaybackRate = r;
-  player.playbackRate = r;
+  player.webkitPreservesPitch = true; // 變慢變快時音調不變
+  player.defaultPlaybackRate = speed;
+  player.playbackRate = speed;
   return player.play();
 }
 
@@ -49,7 +49,7 @@ function tts(say) {
   synth.cancel();
   const u = new SpeechSynthesisUtterance(say);
   u.lang = 'ja-JP';
-  u.rate = rate;
+  u.rate = speed * 0.9;
   const v = voices.find((x) => /Kyoko|O-ren|Nanami|Haruka|Google/i.test(x.name)) || voices[0];
   if (v) u.voice = v;
   synth.speak(u);
@@ -64,7 +64,7 @@ export function speak(text, o = {}) {
   if (!text) return false;
   const say = o.word ? reading(text) : plain(text);
   const id = exId(say.trim());
-  if (exAudio?.has(id)) {
+  if (exAudio.has(id)) {
     player?.pause();
     playClip(id).catch(() => tts(say));
     return true;

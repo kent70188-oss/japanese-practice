@@ -173,6 +173,19 @@ def test_scenes():
         assert not errs, errs
 
 
+def test_ex_audio_reading():
+    """AI 語音：核對讀音用的轉換；五十音和教學例句都排在最前面"""
+    import ex_audio as ea
+
+    assert ea.norm("きゅう") != ea.norm("きう") and ea.norm("おとうさん") == ea.norm("オトーサン") and ea.norm("せんせい") == ea.norm("センセー")
+    assert ea.norm("は") != ea.norm("わ") and ea.norm("きょうは", True) == ea.norm("キョーワ", True)
+    its = ea.items(DATA)
+    assert [x[0] for x in its[:3]] == ["あ", "い", "う"] and len({x[0] for x in its}) == len(its)
+    assert ("こんびに", "こんびに", "コンビニ") in its
+    done = set(json.loads((DATA / "say" / "index.json").read_text("utf-8")))
+    assert {ea.ex_id(k) for k in list(ea.KANA) + ea.YOON} <= done, "五十音要全部錄好"
+
+
 def test_ex_audio_id_matches_js():
     import ex_audio
 

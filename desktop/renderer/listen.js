@@ -16,6 +16,8 @@ const twTime = (s) => {
   const d = new Date(s.replace(/T(\d\d:\d\d)Z$/, 'T$1:00Z'));
   return isNaN(d) ? s : d.toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 };
+// 節目的播放速度（播放器和設定頁共用）
+export const LISTEN_RATES = [0.6, 0.75, 0.85, 1, 1.1, 1.25, 1.5];
 const dlabel = (d) => (d ? d.replace(/-/g, '/') : '');
 
 export async function podIndex() {
@@ -132,7 +134,7 @@ function playerHtml() {
     <div class="pod-ctl"><button class="btn" data-pod="back10">倒退 10 秒</button>
     <button class="pod-pp" data-pod="pp" aria-label="${P.audio.paused ? '播放' : '暫停'}"><span class="ic">${icon(P.audio.paused ? 'play' : 'pause')}</span></button>
     <span class="pod-time" id="pod-time">${fmt(P.audio.currentTime)}</span>
-    <label class="au-rate">速度<select class="pick" id="pod-rate">${[0.75, 0.85, 1, 1.1, 1.25].map((r) => `<option value="${r}" ${Math.abs(r - P.audio.playbackRate) < 0.01 ? 'selected' : ''}>${r}×</option>`).join('')}</select></label></div>`;
+    <label class="au-rate">速度<select class="pick" id="pod-rate">${LISTEN_RATES.map((r) => `<option value="${r}" ${Math.abs(r - P.audio.playbackRate) < 0.01 ? 'selected' : ''}>${r}×</option>`).join('')}</select></label></div>`;
 }
 
 // ---------- 逐字稿 ----------
@@ -443,6 +445,9 @@ export async function listenClick(e, root) {
   }
   return false;
 }
+
+/** 設定頁改了節目速度：正在播的馬上變 */
+export const setListenRate = (r) => P.audio && (P.audio.playbackRate = r);
 
 // 拖動進度、改速度
 export async function listenChange(e) {

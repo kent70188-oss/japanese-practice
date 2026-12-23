@@ -156,6 +156,37 @@ const T = [
     ok((await p.$$('.yt-card')).length === 1 && (await p.$$('.vid-chans')).length === 1, '影片：同時重畫兩次，內容不會出現兩份');
     return p;
   },
+  async function speed() {
+    const hits = [];
+    const p = await open({ settings: { rate: 0.7 } }, 'settings', async (x) => {
+      await x.route('**/data/{say,exsay}/*.mp3', (r) => (hits.push(r.request().url()), r.fulfill(part(r.request().headers().range))));
+      await x.addInitScript(() => {
+        const play = HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play = function () {
+          window.lastAudio = this;
+          return play.call(this);
+        };
+      });
+    });
+    await p.waitForSelector('#s-speed');
+    ok((await p.inputValue('#s-speed')) === '0.75', '語速：舊版選「慢」的換成 0.75 倍');
+    await p.click('[data-sp="-0.05"]');
+    await p.waitForTimeout(200);
+    ok((await p.textContent('#s-speed-t')).startsWith('0.7 倍') && (await p.evaluate(() => JSON.parse(localStorage.getItem('jp-settings')).speed)) === 0.7, '語速：按「－」慢一點，有存起來');
+    await p.selectOption('#s-listen', '1.25');
+    await p.waitForTimeout(200);
+    ok((await p.evaluate(() => JSON.parse(localStorage.getItem('jp-settings')).listenRate)) === 1.25, '語速：聽力節目的速度也能在設定改');
+    await go(p, 'kana', 800);
+    await p.click('[data-say="は"]');
+    await p.waitForTimeout(500);
+    ok(/\/data\/say\//.test(hits[0]) && (await p.evaluate(() => window.lastAudio.playbackRate)) === 0.7, `五十音：播新錄的語音、照設定的語速（${hits[0]?.split('/').slice(-2)[0]}）`);
+    await p.reload();
+    await go(p, 'settings', 600);
+    ok((await p.inputValue('#s-speed')) === '0.7', '語速：重新打開還在');
+    await p.click('#s-speed-1');
+    ok((await p.textContent('#s-speed-t')) === '1 倍（正常）', '語速：可以恢復正常');
+    return p;
+  },
 ];
 await Promise.all(T.map(async (t) => {
   try {

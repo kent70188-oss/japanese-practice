@@ -35,5 +35,9 @@ export async function data(path, fallback = null) {
   return v ?? fallback;
 }
 
-const DEFAULT_SETTINGS = { theme: 'system', newPerDay: 15, maxReview: 60, furigana: 'all', rate: 0.9, thinkFirst: true };
-export const settings = async () => ({ ...DEFAULT_SETTINGS, ...(await get('settings', {})) });
+const DEFAULT_SETTINGS = { theme: 'system', newPerDay: 15, maxReview: 60, furigana: 'all', speed: 1, listenRate: 1, thinkFirst: true };
+export async function settings() {
+  const s = await get('settings', {});
+  // 舊版的「發音速度」只有慢 0.7／稍慢 0.9／正常 1，選過「慢」的換成 0.75 倍
+  return { ...DEFAULT_SETTINGS, ...(s.rate === 0.7 ? { speed: 0.75 } : {}), ...s };
+}

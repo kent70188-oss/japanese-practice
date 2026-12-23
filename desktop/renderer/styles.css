@@ -94,6 +94,9 @@ h3, .sub { font: 600 15px/22px var(--font); margin: 18px 0 6px; }
 .search input { width: 100%; padding: 0 12px 0 38px; border: 1px solid var(--stroke); border-bottom-color: var(--stroke-strong); background: var(--card); font-size: 16px; }
 select { padding: 4px 8px; border: 1px solid var(--stroke); background: var(--card); }
 .row-f { display: flex; align-items: center; gap: 10px; margin: 8px 0; flex-wrap: wrap; }
+.speed-row { display: flex; align-items: center; gap: 12px; }
+.speed-row .btn { min-width: 44px; justify-content: center; }
+.speed-row input { flex: 1; min-width: 0; height: 32px; accent-color: var(--accent); }
 .wrap { flex-wrap: wrap; }
 
 /* ---------- 假名注音 ---------- */

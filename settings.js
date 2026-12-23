@@ -2,7 +2,8 @@
 import * as store from './store.js';
 import { makeCloud } from './cloud.js';
 import { setFuriganaMode, rubyHtml } from './ruby.js';
-import { setRate, speak, hasJaVoice } from './speak.js';
+import { setSpeed, speak, hasJaVoice } from './speak.js';
+import { LISTEN_RATES, setListenRate } from './listen.js';
 import { today } from './srs.js';
 import { $, esc, toast, icon, applyTheme } from './ui.js';
 
@@ -27,6 +28,14 @@ export async function renderSettings(root) {
     <div class="seg" id="s-theme">${[['system', window.JP_WEB ? '跟隨手機' : '跟隨 Windows'], ['light', '亮色'], ['dark', '深色']].map(([v, t]) => `<button data-theme-v="${v}" class="${st.theme === v ? 'on' : ''}">${t}</button>`).join('')}</div>
   </section>
   <section class="card">
+    <h2>語音速度</h2>
+    <p class="muted small">五十音、教學、單字、例句、情境對話、字典：</p>
+    <div class="speed-row"><button class="btn" data-sp="-0.05" aria-label="慢一點">－</button><input type="range" id="s-speed" min="0.5" max="1.5" step="0.05" value="${st.speed}" aria-label="語音速度"><button class="btn" data-sp="0.05" aria-label="快一點">＋</button></div>
+    <div class="row-f"><b id="s-speed-t"></b><button class="btn subtle" id="s-test"><span class="ic">${icon('speaker')}</span>試聽</button><button class="btn subtle" id="s-speed-1">恢復正常</button></div>
+    <label class="row-f">聽力節目 <select id="s-listen">${LISTEN_RATES.map((v) => `<option value="${v}" ${v === st.listenRate ? 'selected' : ''}>${v} 倍</option>`).join('')}</select></label>
+    <p class="muted small" id="s-voice"></p>
+  </section>
+  <section class="card">
     <h2>每日單字</h2>
     <label class="row-f">每天新字數 <select id="s-new">${[5, 10, 15, 20, 25, 30, 40].map((n) => `<option ${n === st.newPerDay ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label class="row-f">每天複習最多 <select id="s-rev">${[30, 45, 60, 80, 100].map((n) => `<option ${n === st.maxReview ? 'selected' : ''}>${n}</option>`).join('')}</select> 題</label>
@@ -37,11 +46,6 @@ export async function renderSettings(root) {
     <div class="seg" id="s-furi">${[['all', '全部顯示'], ['hard', '只顯示難字'], ['none', '全部不顯示']].map(([v, t]) => `<button data-furi="${v}" class="${st.furigana === v ? 'on' : ''}">${t}</button>`).join('')}</div>
     <p class="jp sample" lang="ja">${rubyHtml('{毎日|まいにち}、{日本語|にほんご}を{勉強|べんきょう}しています。')}</p>
     <p class="muted small">「難字」是 N5 程度以外的漢字。測驗題目裡的單字一律顯示讀音。</p>
-  </section>
-  <section class="card">
-    <h2>發音</h2>
-    <label class="row-f">速度 <select id="s-rate">${[[0.7, '慢'], [0.9, '稍慢'], [1, '正常']].map(([v, t]) => `<option value="${v}" ${v === st.rate ? 'selected' : ''}>${t}</option>`).join('')}</select> <button class="btn subtle" id="s-test"><span class="ic">${icon('speaker')}</span>試聽</button></label>
-    <p class="muted small" id="s-voice"></p>
   </section>
   ${window.JP_WEB ? `<section class="card">
     <h2>離線使用</h2>
@@ -68,9 +72,26 @@ export async function renderSettings(root) {
   };
   $('#s-new', root).onchange = (e) => save({ newPerDay: Number(e.target.value) });
   $('#s-rev', root).onchange = (e) => save({ maxReview: Number(e.target.value) });
-  $('#s-rate', root).onchange = (e) => {
-    setRate(e.target.value);
-    save({ rate: Number(e.target.value) });
+  const range = $('#s-speed', root);
+  const showSpeed = () => {
+    const v = Number(range.value);
+    range.style.setProperty('--p', `${(v - 0.5) * 100}%`);
+    $('#s-speed-t', root).textContent = `${v} 倍${v === 1 ? '（正常）' : v < 1 ? '（比較慢）' : '（比較快）'}`;
+  };
+  const changeSpeed = (v) => {
+    range.value = v;
+    setSpeed(range.value);
+    showSpeed();
+    return save({ speed: Number(range.value) });
+  };
+  showSpeed();
+  range.oninput = showSpeed;
+  range.onchange = () => changeSpeed(range.value);
+  root.querySelectorAll('[data-sp]').forEach((b) => (b.onclick = () => changeSpeed(Number(range.value) + Number(b.dataset.sp))));
+  $('#s-speed-1', root).onclick = () => changeSpeed(1);
+  $('#s-listen', root).onchange = (e) => {
+    setListenRate(Number(e.target.value));
+    save({ listenRate: Number(e.target.value) });
   };
   $('#s-test', root).onclick = () => speak('{日本語|にほんご}を{勉強|べんきょう}しています。');
   $('#s-theme', root).onclick = (e) => {

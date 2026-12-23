@@ -2,7 +2,7 @@
 import * as store from './store.js';
 import { $, esc, toast, icon, fillIcons, applyTheme, ring } from './ui.js';
 import { setFuriganaMode } from './ruby.js';
-import { speak, setRate, loadExAudio } from './speak.js';
+import { speak, setSpeed, loadExAudio } from './speak.js';
 import { renderQuiz, quizClick, todayStatus } from './quiz.js';
 import { renderLessons, renderLesson, renderKana, renderDrill, renderReview, lessonsClick, lessonsListClick, lessons } from './lessons.js';
 import { renderDict, renderWord, clickBook } from './dict.js';
@@ -291,7 +291,7 @@ async function start() {
   applyTheme(st.theme);
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', async () => applyTheme((await store.settings()).theme));
   setFuriganaMode(st.furigana);
-  setRate(st.rate);
+  setSpeed(st.speed);
   loadExAudio();
   fillIcons(document);
   document.addEventListener('click', onClick);

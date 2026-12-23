@@ -31,7 +31,10 @@
   async function packs() {
     const idx = await fetch(url('podcast/index.json'), { cache: 'no-cache' }).then((r) => r.json());
     const ex = await fetch(url('exsay/index.json'), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const exIds = ex ? (Array.isArray(ex) ? ex : ex.ids || Object.keys(ex)) : [];
+    const say = await fetch(url('say/index.json'), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    // 新錄的（say）優先，還沒重錄到的才存舊檔（exsay）
+    const sayIds = new Set(say || []);
+    const exFiles = [...[...sayIds].map((id) => `say/${id}.mp3`), ...(ex || []).filter((id) => !sayIds.has(id)).map((id) => `exsay/${id}.mp3`)];
     const cov = await fetch(url('podcast/covers.json'), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
     const tr = Object.values(cov).map((c) => `podcast/covers/${c.f}`); // 節目封面跟逐字稿一起存
     const nCov = tr.length;
@@ -43,10 +46,10 @@
       for (const e of ready.slice(0, n)) if (e.audio) audio.push({ show: s.id, title: s.title, url: e.audio });
     }
     return [
-      { id: 'base', name: '教學、單字、常用字典和例句', desc: '常用字查得到、例句看得到', files: ['n5.json', 'lessons.json', 'dialogs.json', 'scenes.json', 'podcast/index.json', 'exsay/index.json', ...range('dict'), ...range('ex')], size: 16e6 },
+      { id: 'base', name: '教學、單字、常用字典和例句', desc: '常用字查得到、例句看得到', files: ['n5.json', 'lessons.json', 'dialogs.json', 'scenes.json', 'podcast/index.json', 'exsay/index.json', 'say/index.json', ...range('dict'), ...range('ex')], size: 16e6 },
       { id: 'tr', name: '聽力逐字稿和翻譯', desc: `${tr.length - nCov} 集的日文逐字稿、中文翻譯、注音`, files: tr, size: 6e6 },
       { id: 'dictx', name: '完整字典', desc: '比較少見的字也查得到', files: range('dictx'), size: 67e6 },
-      { id: 'exsay', name: '例句 AI 語音', desc: `${exIds.length} 句例句、教學句子的 AI 發音`, files: exIds.map((id) => `exsay/${id}.mp3`), size: 230e6 },
+      { id: 'exsay', name: '例句 AI 語音', desc: `${exFiles.length} 句五十音、單字、例句的 AI 發音`, files: exFiles, size: 230e6 },
       { id: 'audio', name: 'Podcast 音檔', desc: n ? `每個節目${n >= 99 ? '的全部集數' : `最新 ${n} 集`}（約 5～15 MB 一集）` : '不下載', files: audio, size: audio.length * 8e6, audio: true },
     ];
   }
@@ -179,6 +182,9 @@
         };
         await Promise.all(p.audio ? [worker(), worker()] : [worker(), worker(), worker(), worker(), worker(), worker()]);
       }
+      // 已經換成新錄音的舊語音刪掉，省手機空間
+      const dc = await caches.open(DATA);
+      for (const u of [...got]) if (u.includes('/data/exsay/') && got.has(u.replace('/exsay/', '/say/')) && u.endsWith('.mp3')) await dc.delete(u), got.delete(u);
       // 音檔只留每個節目最新幾集，舊的刪掉，不要越存越多
       const keep = new Set((ps.find((p) => p.audio)?.files || []).map((a) => new Request(a.url).url));
       const ac = await caches.open(AUDIO);

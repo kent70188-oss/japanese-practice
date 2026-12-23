@@ -1,10 +1,10 @@
-name: 例句 AI 語音（Kokoro 日文）
+name: 例句 AI 語音（VOICEVOX）
 on:
   push:
     branches: [main]
     paths: ['.github/workflows/ex-audio.yml', 'desktop/tools/ex_audio.py', 'data/ex/**', 'data/lessons.json', 'data/dialogs.json', 'data/scenes.json', 'data/n5.json']
   schedule:
-    - cron: '47 * * * *'   # 每小時（要錄的很多，約 2～3 天錄完；之後每次只錄新增的）
+    - cron: '47 * * * *'   # 每小時（之後每次只錄新增的）
   workflow_dispatch:
 permissions:
   contents: write
@@ -37,27 +37,38 @@ jobs:
         run: |
           if python desktop/tools/ex_audio.py data --check; then echo todo=1 >> $GITHUB_OUTPUT; else echo todo=0 >> $GITHUB_OUTPUT; fi
       - if: steps.chk.outputs.todo == '1'
-        run: sudo apt-get update -q && sudo apt-get install -y -q espeak-ng ffmpeg && pip install -q "kokoro>=0.9" "misaki[ja]" soundfile numpy && python -m unidic download || true
+        name: 安裝 VOICEVOX（官方 GitHub 下載）
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+          mkdir -p /tmp/vv && cd /tmp/vv
+          V=https://github.com/VOICEVOX
+          curl -sSfL --retry 3 -O $V/voicevox_core/releases/download/0.16.2/voicevox_core-0.16.2-cp310-abi3-manylinux_2_34_x86_64.whl
+          curl -sSfL --retry 3 -O $V/voicevox_vvm/releases/download/0.16.0/3.vvm
+          curl -sSfL --retry 3 $V/onnxruntime-builder/releases/download/voicevox_onnxruntime-1.17.3/voicevox_onnxruntime-linux-x64-1.17.3.tgz | tar xz
+          curl -sSfL --retry 3 https://github.com/r9y9/open_jtalk/releases/download/v1.11.1/open_jtalk_dic_utf_8-1.11.tar.gz | tar xz
+          pip install -q ./voicevox_core-*.whl
       - if: steps.chk.outputs.todo == '1'
         run: python desktop/tools/ex_audio.py data --minutes 55
+        env:
+          VOICEVOX_DIR: /tmp/vv
       - if: steps.chk.outputs.todo == '1'
         name: 存檔
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          n=$(git ls-files --others --exclude-standard data/exsay | grep -c '\.mp3$' || true)
+          n=$(git ls-files --others --exclude-standard data/say | grep -c '\.mp3$' || true)
           if [ "${n:-0}" -gt 0 ]; then python desktop/tools/updates_log.py data add exsay "例句 AI 語音：新錄好 $n 句的發音" && git add data/updates; fi
-          git add data/exsay
+          git add data/say
           git diff --cached --quiet && exit 0
-          git commit -qm "例句 AI 語音（$(python3 -c 'import json;print(len(json.load(open("data/exsay/index.json"))))') 句）"
+          git commit -qm "例句 AI 語音（$(python3 -c 'import json;print(len(json.load(open("data/say/index.json"))))') 句）"
           for i in 1 2 3 4 5; do
             git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
             git rebase --abort 2>/dev/null || true
-            git show HEAD:data/exsay/index.json > /tmp/mine.json
+            git show HEAD:data/say/index.json > /tmp/mine.json
             git fetch -q origin main && git reset -q origin/main
             git diff --name-only --diff-filter=D | xargs -r git checkout --
-            git show origin/main:data/exsay/index.json > /tmp/theirs.json 2>/dev/null || echo '[]' > /tmp/theirs.json
-            python3 -c "import json;t=set(json.load(open('/tmp/theirs.json')))|set(json.load(open('/tmp/mine.json')));json.dump(sorted(t),open('data/exsay/index.json','w'))"
-            git add data/exsay && git commit -qm "例句 AI 語音（合併）" || true
+            git show origin/main:data/say/index.json > /tmp/theirs.json 2>/dev/null || echo '[]' > /tmp/theirs.json
+            python3 -c "import json;t=set(json.load(open('/tmp/theirs.json')))|set(json.load(open('/tmp/mine.json')));json.dump(sorted(t),open('data/say/index.json','w'))"
+            git add data/say && git commit -qm "例句 AI 語音（合併）" || true
             sleep 10
           done; exit 1
