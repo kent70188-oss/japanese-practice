@@ -723,9 +723,26 @@ a.btn, .chcard, .lp-card, .ws-mode, .rd-tool { -webkit-tap-highlight-color: tran
 .pod-ja { font-size: 14px; color: var(--text-2); }
 .pod-badge { font-size: 12px; }
 
+/* 節目封面：節目列、節目卡、每一集的播放鈕、單集頁 */
+.cov { flex: none; display: grid; place-items: center; object-fit: cover; background: var(--accent-soft); color: var(--accent); }
+.cov .ic { width: 55%; height: 55%; }
+.cov-s { width: 36px; height: 36px; border-radius: 50%; }
+.cov-m { width: 52px; height: 52px; border-radius: 14px; }
+.cov-l { width: 76px; height: 76px; border-radius: 18px; }
+.pod-strip button { gap: 8px; padding-left: 8px; text-align: left; }
+.pod-head-t, .ep-top { display: flex; align-items: center; gap: 14px; }
+.pod-head-t { margin-bottom: 8px; }
+.pod-head-t > div { flex: 1; min-width: 0; }
+.pod-head-t .vid-meta { margin: 0; }
+.pod-play { position: relative; width: 64px; height: 64px; padding: 0; overflow: hidden; }
+.pod-play .cov-ep { width: 100%; height: 100%; }
+.pod-play > .ic { position: absolute; right: 4px; bottom: 4px; width: 28px; height: 28px; padding: 6px; border-radius: 50%; background: var(--accent); color: var(--on-accent); box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+
 /* 聽力：一集一頁 */
 .ep-back { max-width: 100%; }
 .ep-back span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ep-top { margin: 14px 0 6px; }
+.ep-top .ep-title { flex: 1; min-width: 0; margin: 0; }
 .ep-title { font: 800 25px/1.35 var(--font-display); margin: 14px 0 6px; overflow-wrap: anywhere; }
 .ep-actions { margin: 14px 0; }
 .ep-actions .btn { width: 100%; height: 56px; }

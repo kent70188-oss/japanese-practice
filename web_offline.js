@@ -32,7 +32,9 @@
     const idx = await fetch(url('podcast/index.json'), { cache: 'no-cache' }).then((r) => r.json());
     const ex = await fetch(url('exsay/index.json'), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const exIds = ex ? (Array.isArray(ex) ? ex : ex.ids || Object.keys(ex)) : [];
-    const tr = [];
+    const cov = await fetch(url('podcast/covers.json'), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+    const tr = Object.values(cov).map((c) => `podcast/covers/${c.f}`); // 節目封面跟逐字稿一起存
+    const nCov = tr.length;
     const audio = [];
     const n = settings().eps;
     for (const s of idx.shows) {
@@ -42,7 +44,7 @@
     }
     return [
       { id: 'base', name: '教學、單字、常用字典和例句', desc: '常用字查得到、例句看得到', files: ['n5.json', 'lessons.json', 'dialogs.json', 'scenes.json', 'podcast/index.json', 'exsay/index.json', ...range('dict'), ...range('ex')], size: 16e6 },
-      { id: 'tr', name: '聽力逐字稿和翻譯', desc: `${tr.length} 集的日文逐字稿、中文翻譯、注音`, files: tr, size: 6e6 },
+      { id: 'tr', name: '聽力逐字稿和翻譯', desc: `${tr.length - nCov} 集的日文逐字稿、中文翻譯、注音`, files: tr, size: 6e6 },
       { id: 'dictx', name: '完整字典', desc: '比較少見的字也查得到', files: range('dictx'), size: 67e6 },
       { id: 'exsay', name: '例句 AI 語音', desc: `${exIds.length} 句例句、教學句子的 AI 發音`, files: exIds.map((id) => `exsay/${id}.mp3`), size: 230e6 },
       { id: 'audio', name: 'Podcast 音檔', desc: n ? `每個節目最新 ${n >= 99 ? '全部' : n + ' 集'}（約 5～15 MB 一集）` : '不下載', files: audio, size: audio.length * 8e6, audio: true },
@@ -137,7 +139,7 @@
         remember();
       }
       // 聽力清單、單字表常常更新：每次都重新存最新版
-      for (const f of ['podcast/index.json', 'lessons.json', 'dialogs.json', 'scenes.json', 'dict-version.json', 'videos-yt.json', 'updates/content.json', 'updates/podcast.json', 'updates/videos.json', 'updates/exsay.json', 'updates/dict.json']) {
+      for (const f of ['podcast/index.json', 'podcast/covers.json', 'lessons.json', 'dialogs.json', 'scenes.json', 'dict-version.json', 'videos-yt.json', 'updates/content.json', 'updates/podcast.json', 'updates/videos.json', 'updates/exsay.json', 'updates/dict.json']) {
         const r = await fetch(url(f), { cache: 'no-cache' }).catch(() => null);
         if (r?.ok) await (await caches.open(DATA)).put(url(f), r), got.add(url(f)), remember();
       }

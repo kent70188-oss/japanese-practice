@@ -409,12 +409,23 @@ await p.waitForTimeout(400);
 ok((await p.$$('.pod-ep')).length > 0, '聽力：換節目後有集數卡片');
 await p.click(`[data-podf="${shows[0]}"]`);
 await p.waitForTimeout(400);
+{
+  const c = await p.evaluate(async () => {
+    const idx = await (await fetch('data/podcast/index.json')).json();
+    const r = await fetch('data/podcast/covers.json');
+    const cov = r.ok ? await r.json() : {};
+    const img = document.querySelector('.pod-head img.cov');
+    return { shows: idx.shows.length, have: idx.shows.filter((s) => cov[s.id]).length, img: !!img && img.naturalWidth > 0, cards: document.querySelectorAll('.pod-ep .cov').length };
+  });
+  ok(c.have >= c.shows * 0.9 && c.img && c.cards > 0, `聽力：節目有封面圖片（${c.have}／${c.shows}）`);
+}
 const trs = await p.$$('.pod-info');
 ok(trs.length > 0, `聽力有可以看逐字稿的集數（${trs.length}）`);
 if (trs.length) {
   await trs[0].click();
   await p.waitForSelector('.tr-line');
   await sane('聽力：逐字稿');
+  ok(await p.$('.ep-top .cov'), '單集頁有節目封面');
   ok((await p.$$('.tr-line')).length > 5, '有逐字稿');
   ok((await p.evaluate(() => location.hash.startsWith('#ep/'))) && !(await p.$('.pod-list')) && (await p.$('.ep-back')), '點標題：打開整頁的單集頁，有返回按鈕');
   await p.click('[data-trmode="ja"]');

@@ -54,6 +54,8 @@ python3 tools/build_web.py ..             # 建手機版到倉庫根目錄
 
 版面照英文練習：程度晶片 → 左右滑的節目列（`data-podf`）→ 上次聽到 → 集數卡片（左邊播放、點標題打開那一集）。`#listen`、`#show/<節目>` 是清單；`#ep/<節目>/<集>` 是一集一頁：逐字稿和大按鈕工具列，播放器固定在下面。在聽力頁內換節目、開逐字稿不換網址，播放不中斷；換到別的頁面也繼續播，最上面出現播放列（#mini-player，跟英文練習一樣），按 ✕ 或往上滑才停止。
 
+節目封面：`tools/podcast_covers.py` 讀 RSS 的官方封面縮成 240 寬，存 `data/podcast/covers/` 和 `covers.json`（covers.yml 在節目清單改變時跑，update.yml 每小時補缺的）。沒有封面的節目顯示耳機圖示。
+
 ## 手機版離線（desktop/tools/web_offline.js、web_sw.js）
 
 - 打開 App 4 秒後在背景自動下載（設定可關）。依序五包：教學／單字／常用字典／例句（約 16 MB）→ 聽力逐字稿（約 6 MB）→ 完整字典（約 67 MB）→ 例句 AI 語音（約 230 MB）→ Podcast 音檔（每個節目最新 N 集，預設 3 集）。

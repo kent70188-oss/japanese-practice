@@ -22,6 +22,14 @@ export async function podIndex() {
   return store.data('podcast/index.json', { shows: [] });
 }
 
+// 節目封面小圖（podcast_covers.py 縮好的）；還沒有圖或載不到就顯示耳機圖示
+let COV = {};
+const noCover = (cls) => `<span class="cov ${cls}" aria-hidden="true"><span class="ic">${icon('headphones')}</span></span>`;
+const cover = (id, cls) => (COV[id]?.f ? `<img class="cov ${cls}" loading="lazy" alt="" src="data/podcast/covers/${esc(COV[id].f)}">` : noCover(cls));
+document.addEventListener('error', (e) => {
+  if (e.target.matches?.('img.cov')) e.target.outerHTML = noCover(e.target.className.replace('cov ', ''));
+}, true);
+
 // 程度篩選：零基礎先聽初級的比較不會挫折
 const LEVELS = { beginner: ['初級', 'N5～N4'], mid: ['初級', 'N5～N4', '初中級', 'N4～N3'] };
 const inLevel = (s, lv) => !LEVELS[lv] || LEVELS[lv].includes(s.level);
@@ -29,6 +37,7 @@ const inLevel = (s, lv) => !LEVELS[lv] || LEVELS[lv].includes(s.level);
 // ---------- 節目頁：程度 → 左右滑的節目列 → 集數；點一集就整頁打開那一集 ----------
 export async function renderListen(root, sid, eid) {
   const idx = (IDX = await podIndex());
+  COV = (await store.data('podcast/covers.json', {})) || {};
   const st = await store.settings();
   Object.assign(L, { mode: st.listenMode || 'both', size: st.listenSize || 18 });
   const pos = await store.get('listen', {});
@@ -49,9 +58,9 @@ export async function renderListen(root, sid, eid) {
 
   root.innerHTML = `<header class="page-head"><h1>聽力</h1></header>
     <div class="m-lgroups lv-chips" role="group" aria-label="程度">${[['beginner', '初級'], ['mid', '初級＋初中級'], ['all', '全部']].map(([v, n]) => `<button data-lslv="${v}" aria-pressed="${lv === v}">${n}<span class="count">${idx.shows.filter((x) => inLevel(x, v)).length}</span></button>`).join('')}</div>
-    ${shows.length ? `<div class="m-lgroups pod-strip" role="group" aria-label="選擇節目（可以左右滑）">${shows.map((x) => `<button data-podf="${esc(x.id)}" aria-pressed="${x.id === L.sid}"><span class="cn"><b>${esc(x.title.replace(/（.*?）|【.*?】/g, ''))}</b><small>${esc(x.level)}</small></span></button>`).join('')}</div>` : ''}
+    ${shows.length ? `<div class="m-lgroups pod-strip" role="group" aria-label="選擇節目（可以左右滑）">${shows.map((x) => `<button data-podf="${esc(x.id)}" aria-pressed="${x.id === L.sid}">${cover(x.id, 'cov-s')}<span class="cn"><b>${esc(x.title.replace(/（.*?）|【.*?】/g, ''))}</b><small>${esc(x.level)}</small></span></button>`).join('')}</div>` : ''}
     ${s ? `${resumeHtml(idx, s, pos)}
-    <section class="card pod-head"><h2>${esc(s.title)}</h2><p class="vid-meta"><span>${esc(s.level)}</span><span>${s.eps.length} 集</span></p><p class="pod-desc">${esc(s.zh)}</p>${s.site ? `<a class="btn sm" href="${esc(s.site)}" target="_blank" rel="noopener" data-open="${esc(s.site)}">節目網站</a>` : ''}</section>
+    <section class="card pod-head"><div class="pod-head-t">${cover(s.id, 'cov-l')}<div><h2>${esc(s.title)}</h2><p class="vid-meta"><span>${esc(s.level)}</span><span>${s.eps.length} 集</span></p></div></div><p class="pod-desc">${esc(s.zh)}</p>${s.site ? `<a class="btn sm" href="${esc(s.site)}" target="_blank" rel="noopener" data-open="${esc(s.site)}">節目網站</a>` : ''}</section>
     <div class="pod-player hidden" id="pod-player"></div>
     <div class="pod-list">${s.eps.map((e) => epHtml(s, e, pos)).join('')}</div>` : '<div class="empty"><b>節目還在準備中</b>第一次自動更新完成後，這裡就會出現節目和逐字稿。</div>'}
     <p class="muted small credit">${idx.updated ? `上次更新：${esc(twTime(idx.updated))}。` : ''}節目屬於各自的製作者，App 只播放節目公開的 RSS 音檔；逐字稿和中文由 AI 產生，可能有少數錯字。</p>`;
@@ -74,7 +83,7 @@ function resumeHtml(idx, s, pos) {
   const [si, ei] = key.split('/');
   const e = idx.shows.find((x) => x.id === si)?.eps.find((x) => x.id === ei);
   if (!e) return '';
-  return `<a class="lp-card" href="#ep/${si}/${ei}" data-resume="${esc(si)}/${esc(ei)}" data-audio="${esc(e.audio || '')}"><span class="ic">${icon('headphones')}</span><span><small>${mine ? '這個節目' : ''}上次聽到 ${fmt(p.t)}</small><b>${esc(e.tz || e.t)}</b></span><i>繼續聽</i></a>`;
+  return `<a class="lp-card" href="#ep/${si}/${ei}" data-resume="${esc(si)}/${esc(ei)}" data-audio="${esc(e.audio || '')}">${cover(si, 'cov-m')}<span><small>${mine ? '這個節目' : ''}上次聽到 ${fmt(p.t)}</small><b>${esc(e.tz || e.t)}</b></span><i>繼續聽</i></a>`;
 }
 
 const badges = (s, e, pos) => {
@@ -88,7 +97,7 @@ const isNow = (s, e) => P.ep?.id === e.id && P.show?.id === s.id;
 function epHtml(s, e, pos) {
   const on = isNow(s, e);
   return `<div class="pod-ep ${on ? 'on' : ''}">
-      <button class="pod-play" data-ep="${esc(e.id)}" aria-label="${on && !P.audio?.paused ? '暫停' : '播放'}"><span class="ic">${icon(on && !P.audio?.paused ? 'pause' : 'play')}</span></button>
+      <button class="pod-play" data-ep="${esc(e.id)}" aria-label="${on && !P.audio?.paused ? '暫停' : '播放'}">${cover(s.id, 'cov-ep')}<span class="ic">${icon(on && !P.audio?.paused ? 'pause' : 'play')}</span></button>
       <a class="pod-info" href="#ep/${esc(s.id)}/${esc(e.id)}"><b>${esc(e.tz || e.t)}</b>${e.tz && e.tz !== e.t ? `<span class="pod-ja" lang="ja">${esc(e.t)}</span>` : ''}
         <span class="muted pod-meta">${badges(s, e, pos)}</span></a>
     </div>`;
@@ -102,7 +111,7 @@ async function renderEp(root, s, e, pos) {
   L.openData = null;
   setSetting('listenShow', s.id);
   root.innerHTML = `<a class="btn ep-back" href="#listen"><span class="ic">${icon('back')}</span><span>${esc(s.title.replace(/（.*?）/g, ''))}</span></a>
-    <h1 class="ep-title">${esc(e.tz || e.t)}</h1>${e.tz && e.tz !== e.t ? `<p class="pod-ja jp" lang="ja" data-lookup>${esc(e.t)}</p>` : ''}
+    <div class="ep-top">${cover(s.id, 'cov-l')}<h1 class="ep-title">${esc(e.tz || e.t)}</h1></div>${e.tz && e.tz !== e.t ? `<p class="pod-ja jp" lang="ja" data-lookup>${esc(e.t)}</p>` : ''}
     <p class="muted pod-meta">${badges(s, e, pos)}</p>
     <div class="ep-actions"><button class="btn accent big ep-play" data-ep="${esc(e.id)}"></button></div>
     <div class="tr-box" id="tr-box"><p class="muted">${e.tr === 1 ? '讀取逐字稿…' : e.tr === -1 ? '這一集沒有聲音。' : '這一集 AI 還在聽寫，逐字稿好了就會出現在這裡；現在可以先聽。'}</p></div>
