@@ -214,3 +214,4 @@ git pull --rebase && git push origin main
 - 2026-12-23 有一輪更新跑了 86 分鐘卻沒存成：排隊的執行拿的是觸發當時的舊版，存檔又遇到「一邊刪、一邊改」的衝突。已改：checkout 一律 `ref: main`，存檔用 desktop/tools/push_data.sh 自動解衝突。
 - 影片頻道「日本語を大切にしたい」（こんち）2026-12-23 拿掉：YouTube 頻道已改名「日本語が好きチャンネル」，2025 年 5 月就停止更新（最後一支是「最終回」）；她的 Podcast 還在更新，聽力保留。
 - 2026-12-23 新增 Podcast：megumi（anchor.fm/s/98c776c4，me-class.jp）、uyo（rss.buzzsprout.com/2466563）。不採用：Beppu Kurashi（主持人是日文學習者）、GoGen Japanese（每集 45～75 分鐘、英文多）、にほんごのたね（2025-12 後沒更新）、Slowly Japanese（2026-03 後沒更新）、AoiのSlow Japanese Podcast（2026-06 後沒更新，YouTube 帳號無法確認）、Learn Japanese with Fexingo（無法確認是不是真人錄音）。
+- 2026-12-24 新增影片：じゃぱすた（UCq62LsItH2ADzfT4dnjtVIA，@japasuta；Tofugu 資源庫有收錄，頻道說明是日文老師まな）。不採用：キク日本語（頻道說明是韓文，對象是韓國學習者）、日本語で聞くニュース（podcast.jpnotes.dev，無法確認是不是真人錄音）、Japanese Listening by Japanese Class N16（2026-06 後沒更新）。Comprehensible Japanese 就是現有的 yt-cij（@cijapanese 已失效）。
