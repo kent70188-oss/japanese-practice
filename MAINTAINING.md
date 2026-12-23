@@ -209,3 +209,4 @@ git pull --rebase && git push origin main
 - 2026-12-23 影片新增 あかね的日本語教室（@Akane-JapaneseClass：她 Podcast 說明裡的 YouTube 影片連結，用 YouTube oEmbed 查到作者頻道）、日本語を大切にしたい（@ganbare.nihongo：こんち Podcast RSS 的 link）。
 - 2026-12-23 新增 Podcast：mimi（anchor.fm/s/11794d35c）、iisaku（rss.buzzsprout.com/673871.rss）、oshaberi（anchor.fm/s/a5e437ac）。沒加：Midori の「へぇ」な日本語ラジオ、毎日の日本語（中日夾雜，日文語音辨識會亂掉）、Speak Japanese Naturally（中上級、每集 30 分鐘以上）。
 - 2026-12-23 發現 103 集、1.4 萬句沒中文：集數變多後 Google 翻譯被限流（429），Microsoft（授權網址 404）和 MyMemory 也翻不了，而補翻步驟因為聽寫用完時間永遠跑不到。已改：Google 429 等待重試、批次間隔 0.5 秒、聽寫提前 15 分鐘停、每次補翻最多 4000 句（BACKFILL_MAX）。
+- 影片頻道「日本語を大切にしたい」（こんち）2026-12-23 拿掉：YouTube 頻道已改名「日本語が好きチャンネル」，2025 年 5 月就停止更新（最後一支是「最終回」）；她的 Podcast 還在更新，聽力保留。

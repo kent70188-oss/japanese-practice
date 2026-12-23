@@ -41,11 +41,9 @@ CHANNELS = [
      "日和用親切的日文聊日本文化、常用說法和自己的經驗，跟聽力頁的同名節目是同一位。"),
     ("yt-akane", "あかね的日本語教室", "UCh-GhnQ7qDQmS6Bz3pGc1Mw,@Akane-JapaneseClass", "あかね", "初中級～高級",
      "日文老師あかね全程用日文講日文學習、日本生活和旅行，字幕有日文和假名注音；跟聽力頁的「あかね的日本語教室 Podcast」是同一位。"),
-    ("yt-konchi", "日本語を大切にしたい", "UC0mjSXE5IvwGj1mTFRophnA,@ganbare.nihongo", "日本語を大切にしたい", "初中級",
-     "こんち用很慢、很仔細的日文聊日常生活，跟聽力頁的 Slow Japanese Podcast 是同一位。"),
 ]
 ZV = 3  # 標題翻譯的版本：翻譯方式改了就加 1，全部重翻
-NAMES = re.compile(r"日本語の森|EASY JAPANESE PODCAST|Onomappu|Japanese Immersion with Asami|Japanese with Shun|Learn Japanese with Tanaka san|Haru no Nihongo|YUYU NIHONGO|Megumi|Japanese Podcast with Hana|Nihongo Hiyori|あかね的日本語教室|日本語を大切にしたい", re.I)
+NAMES = re.compile(r"日本語の森|EASY JAPANESE PODCAST|Onomappu|Japanese Immersion with Asami|Japanese with Shun|Learn Japanese with Tanaka san|Haru no Nihongo|YUYU NIHONGO|Megumi|Japanese Podcast with Hana|Nihongo Hiyori|あかね的日本語教室", re.I)
 
 
 def clean_title(t):
