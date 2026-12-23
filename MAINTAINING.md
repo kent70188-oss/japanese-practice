@@ -214,3 +214,4 @@ git pull --rebase && git push origin main
 - 2026-12-23 發現 103 集、1.4 萬句沒中文：集數變多後 Google 翻譯被限流（429），Microsoft（授權網址 404）和 MyMemory 也翻不了，而補翻步驟因為聽寫用完時間永遠跑不到。已改：Google 429 等待重試、批次間隔 0.5 秒、聽寫提前 15 分鐘停、每次補翻最多 4000 句（BACKFILL_MAX）。
 - 2026-12-23 有一輪更新跑了 86 分鐘卻沒存成：排隊的執行拿的是觸發當時的舊版，存檔又遇到「一邊刪、一邊改」的衝突。已改：checkout 一律 `ref: main`，存檔用 desktop/tools/push_data.sh 自動解衝突。
 - 影片頻道「日本語を大切にしたい」（こんち）2026-12-23 拿掉：YouTube 頻道已改名「日本語が好きチャンネル」，2025 年 5 月就停止更新（最後一支是「最終回」）；她的 Podcast 還在更新，聽力保留。
+- 2026-12-23 新增 Podcast：megumi（anchor.fm/s/98c776c4，me-class.jp）、uyo（rss.buzzsprout.com/2466563）。不採用：Beppu Kurashi（主持人是日文學習者）、GoGen Japanese（每集 45～75 分鐘、英文多）、にほんごのたね（2025-12 後沒更新）、Slowly Japanese（2026-03 後沒更新）、AoiのSlow Japanese Podcast（2026-06 後沒更新，YouTube 帳號無法確認）、Learn Japanese with Fexingo（無法確認是不是真人錄音）。
