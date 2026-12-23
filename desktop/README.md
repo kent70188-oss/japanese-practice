@@ -5,6 +5,7 @@
 執行電腦版：`pip install -r requirements.txt`，然後 `python app.py`。
 
 ## 下一版（尚未發布）
+- 影片新增頻道：Japanese Podcast with Hana、Nihongo Hiyori。
 - 聽力新增節目：AmaoJapan やさしい日本語、Nihongo Hiyori、日本語でしゃべりまShow、Japanese Podcast with Hana。
 - 聽力新增節目：のぞみのにほんご、あかね的日本語教室 Podcast、日本語を大切にしたい Slow Japanese Podcast（こんち）；影片新增頻道：YUYU NIHONGO、Megumi。
 - 聽力新增節目：Meg’s Simple Japanese Podcast、ゆっくり日本語ポッドキャスト（Misato）。

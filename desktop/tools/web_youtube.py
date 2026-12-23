@@ -35,9 +35,13 @@ CHANNELS = [
      "YUYU 全程用日文聊各種主題（生活、旅行、夢想），是長篇的聽力練習，適合聽得懂一些之後挑戰。"),
     ("yt-megumi", "Megumi めぐみ（Easy Japanese Listening）", "@megumi.japanese", "Megumi|めぐみ", "初級～中級",
      "Megumi 用輕鬆、清楚的日文介紹日本的季節活動和生活用語（例如車站會用到的日文）。"),
+    ("yt-hana", "Japanese Podcast with Hana", "UCqRoGBcr5fESDTUf5n8kw4Q,@japanesepodcasthana", "Hana", "中級",
+     "Hana 用帶一點關西腔的真實日文聊日本習慣和每月新聞，跟聽力頁的同名節目是同一位。"),
+    ("yt-hiyori", "Nihongo Hiyori", "@nihongohiyori", "Hiyori|日和", "中級",
+     "日和用親切的日文聊日本文化、常用說法和自己的經驗，跟聽力頁的同名節目是同一位。"),
 ]
 ZV = 3  # 標題翻譯的版本：翻譯方式改了就加 1，全部重翻
-NAMES = re.compile(r"日本語の森|EASY JAPANESE PODCAST|Onomappu|Japanese Immersion with Asami|Japanese with Shun|Learn Japanese with Tanaka san|Haru no Nihongo|YUYU NIHONGO|Megumi", re.I)
+NAMES = re.compile(r"日本語の森|EASY JAPANESE PODCAST|Onomappu|Japanese Immersion with Asami|Japanese with Shun|Learn Japanese with Tanaka san|Haru no Nihongo|YUYU NIHONGO|Megumi|Japanese Podcast with Hana|Nihongo Hiyori", re.I)
 
 
 def clean_title(t):
