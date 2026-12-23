@@ -38,7 +38,7 @@ export async function renderAbout(root) {
       <li>N5 字表：Jonathan Waller 的 JLPT 字表（${L('http://www.tanos.co.uk/jlpt/', 'tanos.co.uk')}，CC BY）及 open-anki-jlpt-decks（MIT）。</li>
       <li>假名注音：MeCab／UniDic（fugashi、unidic-lite）自動判斷，讀錯的地方手動修正。</li>
       <li>五十音真人發音：<b>UTAU：小春音アミ（CV：あみたろ）</b>，あみたろの声素材工房（${L('https://amitaro.net/', 'amitaro.net')}，${L('https://amitaro.net/utau/licence01.html', '使用規約')}），剪短後使用。</li>
-      <li>例句和教學句子的 AI 發音：<b>VOICEVOX:波音リツ</b>（${L('https://voicevox.hiroshiba.jp/', 'voicevox.hiroshiba.jp')}）；還沒重錄到的用 Kokoro 語音模型（Apache 2.0）。</li>
+      <li>例句和教學句子的 AI 發音：<b>VOICEVOX:波音リツ</b>（${L('https://voicevox.hiroshiba.jp/', 'voicevox.hiroshiba.jp')}）。</li>
       <li>聽力：Podcast 音檔的版權屬於各節目，App 只從節目網站播放；逐字稿是 AI 語音辨識（Whisper）做的，中文是機器翻譯。</li>
       <li>教學說明、教學例句、測驗、情境對話、場景單字的例句都是自己寫的。</li>
     </ul>

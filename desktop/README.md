@@ -5,6 +5,7 @@
 執行電腦版：`pip install -r requirements.txt`，然後 `python app.py`。
 
 ## 下一版（尚未發布）
+- 刪掉舊的 AI 語音（data/exsay/，252 MB），手機裡存的舊檔也會自動清掉。
 - 手機版的版本號會跟著更新自動加一（以前綁在電腦版打包，一直停在 v0.1）；設定 → 關於也看得到更新時間。
 - 聽力新增節目：Megumi（日本文化與旅遊）、uyo 的 Slow Japanese Listening Podcast。
 - 字典搜尋結果：點卡片任何地方都會打開單字（以前點到「英文解釋」只會收合）。

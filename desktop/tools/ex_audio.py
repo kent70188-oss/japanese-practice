@@ -1,6 +1,5 @@
 """例句和單字的 AI 語音（VOICEVOX:波音リツ）。五十音不在這裡：用真人錄音，見 kana_voice.py。
-2026-12-23 以前用 Kokoro（放在 data/exsay/），唸單獨一個音會唸壞、尾巴有雜音，所以全部改用專做日文的 VOICEVOX 重錄，放在 data/say/。
-App 先找 data/say/，還沒重錄到的才用 data/exsay/ 的舊檔（換資料夾是因為手機已經存了同檔名的舊聲音）。
+以前用過 Kokoro（data/exsay/，已刪除），單音會唸壞、尾巴有雜音。換聲音時一定要換資料夾：手機已經存了同檔名的舊聲音。
 在 GitHub Actions 跑（.github/workflows/ex-audio.yml），錄成 data/say/<編號>.mp3，index.json 記錄已經錄好的編號。
 編號 = 文字（去掉注音標記）UTF-8 的 FNV-1a 64 位元雜湊，App 的 speak.js exId() 算法一樣。
 要錄的（照順序）：

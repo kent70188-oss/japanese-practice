@@ -27,11 +27,10 @@
     } catch {}
   };
 
-  const SAY_DIRS = ['exsay', 'say', 'gojuon'];
+  const SAY_DIRS = ['say', 'gojuon']; // 後面的優先，跟 speak.js 一樣
   // 每一包要下載的檔案（每次從網站上最新的清單算，新的集數、新的語音會自動補上）
   async function packs() {
     const idx = await fetch(url('podcast/index.json'), { cache: 'no-cache' }).then((r) => r.json());
-    // 同一句有新錄的（gojuon、say）就不存舊檔（exsay）；跟 speak.js 一樣，後面的優先
     const at = new Map();
     for (const d of SAY_DIRS) for (const id of (await fetch(url(`${d}/index.json`), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).catch(() => []))) at.set(id, d);
     const exFiles = [...at].map(([id, d]) => `${d}/${id}.mp3`);
@@ -46,10 +45,10 @@
       for (const e of ready.slice(0, n)) if (e.audio) audio.push({ show: s.id, title: s.title, url: e.audio });
     }
     return [
-      { id: 'base', name: '教學、單字、常用字典和例句', desc: '常用字查得到、例句看得到', files: ['n5.json', 'lessons.json', 'dialogs.json', 'scenes.json', 'podcast/index.json', 'exsay/index.json', 'say/index.json', 'gojuon/index.json', ...range('dict'), ...range('ex')], size: 16e6 },
+      { id: 'base', name: '教學、單字、常用字典和例句', desc: '常用字查得到、例句看得到', files: ['n5.json', 'lessons.json', 'dialogs.json', 'scenes.json', 'podcast/index.json', 'say/index.json', 'gojuon/index.json', ...range('dict'), ...range('ex')], size: 16e6 },
       { id: 'tr', name: '聽力逐字稿和翻譯', desc: `${tr.length - nCov} 集的日文逐字稿、中文翻譯、注音`, files: tr, size: 6e6 },
       { id: 'dictx', name: '完整字典', desc: '比較少見的字也查得到', files: range('dictx'), size: 67e6 },
-      { id: 'exsay', name: '例句 AI 語音', desc: `${exFiles.length} 句單字、例句的 AI 發音，和五十音真人錄音`, files: exFiles, size: 230e6 },
+      { id: 'say', name: '例句 AI 語音', desc: `${exFiles.length} 句單字、例句的 AI 發音，和五十音真人錄音`, files: exFiles, size: 160e6 },
       { id: 'audio', name: 'Podcast 音檔', desc: n ? `每個節目${n >= 99 ? '的全部集數' : `最新 ${n} 集`}（約 5～15 MB 一集）` : '不下載', files: audio, size: audio.length * 8e6, audio: true },
     ];
   }
@@ -185,8 +184,9 @@
       // 已經換成新錄音的舊語音刪掉，省手機空間
       const dc = await caches.open(DATA);
       for (const u of [...got]) {
-        const m = /\/data\/(exsay|say|kana)\/([0-9a-f]+\.mp3)$/.exec(u);
-        if (m && (m[1] === 'kana' || SAY_DIRS.slice(SAY_DIRS.indexOf(m[1]) + 1).some((d) => got.has(url(`${d}/${m[2]}`))))) await dc.delete(u), got.delete(u);
+        // exsay、kana 是以前的錄音，網站上已經刪掉；say 裡的五十音改用真人錄音（gojuon）
+        const m = /\/data\/(exsay|say|kana)\/(.+)$/.exec(u);
+        if (m && (m[1] !== 'say' || (m[2] !== 'index.json' && got.has(url(`gojuon/${m[2]}`))))) await dc.delete(u), got.delete(u);
       }
       // 音檔只留每個節目最新幾集，舊的刪掉，不要越存越多
       const keep = new Set((ps.find((p) => p.audio)?.files || []).map((a) => new Request(a.url).url));

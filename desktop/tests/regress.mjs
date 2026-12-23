@@ -159,7 +159,7 @@ const T = [
   async function speed() {
     const hits = [];
     const p = await open({ settings: { rate: 0.7 } }, 'settings', async (x) => {
-      await x.route('**/data/{gojuon,say,exsay}/*.mp3', (r) => (hits.push(r.request().url()), r.fulfill(part(r.request().headers().range))));
+      await x.route('**/data/{gojuon,say}/*.mp3', (r) => (hits.push(r.request().url()), r.fulfill(part(r.request().headers().range))));
       await x.addInitScript(() => {
         const play = HTMLMediaElement.prototype.play;
         HTMLMediaElement.prototype.play = function () {
@@ -221,6 +221,30 @@ const T = [
       await p.click('.result >> nth=0');
       await p.waitForSelector('.word-page [data-book]');
     }
+    return p;
+  },
+  async function oldVoice() {
+    // 手機裡存著以前的語音（exsay、kana、被真人錄音取代的 say）：下載跑完要自動清掉，還在用的不能刪
+    const p = await open({}, 'home', async (x) => {
+      await x.route('**/data/say/index.json', (r) => r.fulfill({ json: ['aaa1', 'aaa2'] }));
+      await x.route('**/data/gojuon/index.json', (r) => r.fulfill({ json: ['bbb1'] }));
+      await x.route('**/data/podcast/index.json', (r) => r.fulfill({ json: { shows: [] } }));
+      await x.route('**/data/podcast/covers.json', (r) => r.fulfill({ json: {} }));
+      await x.route(/\/data\/(dict|dictx|ex)\/[0-9a-f]{2}\.json$|\/data\/.*\.mp3$/, (r) => r.fulfill({ json: {} }));
+    });
+    const left = await p.evaluate(async () => {
+      const c = await caches.open('jp-data');
+      const U = (f) => new URL('data/' + f, location.href.split('#')[0]).href;
+      const old = ['exsay/aaa1.mp3', 'exsay/ccc.mp3', 'exsay/index.json', 'kana/bbb1.mp3', 'say/bbb1.mp3', 'say/aaa1.mp3'].map(U);
+      for (const u of old) await c.put(u, new Response('x'));
+      localStorage.setItem('jp-offline-have', JSON.stringify(old));
+      localStorage.setItem('jp-offline', JSON.stringify({ auto: true, eps: 0 }));
+      window.dispatchEvent(new Event('online')); // 觸發背景下載
+      await new Promise((f) => setTimeout(f, 200));
+      for (let i = 0; i < 100 && window.JP_OFFLINE.running; i++) await new Promise((f) => setTimeout(f, 200));
+      return (await c.keys()).map((r) => r.url.split('/data/')[1]).filter((u) => /^(exsay|kana|say|gojuon)\//.test(u)).sort();
+    });
+    ok(left.join() === 'gojuon/bbb1.mp3,gojuon/index.json,say/aaa1.mp3,say/aaa2.mp3,say/index.json', `手機裡的舊語音會自動清掉，新的都在（${left.join('、')}）`);
     return p;
   },
   async function noZoom() {
