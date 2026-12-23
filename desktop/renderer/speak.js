@@ -1,4 +1,4 @@
-// 唸日文：有 AI 語音檔就播（GitHub Actions 事先錄好：data/say/ 是 VOICEVOX，data/exsay/ 是還沒重錄到的舊檔），
+// 唸日文：有 AI 語音檔就播（GitHub Actions 事先錄好：data/kana/ 五十音、data/say/ 其他，data/exsay/ 是還沒重錄到的舊檔），
 // 沒有的句子才用手機／電腦內建的日文語音（iPhone 有 Kyoko、Otoya）
 import { plain, reading } from './ruby.js';
 import { data } from './store.js';
@@ -28,8 +28,9 @@ const SITE = 'https://kent70188-oss.github.io/japanese-practice/';
 const base = () => (window.JP_WEB ? '' : SITE);
 const list = (dir) => (window.JP_WEB ? data(`${dir}/index.json`, null) : fetch(`${SITE}data/${dir}/index.json`).then((r) => (r.ok ? r.json() : null))).catch(() => null);
 export async function loadExAudio() {
-  const [old, now] = await Promise.all([list('exsay'), list('say')]);
-  exAudio = new Map([...(old || []).map((i) => [i, 'exsay']), ...(now || []).map((i) => [i, 'say'])]);
+  const dirs = ['exsay', 'say', 'kana']; // 後面的優先
+  const got = await Promise.all(dirs.map(list));
+  exAudio = new Map(got.flatMap((ids, k) => (ids || []).map((i) => [i, dirs[k]])));
 }
 
 function playClip(id) {

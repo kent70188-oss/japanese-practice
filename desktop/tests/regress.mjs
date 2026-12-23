@@ -159,7 +159,7 @@ const T = [
   async function speed() {
     const hits = [];
     const p = await open({ settings: { rate: 0.7 } }, 'settings', async (x) => {
-      await x.route('**/data/{say,exsay}/*.mp3', (r) => (hits.push(r.request().url()), r.fulfill(part(r.request().headers().range))));
+      await x.route('**/data/{kana,say,exsay}/*.mp3', (r) => (hits.push(r.request().url()), r.fulfill(part(r.request().headers().range))));
       await x.addInitScript(() => {
         const play = HTMLMediaElement.prototype.play;
         HTMLMediaElement.prototype.play = function () {
@@ -179,7 +179,7 @@ const T = [
     await go(p, 'kana', 800);
     await p.click('[data-say="は"]');
     await p.waitForTimeout(500);
-    ok(/\/data\/say\//.test(hits[0]) && (await p.evaluate(() => window.lastAudio.playbackRate)) === 0.7, `五十音：播新錄的語音、照設定的語速（${hits[0]?.split('/').slice(-2)[0]}）`);
+    ok(/\/data\/kana\//.test(hits[0]) && (await p.evaluate(() => window.lastAudio.playbackRate)) === 0.7, `五十音：播新錄的語音、照設定的語速（${hits[0]?.split('/').slice(-2)[0]}）`);
     await p.reload();
     await go(p, 'settings', 600);
     ok((await p.inputValue('#s-speed')) === '0.7', '語速：重新打開還在');

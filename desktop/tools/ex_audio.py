@@ -1,4 +1,5 @@
-"""例句和單字的 AI 語音（VOICEVOX:波音リツ）。
+"""例句和單字的 AI 語音（VOICEVOX:波音リツ；五十音用 VOICEVOX:No.7）。
+五十音放在 data/kana/：波音リツ唸單獨一個音氣音很重（使用者聽出來的），比過 14 個聲音後改用 No.7，每個音再從 12 種唸法裡挑最清楚的（kana_takes.json）。
 2026-12-23 以前用 Kokoro（放在 data/exsay/），唸單獨一個音會唸壞、尾巴有雜音，所以全部改用專做日文的 VOICEVOX 重錄，放在 data/say/。
 App 先找 data/say/，還沒重錄到的才用 data/exsay/ 的舊檔（換資料夾是因為手機已經存了同檔名的舊聲音）。
 在 GitHub Actions 跑（.github/workflows/ex-audio.yml），錄成 data/say/<編號>.mp3，index.json 記錄已經錄好的編號。
@@ -16,6 +17,7 @@ VOICEVOX 的檔案放在環境變數 VOICEVOX_DIR（下載網址見 ex-audio.yml
 import array
 import io
 import json
+import math
 import os
 import pathlib
 import re
@@ -24,9 +26,8 @@ import sys
 import time
 import wave
 
-STYLE = 9  # 波音リツ（ノーマル）：2026-12-23 用語音辨識比過 6 個聲音，五十音最清楚
-VVM = "3.vvm"  # 這個聲音在哪個模型檔
-DIR = "say"
+STYLE = 9  # 波音リツ（ノーマル）
+VVMS = ("3.vvm", "6.vvm")  # 這兩個聲音的模型檔
 RUBY = re.compile(r"\{([^{}|]*)\|[^{}]*\}")
 
 
@@ -58,6 +59,9 @@ def kata(s):
     return "".join(chr(ord(c) + 0x60) if "ぁ" <= c <= "ゖ" else c for c in s)
 
 
+KANA_ALL = {x for k in list(KANA) + YOON for x in (k, kata(k))}
+
+
 def reading(s):
     return RUBY.sub(lambda m: m[0][1:-1].split("|", 1)[1], s or "").strip()
 
@@ -81,6 +85,11 @@ def norm(s, loose=False):
             c = v
         out += c
     return out
+
+
+def folder(text):
+    """五十音放 data/kana/，其他放 data/say/"""
+    return "kana" if text in KANA_ALL else "say"
 
 
 def items(data):
@@ -122,8 +131,9 @@ def synth():
         v = pathlib.Path(os.environ["VOICEVOX_DIR"])
         ort = Onnxruntime.load_once(filename=str(next(v.glob("voicevox_onnxruntime*/lib/libvoicevox_onnxruntime.so*"))))
         _syn = Synthesizer(ort, OpenJtalk(str(next(v.glob("open_jtalk_dic*/")))), acceleration_mode="CPU", cpu_num_threads=1)
-        with VoiceModelFile.open(str(v / VVM)) as m:
-            _syn.load_voice_model(m)
+        for f in VVMS:
+            with VoiceModelFile.open(str(v / f)) as m:
+                _syn.load_voice_model(m)
     return _syn
 
 
@@ -148,10 +158,39 @@ def query(text, read, word):
     return s.create_audio_query(text, STYLE), False
 
 
-def louder(wav):
+TAKES = json.loads(pathlib.Path(__file__).with_name("kana_takes.json").read_text("utf-8"))
+
+
+def kana_query(text):
+    """單獨一個音：當成長音唸（カア）再把兩拍縮短；硬拉長一拍會變成氣音。回傳（唸法, 聲音）
+    kana_takes.json：每個音各錄 12 種，用語音辨識和氣音比例挑出來的
+    [No.7 的聲音 29 普通／30 播報員／31 朗讀, 音調 f 平／d 降, 子音長度倍數]"""
+    style, tone, cons = TAKES["".join(chr(ord(c) - 0x60) if "ァ" <= c <= "ヶ" else c for c in text)]
+    k = kata(text).translate(str.maketrans("ヲヂヅ", "オジズ"))
+    v = "ン" if k == "ン" else VOWEL[k[-1]]
+    q = synth().create_audio_query_from_kana(f"{k}{v}'" if tone == "f" else f"{k}'{v}", style)
+    a, b = q.accent_phrases[0].moras
+    a.vowel_length = max(0.12, min(0.16, a.vowel_length))
+    b.vowel_length = 0.16
+    a.consonant_length = a.consonant_length and a.consonant_length * cons
+    return q, style
+
+
+def soft_end(pcm, rate):
+    """聲音收尾之後剩下的氣音淡出"""
+    n = rate // 100
+    rms = [math.sqrt(sum(x * x for x in pcm[i:i + n]) / n) for i in range(0, len(pcm) - n, n)]
+    last = max(i for i, v in enumerate(rms) if v > max(rms) * 0.2) + 1
+    fade = rate // 25
+    return array.array("h", (int(x * max(0, min(1, 1 - (i - last * n) / fade))) for i, x in enumerate(pcm)))
+
+
+def louder(wav, trim=False):
     """每一句調到差不多大聲（最大音量 80%，最多放大 5 倍）；VOICEVOX 原本偏小聲，每個音差很多"""
     with wave.open(io.BytesIO(wav)) as f:
         par, pcm = f.getparams(), array.array("h", f.readframes(f.getnframes()))
+    if trim:
+        pcm = soft_end(pcm, par.framerate)
     gain = min(5, 0.8 * 32767 / max(1, max(map(abs, pcm), default=1)))
     out = io.BytesIO()
     with wave.open(out, "wb") as f:
@@ -161,24 +200,24 @@ def louder(wav):
 
 
 def record(job):
-    """錄一句；回傳（編號, 錯誤訊息, 讀音不一致的句子）"""
-    (text, read, word), out = job
+    """錄一句；回傳（編號, 資料夾, 錯誤訊息, 讀音不一致的句子）"""
+    (text, read, word), data = job
     i = ex_id(text)
-    tmp = pathlib.Path(out) / f"_{i}.wav"
+    kana = folder(text) == "kana"
+    out = pathlib.Path(data) / folder(text)
+    tmp = out / f"_{i}.wav"
     try:
-        q, same = query(text, read, word)
-        n = sum(len(ph.moras) for ph in q.accent_phrases)
-        q.speed_scale = 0.95
+        if kana:
+            (q, style), same = kana_query(text), True
+        else:
+            (q, same), style = query(text, read, word), STYLE
+        q.speed_scale = 1 if kana else 0.95
         q.output_sampling_rate = 24000
-        if n == 1:  # 單獨一個音：母音拉長，像老師示範
-            m = q.accent_phrases[0].moras[0]
-            m.vowel_length = max(m.vowel_length, 0.25)
-            m.consonant_length = m.consonant_length and m.consonant_length * 1.25
-        tmp.write_bytes(louder(synth().synthesis(q, STYLE)))
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp), "-ac", "1", "-b:a", "40k", str(pathlib.Path(out) / f"{i}.mp3")], check=True)
-        return i, "", "" if same else f"{text}（標 {read}，唸 {moras(q)}）"
+        tmp.write_bytes(louder(synth().synthesis(q, style), kana))
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp), "-ac", "1", "-b:a", "40k", str(out / f"{i}.mp3")], check=True)
+        return i, folder(text), "", "" if same else f"{text}（標 {read}，唸 {moras(q)}）"
     except Exception as e:  # noqa: BLE001  單句失敗就跳過，App 會改用舊檔或手機語音
-        return i, f"{text[:40]} {str(e)[:120]}", ""
+        return i, folder(text), f"{text[:40]} {str(e)[:120]}", ""
     finally:
         tmp.unlink(missing_ok=True)
 
@@ -189,12 +228,17 @@ def arg(name, default):
 
 def main():
     data = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else "data")
-    out = data / DIR
-    out.mkdir(parents=True, exist_ok=True)
-    idx_p = out / "index.json"
-    done = set(load(idx_p, []))
-    todo = [x for x in items(data)[: int(arg("--max", 1e9))] if ex_id(x[0]) not in done]
-    print(f"AI 語音：已錄 {len(done)}，還沒錄 {len(todo)}")
+    done = {}
+    for d in ("say", "kana"):
+        (data / d).mkdir(parents=True, exist_ok=True)
+        done[d] = set(load(data / d / "index.json", []))
+
+    def save():
+        for d, ids in done.items():
+            (data / d / "index.json").write_text(json.dumps(sorted(ids)))
+
+    todo = [x for x in items(data)[: int(arg("--max", 1e9))] if ex_id(x[0]) not in done[folder(x[0])]]
+    print(f"AI 語音：已錄 {sum(map(len, done.values()))}，還沒錄 {len(todo)}")
     if "--check" in sys.argv:
         sys.exit(0 if todo else 3)
     from multiprocessing import Pool
@@ -202,26 +246,26 @@ def main():
     end = time.time() + arg("--minutes", 50) * 60
     n = fail = diff = 0
     with Pool(os.cpu_count()) as pool:
-        for i, err, odd in pool.imap_unordered(record, ((x, str(out)) for x in todo)):
+        for i, d, err, odd in pool.imap_unordered(record, ((x, str(data)) for x in todo)):
             if err:
                 fail += 1
                 print("失敗", err)
             else:
-                done.add(i)
+                done[d].add(i)
                 n += 1
             if odd:
                 diff += 1
                 print("讀音不一致", odd)
             if n % 200 == 0:
-                idx_p.write_text(json.dumps(sorted(done)))
+                save()
                 print(f"… {n} 句", flush=True)
             if time.time() > end:
                 pool.terminate()
                 break
-    for f in out.glob("_*.wav"):
+    for f in [*data.glob("say/_*.wav"), *data.glob("kana/_*.wav")]:
         f.unlink()
-    idx_p.write_text(json.dumps(sorted(done)))
-    print(f"這次錄了 {n} 句（失敗 {fail}、讀音不一致 {diff}），共 {len(done)} 句")
+    save()
+    print(f"這次錄了 {n} 句（失敗 {fail}、讀音不一致 {diff}），共 {sum(map(len, done.values()))} 句")
 
 
 if __name__ == "__main__":

@@ -21,6 +21,7 @@
 | `data/dialogs.json` | 情境對話練習（來源 `desktop/content/dialogs.txt`，格式寫在檔案開頭；`desktop/tools/build_dialogs.py` 建置和檢查） |
 | `data/scenes.json` | 場景單字（來源 `desktop/content/scenes/<代號>.txt`，`build_scenes.py` 建置和檢查：25～35 個字、例句要有該字、讀音用平假名） |
 | `data/say/` | AI 語音（VOICEVOX:波音リツ，`.github/workflows/ex-audio.yml` 每小時跑 `desktop/tools/ex_audio.py`）。檔名是文字（去掉注音）的 FNV-1a 64 位元雜湊，App 的 speak.js `exId()` 一樣；index.json 記錄已經錄好的。一定要標示「VOICEVOX:波音リツ」（在「資料來源與授權」頁）。換聲音要換新資料夾，因為手機已經存了同檔名的舊聲音。 |
+| `data/kana/` | 五十音和拗音的 AI 語音（VOICEVOX:No.7，一樣要標示；同一支 ex_audio.py 錄）。選聲音時除了語音辨識，也要量氣音（HNR）。 |
 | `data/exsay/` | 舊的 AI 語音（Kokoro，單音唸不準，不再錄）。say 還沒錄到的才用；say 全部錄完後可以刪（先問使用者）。 |
 | `data/podcast/` | 聽力：`index.json` 節目和集數，`<節目>/<集>.json` 逐字稿（GitHub Actions `update.yml` 每小時跑 `desktop/tools/podcast_build.py`：抓 RSS、faster-whisper small 聽寫日文、翻成中文、加注音；節目清單在 podcast_build.py 的 FEEDS） |
 | `desktop/renderer/` | 畫面（手機、電腦共用）：`app.js` 換頁和首頁、`quiz.js` 每日單字、`lessons.js` 教學／五十音／句子複習、`dict.js` 字典、`pop.js` 反白查字、`deinflect.js` 變化形還原、`kana.js` 假名和羅馬拼音、`ruby.js` 假名注音、`srs.js` 遺忘曲線、`settings.js`、`cloud.js` 雲端備份、`wrong.js` 錯題練習、`words.js` 單字頁、`book.js` 單字本、`dialogs.js` 情境對話、`listen.js` 聽力 |

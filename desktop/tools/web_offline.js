@@ -27,14 +27,14 @@
     } catch {}
   };
 
+  const SAY_DIRS = ['exsay', 'say', 'kana'];
   // 每一包要下載的檔案（每次從網站上最新的清單算，新的集數、新的語音會自動補上）
   async function packs() {
     const idx = await fetch(url('podcast/index.json'), { cache: 'no-cache' }).then((r) => r.json());
-    const ex = await fetch(url('exsay/index.json'), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const say = await fetch(url('say/index.json'), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    // 新錄的（say）優先，還沒重錄到的才存舊檔（exsay）
-    const sayIds = new Set(say || []);
-    const exFiles = [...[...sayIds].map((id) => `say/${id}.mp3`), ...(ex || []).filter((id) => !sayIds.has(id)).map((id) => `exsay/${id}.mp3`)];
+    // 同一句有新錄的（kana、say）就不存舊檔（exsay）；跟 speak.js 一樣，後面的優先
+    const at = new Map();
+    for (const d of SAY_DIRS) for (const id of (await fetch(url(`${d}/index.json`), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).catch(() => []))) at.set(id, d);
+    const exFiles = [...at].map(([id, d]) => `${d}/${id}.mp3`);
     const cov = await fetch(url('podcast/covers.json'), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
     const tr = Object.values(cov).map((c) => `podcast/covers/${c.f}`); // 節目封面跟逐字稿一起存
     const nCov = tr.length;
@@ -46,7 +46,7 @@
       for (const e of ready.slice(0, n)) if (e.audio) audio.push({ show: s.id, title: s.title, url: e.audio });
     }
     return [
-      { id: 'base', name: '教學、單字、常用字典和例句', desc: '常用字查得到、例句看得到', files: ['n5.json', 'lessons.json', 'dialogs.json', 'scenes.json', 'podcast/index.json', 'exsay/index.json', 'say/index.json', ...range('dict'), ...range('ex')], size: 16e6 },
+      { id: 'base', name: '教學、單字、常用字典和例句', desc: '常用字查得到、例句看得到', files: ['n5.json', 'lessons.json', 'dialogs.json', 'scenes.json', 'podcast/index.json', 'exsay/index.json', 'say/index.json', 'kana/index.json', ...range('dict'), ...range('ex')], size: 16e6 },
       { id: 'tr', name: '聽力逐字稿和翻譯', desc: `${tr.length - nCov} 集的日文逐字稿、中文翻譯、注音`, files: tr, size: 6e6 },
       { id: 'dictx', name: '完整字典', desc: '比較少見的字也查得到', files: range('dictx'), size: 67e6 },
       { id: 'exsay', name: '例句 AI 語音', desc: `${exFiles.length} 句五十音、單字、例句的 AI 發音`, files: exFiles, size: 230e6 },
@@ -184,7 +184,10 @@
       }
       // 已經換成新錄音的舊語音刪掉，省手機空間
       const dc = await caches.open(DATA);
-      for (const u of [...got]) if (u.includes('/data/exsay/') && got.has(u.replace('/exsay/', '/say/')) && u.endsWith('.mp3')) await dc.delete(u), got.delete(u);
+      for (const u of [...got]) {
+        const m = /\/data\/(exsay|say)\/([0-9a-f]+\.mp3)$/.exec(u);
+        if (m && SAY_DIRS.slice(SAY_DIRS.indexOf(m[1]) + 1).some((d) => got.has(url(`${d}/${m[2]}`)))) await dc.delete(u), got.delete(u);
+      }
       // 音檔只留每個節目最新幾集，舊的刪掉，不要越存越多
       const keep = new Set((ps.find((p) => p.audio)?.files || []).map((a) => new Request(a.url).url));
       const ac = await caches.open(AUDIO);

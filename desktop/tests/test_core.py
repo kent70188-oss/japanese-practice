@@ -183,7 +183,7 @@ def test_ex_audio_reading():
     its = ea.items(DATA)
     assert [x[0] for x in its[:3]] == ["あ", "い", "う"] and len({x[0] for x in its}) == len(its)
     assert ("こんびに", "こんびに", "コンビニ") in its
-    done = set(json.loads((DATA / "say" / "index.json").read_text("utf-8")))
+    done = set(json.loads((DATA / "kana" / "index.json").read_text("utf-8")))
     assert {ea.ex_id(k) for k in list(ea.KANA) + ea.YOON} <= done, "五十音要全部錄好"
 
 
