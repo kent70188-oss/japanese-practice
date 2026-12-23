@@ -11,6 +11,6 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q requests && python desktop/tools/probe.py
+      - run: pip install -q requests opencc && python desktop/tools/probe.py
         env:
           GITHUB_TOKEN: ${{ github.token }}

@@ -1,10 +1,11 @@
 """日文 → 繁體中文（台灣）翻譯，做法跟英文練習一樣：免費的網頁翻譯介面，一個被擋就換下一個。
-這些都是非官方的介面（Google 翻譯網頁版、Microsoft Edge 內建翻譯、MyMemory），不保證一直能用。
+這些都是非官方的介面（Google 翻譯網頁版、Microsoft Edge 內建翻譯、Yandex、MyMemory），不保證一直能用。
 翻完再用 OpenCC（s2twp）和自訂表轉成台灣用語。
 """
 import json
 import re
 import time
+import uuid
 from urllib.parse import quote
 
 import requests
@@ -12,7 +13,6 @@ import requests
 S = requests.Session()
 S.headers["User-Agent"] = "Mozilla/5.0 (japanese-practice)"
 _down = {}
-_ms = {"v": "", "t": 0}
 _cc = None
 
 # 機器翻譯常出現的大陸用語 → 台灣用語
@@ -43,8 +43,8 @@ def tw(s, convert=True):
 
 
 def _gtx(lines):
-    # 太多請求時 Google 會回 429／500：等一下再試（最多 3 次），不要馬上放棄
-    for wait in (0, 20, 60, 120):
+    # 太多請求時 Google 會回 429／500：等一下再試一次，還是不行就換下一個來源
+    for wait in (0, 10):
         if wait:
             time.sleep(wait)
         r = S.get("https://translate.googleapis.com/translate_a/single?client=gtx&sl=ja&tl=zh-TW&hl=zh-TW&dt=t&q=" + quote("\n".join(lines)), timeout=20)
@@ -62,17 +62,24 @@ def _gtx(lines):
 
 
 def _microsoft(lines):
-    if not _ms["v"] or time.time() - _ms["t"] > 480:
-        r = S.get("https://edge.microsoft.com/translate/auth", timeout=15)
-        if r.status_code != 200 or len(r.text) < 20:
-            raise RuntimeError(f"Microsoft 授權 HTTP {r.status_code}")
-        _ms.update(v=r.text.strip(), t=time.time())
-    r = S.post("https://api-edge.cognitive.microsofttranslator.com/translate?from=ja&to=zh-Hant&api-version=3.0",
-               headers={"Authorization": "Bearer " + _ms["v"]}, json=[{"Text": l} for l in lines], timeout=20)
+    # Edge 瀏覽器內建翻譯的介面，不用授權（舊的 translate/auth 2026-12 起回 404）
+    r = S.post("https://edge.microsoft.com/translate/translatetext?from=ja&to=zh-Hant&isEnterpriseClient=false", json=lines, timeout=20)
     if r.status_code != 200:
-        _ms["v"] = ""
         raise RuntimeError(f"Microsoft HTTP {r.status_code}")
     return [((d.get("translations") or [{}])[0].get("text") or "").strip() for d in r.json()]
+
+
+def full_punct(s):
+    """中文字後面的半形標點 → 全形（Yandex 會給半形）"""
+    return re.sub(r"(?<=[\u4e00-\u9fff])([,.?!;:]) ?(?![.,])", lambda m: dict(zip(",.?!;:", "，。？！；："))[m.group(1)], s)
+
+
+def _yandex(lines):
+    r = S.post("https://translate.yandex.net/api/v1/tr.json/translate", params={"id": uuid.uuid4().hex + "-0-0", "srv": "android"},
+               data={"lang": "ja-zh", "text": lines}, timeout=20)
+    if r.status_code != 200:
+        raise RuntimeError(f"Yandex HTTP {r.status_code}")
+    return [full_punct(t.strip()) for t in r.json().get("text") or []]
 
 
 def _mymemory(lines):
@@ -86,7 +93,7 @@ def _mymemory(lines):
     return out
 
 
-PROVIDERS = [("Google", _gtx), ("Microsoft", _microsoft), ("MyMemory", _mymemory)]
+PROVIDERS = [("Google", _gtx), ("Microsoft", _microsoft), ("Yandex", _yandex), ("MyMemory", _mymemory)]
 # 中文裡本來就會照寫英文的字，檢查「是不是沒翻成中文」時不算
 BRANDS = re.compile(r"podcasts?|youtube|instagram|spotify|patreon|netflix|facebook|substack|amazon music|apple|line|zoom|google|email|gmail|jlpt|n[1-5]\b", re.I)
 KANA = re.compile(r"[\u3040-\u309f\u30a0-\u30ff]")
@@ -136,7 +143,7 @@ def translate_lines(lines, skip=()):
                 return res
             raise RuntimeError("沒有回傳翻譯")
         except Exception as e:  # noqa: BLE001
-            _down[name] = time.time() + (120 if name == "Google" else 600)
+            _down[name] = time.time() + 600
             print(f"  翻譯來源 {name} 失敗：{str(e)[:80]}")
     return ["" for _ in lines]
 
