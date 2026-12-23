@@ -202,3 +202,6 @@ git pull --rebase && git push origin main
 - 2026-12-23 新增 Podcast：amao（anchor.fm/s/412c0ec）、hiyori（anchor.fm/s/ec45f320）、shabe（anchor.fm/s/9fbf9b64）、hana（anchor.fm/s/f7f92958）；都是 Apple Podcasts 搜尋 API 查到，確認主要用日文講、最近有更新。網站欄位用 RSS 的 link。
 - 聽力標題人工修正：寫進 desktop/tools/tz_fix.json（集數 id → 中文標題），自動更新每次都會套用，不會被重翻蓋掉。逐字稿檔案（data/podcast/<節目>/<集>.json）直接改就好，自動更新不會重做已經做好的集數。
 - 2026-12-23 影片新增 Japanese Podcast with Hana（UCqRoGBcr5fESDTUf5n8kw4Q）、Nihongo Hiyori（@nihongohiyori）；頻道連結取自她們自己 Podcast RSS 的說明。
+- 2026-12-23 影片新增 あかね的日本語教室（@Akane-JapaneseClass：她 Podcast 說明裡的 YouTube 影片連結，用 YouTube oEmbed 查到作者頻道）、日本語を大切にしたい（@ganbare.nihongo：こんち Podcast RSS 的 link）。
+- 2026-12-23 新增 Podcast：mimi（anchor.fm/s/11794d35c）、iisaku（rss.buzzsprout.com/673871.rss）、oshaberi（anchor.fm/s/a5e437ac）。沒加：Midori の「へぇ」な日本語ラジオ、毎日の日本語（中日夾雜，日文語音辨識會亂掉）、Speak Japanese Naturally（中上級、每集 30 分鐘以上）。
+- 2026-12-23 發現 103 集、1.4 萬句沒中文：集數變多後 Google 翻譯被限流（429），Microsoft（授權網址 404）和 MyMemory 也翻不了，而補翻步驟因為聽寫用完時間永遠跑不到。已改：Google 429 等待重試、批次間隔 0.5 秒、聽寫提前 15 分鐘停、每次補翻最多 4000 句（BACKFILL_MAX）。

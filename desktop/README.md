@@ -5,6 +5,9 @@
 執行電腦版：`pip install -r requirements.txt`，然後 `python app.py`。
 
 ## 下一版（尚未發布）
+- 翻譯：Google 回 429／500 時等 20～120 秒重試；聽寫留 15 分鐘給補翻，每次最多補翻 4000 句。
+- 聽力新增節目：Easy & Real Japanese Radio（MIMI）、Thinking in Japanese Podcast、日本語おしゃべりラジオ。
+- 影片新增頻道：あかね的日本語教室、日本語を大切にしたい（こんち）。
 - 影片新增頻道：Japanese Podcast with Hana、Nihongo Hiyori。
 - 聽力新增節目：AmaoJapan やさしい日本語、Nihongo Hiyori、日本語でしゃべりまShow、Japanese Podcast with Hana。
 - 聽力新增節目：のぞみのにほんご、あかね的日本語教室 Podcast、日本語を大切にしたい Slow Japanese Podcast（こんち）；影片新增頻道：YUYU NIHONGO、Megumi。

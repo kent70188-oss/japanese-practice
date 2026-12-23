@@ -43,7 +43,13 @@ def tw(s, convert=True):
 
 
 def _gtx(lines):
-    r = S.get("https://translate.googleapis.com/translate_a/single?client=gtx&sl=ja&tl=zh-TW&hl=zh-TW&dt=t&q=" + quote("\n".join(lines)), timeout=20)
+    # 太多請求時 Google 會回 429／500：等一下再試（最多 3 次），不要馬上放棄
+    for wait in (0, 20, 60, 120):
+        if wait:
+            time.sleep(wait)
+        r = S.get("https://translate.googleapis.com/translate_a/single?client=gtx&sl=ja&tl=zh-TW&hl=zh-TW&dt=t&q=" + quote("\n".join(lines)), timeout=20)
+        if r.status_code not in (429, 500, 503):
+            break
     if r.status_code != 200 or not r.text.startswith("["):
         raise RuntimeError(f"Google HTTP {r.status_code}")
     data = json.loads(r.text)
@@ -125,7 +131,7 @@ def translate_lines(lines, skip=()):
                 return res
             raise RuntimeError("沒有回傳翻譯")
         except Exception as e:  # noqa: BLE001
-            _down[name] = time.time() + 600
+            _down[name] = time.time() + (120 if name == "Google" else 600)
             print(f"  翻譯來源 {name} 失敗：{str(e)[:80]}")
     return ["" for _ in lines]
 
@@ -133,5 +139,7 @@ def translate_lines(lines, skip=()):
 def translate_many(lines, batch=25):
     out = []
     for i in range(0, len(lines), batch):
+        if i:
+            time.sleep(0.5)  # 放慢一點，避免 Google 判定請求太多（429）
         out += translate_lines(lines[i: i + batch])
     return out

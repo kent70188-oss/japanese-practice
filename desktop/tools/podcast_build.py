@@ -84,12 +84,16 @@ FEEDS = [
     {"id": "hiyori", "title": "Nihongo Hiyori", "zh": "日和用親切的日文聊日本文化、常用說法和自己的經驗（例如受身形「雨に降られる」的用法），約 7～12 分鐘", "level": "中級", "rss": "https://anchor.fm/s/ec45f320/podcast/rss", "site": "https://linktr.ee/nihongohiyori"},
     {"id": "shabe", "title": "日本語でしゃべりまShow（Nihongo Talk Show）", "zh": "用自然的日文一個人聊各種主題（交朋友的方法、熱和冷、「読む」的說法），約 13～18 分鐘", "level": "中級", "rss": "https://anchor.fm/s/9fbf9b64/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/show1"},
     {"id": "hana", "title": "Japanese Podcast with Hana", "zh": "Hana 用帶一點關西腔的真實日文，聊日本的習慣（紅包、流行語）和每月新聞，約 20～30 分鐘", "level": "中級", "rss": "https://anchor.fm/s/f7f92958/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/jphana"},
+    {"id": "mimi", "title": "Easy & Real Japanese Radio（やさしい日本語ラジオ）", "zh": "MIMI 用簡單的日文聊日本人的日常（季節、食物、祭典、育兒），每集只有 2～4 分鐘，很適合剛開始練聽力", "level": "初級", "rss": "https://anchor.fm/s/11794d35c/podcast/rss", "site": "https://www.mimijapanese.carrd.co"},
+    {"id": "iisaku", "title": "Thinking in Japanese Podcast", "zh": "IISAKU 用慢慢的、盡量簡單的日文講各種主題（演算法、身心健康、學習方法），約 8 分鐘", "level": "初中級", "rss": "https://rss.buzzsprout.com/673871.rss", "site": "https://www.buzzsprout.com/673871"},
+    {"id": "oshaberi", "title": "日本語おしゃべりラジオ（Real Japanese conversation radio）", "zh": "兩位日文老師的真實對話，聊課本學不到的日常話題（辣妹用語、興趣、今年做得好的事），約 17～30 分鐘", "level": "中級", "rss": "https://anchor.fm/s/a5e437ac/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/nihongo.oshaberi.radio"},
 ]
 KEEP = 30  # 每個節目列出最新幾集（2026-12-22 從 10 改成 30）
 ITUNES = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
 MODEL = "small"
 
 
+BACKFILL_MAX = 4000  # 每次自動更新最多補翻幾句
 TZV = 5  # 標題翻譯的做法改了就加 1，舊的標題會重翻
 JA = re.compile(r"[\u3040-\u30ff\u4e00-\u9fff]")
 BOILER = re.compile(r"(?i)(japanese|nihongo)\s*(podcast|listening|radio)|podcast for (beginners|listening)|listening practice|^\s*japanese\s*$")
@@ -305,7 +309,8 @@ def main():
                 todo.append((s, pend[rank]))
     done = 0
     for s, e in todo:
-        if time.time() > deadline - 120:
+        # 留 15 分鐘給後面「補翻之前沒翻到的句子」，不然聽寫會用完全部時間、補翻永遠跑不到
+        if time.time() > deadline - 900:
             print("時間到，剩下的下次再做")
             break
         t0 = time.time()
@@ -331,7 +336,8 @@ def main():
         done += 1
         miss = sum(1 for l in lines if not l["zh"])
         print(f"✓ {s['id']} {e['t'][:30]}：{len(lines)} 句，{round(dur / 60, 1)} 分鐘，花 {round(time.time() - t0)} 秒" + (f"，{miss} 句沒翻譯" if miss else ""))
-    # 之前翻譯失敗的句子補翻
+    # 之前翻譯失敗的句子補翻（每次最多 BACKFILL_MAX 句，避免 Google 擋）
+    backfill = 0
     for s in shows:
         for e in s["eps"]:
             fp = pdir / s["id"] / f"{e['id']}.json"
@@ -341,7 +347,10 @@ def main():
             d = json.loads(raw)
             # 沒翻的，和之前翻得不像中文、還沒重翻過的（rt＝已經換來源重翻過，翻不好也不再重翻）
             miss = [l for l in d["lines"] if not l.get("zh") or (not l.get("rt") and bad_zh(l["ja"], l["zh"]))]
+            if miss and backfill >= BACKFILL_MAX:
+                miss = []
             if miss:
+                backfill += len(miss)
                 plain = [re.sub(r"\{([^{}|]*)\|[^{}]*\}", r"\1", l["ja"]) for l in miss]
                 for l, z in zip(miss, translate_many(plain)):
                     if l.get("zh"):
