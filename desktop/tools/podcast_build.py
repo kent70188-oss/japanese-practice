@@ -94,7 +94,7 @@ ITUNES = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
 MODEL = "small"
 
 
-BACKFILL_MAX = 4000  # 每次自動更新最多補翻幾句
+BACKFILL_MAX = 12000  # 每次自動更新最多補翻幾句
 TZV = 5  # 標題翻譯的做法改了就加 1，舊的標題會重翻
 JA = re.compile(r"[\u3040-\u30ff\u4e00-\u9fff]")
 BOILER = re.compile(r"(?i)(japanese|nihongo)\s*(podcast|listening|radio)|podcast for (beginners|listening)|listening practice|^\s*japanese\s*$")

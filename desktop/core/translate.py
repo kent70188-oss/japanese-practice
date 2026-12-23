@@ -12,7 +12,6 @@ import requests
 S = requests.Session()
 S.headers["User-Agent"] = "Mozilla/5.0 (japanese-practice)"
 _down = {}
-_ms = {"v": "", "t": 0}
 _cc = None
 
 # 機器翻譯常出現的大陸用語 → 台灣用語
@@ -43,8 +42,8 @@ def tw(s, convert=True):
 
 
 def _gtx(lines):
-    # 太多請求時 Google 會回 429／500：等一下再試（最多 3 次），不要馬上放棄
-    for wait in (0, 20, 60, 120):
+    # 太多請求時 Google 會回 429／500：等一下再試一次，還是不行就換下一個來源
+    for wait in (0, 10):
         if wait:
             time.sleep(wait)
         r = S.get("https://translate.googleapis.com/translate_a/single?client=gtx&sl=ja&tl=zh-TW&hl=zh-TW&dt=t&q=" + quote("\n".join(lines)), timeout=20)
@@ -62,17 +61,11 @@ def _gtx(lines):
 
 
 def _microsoft(lines):
-    if not _ms["v"] or time.time() - _ms["t"] > 480:
-        r = S.get("https://edge.microsoft.com/translate/auth", timeout=15)
-        if r.status_code != 200 or len(r.text) < 20:
-            raise RuntimeError(f"Microsoft 授權 HTTP {r.status_code}")
-        _ms.update(v=r.text.strip(), t=time.time())
-    r = S.post("https://api-edge.cognitive.microsofttranslator.com/translate?from=ja&to=zh-Hant&api-version=3.0",
-               headers={"Authorization": "Bearer " + _ms["v"]}, json=[{"Text": l} for l in lines], timeout=20)
+    # Edge 瀏覽器內建翻譯的介面，不用授權（舊的 translate/auth 2026-12 起回 404）
+    r = S.post("https://edge.microsoft.com/translate/translatetext?from=ja&to=zh-Hant&isEnterpriseClient=false", json=lines, timeout=20)
     if r.status_code != 200:
-        _ms["v"] = ""
         raise RuntimeError(f"Microsoft HTTP {r.status_code}")
-    return [((d.get("translations") or [{}])[0].get("text") or "").strip() for d in r.json()]
+    return [re.sub(r"(?<=[。！？，]) +", "", ((d.get("translations") or [{}])[0].get("text") or "").strip()) for d in r.json()]
 
 
 def _mymemory(lines):
@@ -136,7 +129,7 @@ def translate_lines(lines, skip=()):
                 return res
             raise RuntimeError("沒有回傳翻譯")
         except Exception as e:  # noqa: BLE001
-            _down[name] = time.time() + (120 if name == "Google" else 600)
+            _down[name] = time.time() + 600
             print(f"  翻譯來源 {name} 失敗：{str(e)[:80]}")
     return ["" for _ in lines]
 

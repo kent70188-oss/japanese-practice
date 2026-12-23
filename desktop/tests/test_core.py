@@ -95,6 +95,8 @@ def test_names():
     assert names.apply("kimi", "キミが好き")[1] == [] and names.apply("sally", "シュンです")[1] == []
     got = names.translate("shun", ["シュンと日本語ポッドキャスト、シュンです"], lambda xs: [x.replace("、", "，").replace("です", "") + "。" for x in xs])
     assert got == ["Japanese with Shun Podcast，Shun。"]
+    # 記號被翻壞：改用名稱直接翻，不可留下 51
+    assert names.translate("shun", ["シュンです"], lambda xs: ["我今年[51歲]。" if "[51]" in x else "我是 Shun。" for x in xs]) == ["我是 Shun。"]
     line = {"ja": "シュンです", "zh": "我是舜。"}
     assert names.todo("shun", line) and not names.todo("shun", {**line, "nv": names.VER["shun"]}) and not names.todo("shun", {**line, "zh": "我是 Shun。"})
 
@@ -115,6 +117,18 @@ def test_names_accept():
     assert kept["zh"] == "我是舜。" and not names.todo("shun", kept)
     assert go("シュンです", "我是俊。") == {"ja": "シュンです", "zh": "我是俊。", "rt": 1, "nv": names.VER["shun"]}
     assert go("", "我是 Shun。")["zh"] == "我是 Shun。"
+
+
+def test_translate_fallback(monkeypatch):
+    """前面的來源被擋或翻壞時，換下一個來源"""
+    from core import translate as t
+
+    def blocked(lines):
+        raise RuntimeError("429")
+
+    monkeypatch.setattr(t, "_down", {})
+    monkeypatch.setattr(t, "PROVIDERS", [("A", blocked), ("B", lambda ls: ["早く帰ってきて" if "早" in x else "你好" for x in ls]), ("C", lambda ls: ["早點回來"] * len(ls))])
+    assert t.translate_lines(["こんにちは", "", "早く帰ってきて"]) == ["你好", "", "早點回來"]
 
 
 def test_bad_zh():

@@ -54,19 +54,25 @@ def accept(show, line, z, bad_zh):
 
 
 def translate(show, lines, translate_many):
-    """翻譯多句。整個節目名稱（好幾個英文字）先換成記號 [51]，翻完再放回去，免得被翻成中文；記號不見了就留空白，由呼叫的地方決定"""
-    src, marks = [], []
+    """翻譯多句。名稱先換成記號 [51]，翻完再放回去（直接寫 Shun 給機器，有三分之二還是會被翻成「舜」）。
+    記號偶爾會被翻壞（例如「我今年 [51 歲]」）：那幾句改成直接寫名稱再翻一次"""
+    plain, src, marks = [], [], []
     for ja in lines:
         s, found = apply(show, ja)
+        plain.append(s)
         mk = {}
-        for i, n in enumerate((n for n in found if " " in n), 51):
-            s = s.replace(n, f"[{i}]")
+        for i, n in enumerate(found, 51):
+            s = re.sub(rf"(?<![A-Za-z]){re.escape(n)}(?![A-Za-z])", f"[{i}]", s)
             mk[i] = n
         src.append(s)
         marks.append(mk)
     out = []
     for z, mk in zip(translate_many(src), marks):
         for i, n in mk.items():
-            z = re.sub(rf"\s*[\[［【]\s*{i}\s*[\]］】]\s*", f" {n} ", z)
-        out.append(re.sub(r" +(?=[，。！？、])", "", z).strip() if mk else z)
+            z = re.sub(rf"\s*[\[［【]\s*{i}\s*[\]］】]\s*", lambda m: f" {n} ", z)
+        out.append(re.sub(r" +(?=[，。！？、.])|(?<=[，。！？、]) +", "", z).strip() if mk else z)
+    lost = [k for k, (z, mk) in enumerate(zip(out, marks)) if z and not has_all(mk.values(), z)]
+    if lost:
+        for k, z in zip(lost, translate_many([plain[k] for k in lost])):
+            out[k] = z
     return out

@@ -109,7 +109,7 @@ git pull --rebase && git push origin main
 
 ## 聽力來源
 
-下面的節目已經加進 podcast_build.py 的 FEEDS（2026-12-10）。翻譯用的是免費的非官方網頁翻譯介面（Google、Microsoft Edge、MyMemory，跟英文練習一樣），可能偶爾被擋，翻不出來的句子下次自動補翻。
+下面的節目已經加進 podcast_build.py 的 FEEDS（2026-12-10）。翻譯用的是免費的非官方網頁翻譯介面（Google → Microsoft Edge → MyMemory，前一個被擋就換下一個；Yandex 試過會亂編整句，不要用），可能偶爾被擋，翻不出來的句子下次自動補翻。
 
 ### 已加入
 
