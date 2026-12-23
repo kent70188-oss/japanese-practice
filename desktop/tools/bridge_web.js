@@ -73,3 +73,7 @@ const api = {
   openExternal: (url) => window.open(url, '_blank', 'noopener'),
 };
 export const ready = Promise.resolve((window.api = window.api || api));
+
+// 版面固定：擋掉兩指放大縮小（gesture* 是 iPhone 的，touchmove 是其他手機）
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', (e) => e.touches.length > 1 && e.cancelable && e.preventDefault(), { passive: false });

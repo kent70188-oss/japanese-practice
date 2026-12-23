@@ -1,5 +1,7 @@
 /* 手機網頁版（加到主畫面）額外的排版；主要的手機排版在 styles.css 的 @media (max-width: 760px) */
 html.web body { overscroll-behavior-y: none; }
+/* 版面固定：只能捲動，不能雙擊或兩指放大（iPhone 會忽略 viewport 的設定，所以這裡和 bridge_web.js 都要擋） */
+:where(html.web), :where(html.web) * { touch-action: pan-x pan-y; }
 html.web .nav a { -webkit-tap-highlight-color: transparent; }
 
 /* 離線使用 */

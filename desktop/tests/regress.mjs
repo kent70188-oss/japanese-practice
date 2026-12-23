@@ -187,6 +187,36 @@ const T = [
     ok((await p.textContent('#s-speed-t')) === '1 倍（正常）', '語速：可以恢復正常');
     return p;
   },
+  async function noZoom() {
+    const p = await open({}, 'home');
+    const small = [];
+    for (const h of ['home', 'words', 'dict', 'listen', 'lessons', 'kana', 'videos', 'settings', `ep/${show.id}/${e1.id}`]) {
+      await go(p, h, 700);
+      // 輸入框的字小於 16px，iPhone 點下去會自動放大畫面
+      small.push(...(await p.$$eval('input:not([type=checkbox]):not([type=range]):not([type=file]):not([hidden]), select, textarea', (els, h2) => els.filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).map((e) => `${h2} ${e.id || e.className}`), h)));
+    }
+    ok(!small.length, `輸入框和選單點下去畫面不會自動放大 ${small.join('、')}`);
+    const c = await p.context().newCDPSession(p);
+    const touch = (type, pts) => c.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
+    await touch('touchStart', [[150, 300], [220, 300]]);
+    for (let i = 1; i <= 8; i++) await touch('touchMove', [[150 - i * 12, 300], [220 + i * 12, 300]]);
+    await touch('touchEnd', []);
+    const v1 = await p.evaluate(() => visualViewport.scale);
+    for (let i = 0; i < 2; i++) await p.touchscreen.tap(190, 330), await p.waitForTimeout(80);
+    await p.waitForTimeout(500);
+    const v2 = await p.evaluate(() => visualViewport.scale);
+    ok(v1 === 1 && v2 === 1, `兩指放大、雙擊都不會放大（${v1}、${v2}）`);
+    ok(await p.evaluate(() => !document.dispatchEvent(new Event('gesturestart', { cancelable: true }))), 'iPhone 的兩指手勢有擋住');
+    await go(p, 'settings', 500);
+    const y = await p.evaluate(() => Math.max(scrollY, ...[...document.querySelectorAll('*')].map((e) => e.scrollTop)));
+    await touch('touchStart', [[190, 500]]);
+    for (let i = 1; i <= 8; i++) await touch('touchMove', [[190, 500 - i * 30]]), await p.waitForTimeout(16);
+    await touch('touchEnd', []);
+    await p.waitForTimeout(400);
+    const y2 = await p.evaluate(() => Math.max(scrollY, ...[...document.querySelectorAll('*')].map((e) => e.scrollTop)));
+    ok(y2 > y, `一根手指還是可以捲動（${y} → ${Math.round(y2)}）`);
+    return p;
+  },
 ];
 await Promise.all(T.map(async (t) => {
   try {
