@@ -80,7 +80,8 @@ export async function examples(e) {
 const posLine = (e) => [...new Set(e.s.flatMap((s) => s[0]).map((p) => POS_ZH[p] || p))].join('、');
 
 /** 簡短的卡片（反白查字的小視窗、搜尋結果） */
-export function entryCard(r, { brief = false } = {}) {
+/** card：整張卡片是連結（搜尋結果），裡面不放收合鈕，不然點到會變成收合 */
+export function entryCard(r, { brief = false, card = false } = {}) {
   const { e } = r;
   const h = headOf(e);
   const from = r.reasons.length ? `<div class="deinf">原形 <b lang="ja">${esc(r.term)}</b>：${esc(reasonText(r.reasons))}</div>` : '';
@@ -93,7 +94,7 @@ export function entryCard(r, { brief = false } = {}) {
     ${from}
     ${e.z ? `<div class="ezh">${esc(e.z)}</div>` : ''}
     <div class="epos">${esc(posLine(e))}</div>
-    <details class="een" ${e.z ? '' : 'open'}><summary>英文解釋（JMdict）</summary><ol>${en}</ol></details>
+    ${card ? (e.z ? '' : `<div class="een"><ol>${en}</ol></div>`) : `<details class="een" ${e.z ? '' : 'open'}><summary>英文解釋（JMdict）</summary><ol>${en}</ol></details>`}
   </div>`;
 }
 
@@ -138,12 +139,12 @@ export async function renderDict(root, query) {
     results.forEach((r) => remember(r.e));
     if (results.length) {
       if (len < q.length) html += `<p class="muted small">找到開頭的「<span lang="ja">${esc(q.slice(0, len))}</span>」：</p>`;
-      html += results.slice(0, 12).map((r) => `<a class="result" href="${link(r)}">${entryCard(r, { brief: true })}</a>`).join('');
+      html += results.slice(0, 12).map((r) => `<a class="result" href="${link(r)}">${entryCard(r, { brief: true, card: true })}</a>`).join('');
     }
     if (isKana(q) && !/[ァ-ヶ]/.test(q) && !results.length) {
       const k = await scan(toKata(q), 20);
       k.results.forEach((r) => remember(r.e));
-      if (k.results.length) html += k.results.slice(0, 6).map((r) => `<a class="result" href="${link(r)}">${entryCard(r, { brief: true })}</a>`).join('');
+      if (k.results.length) html += k.results.slice(0, 6).map((r) => `<a class="result" href="${link(r)}">${entryCard(r, { brief: true, card: true })}</a>`).join('');
     }
     if (/[一-鿿]/.test(raw)) {
       const zh = await searchZh(raw);
@@ -198,7 +199,7 @@ export async function renderWord(root, id, hint) {
   remember(e);
   const ex = await examples(e);
   const h = headOf(e);
-  root.innerHTML = `<header class="page-head"><button class="btn back" data-back>← 返回</button></header>
+  root.innerHTML = `<header class="page-head"><button class="btn back" data-back><span class="ic">${icon('back')}</span>返回</button></header>
     <article class="word-page">${entryCard({ e, term: h.w, reasons: [] })}
     <div class="word-actions">${await bookBtn(e)}</div>
     <h3 class="sub">例句</h3>${ex.length ? exampleHtml(ex) : '<p class="muted small">這個字還沒有例句。</p>'}

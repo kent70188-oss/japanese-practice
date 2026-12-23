@@ -209,7 +209,7 @@ export async function renderDrill(root, set) {
 function drawDrill(root) {
   const d = drill;
   if (d.i >= d.qs.length) {
-    root.innerHTML = `<header class="page-head"><a class="btn back" href="#drill">← 五十音練習</a></header>
+    root.innerHTML = `<header class="page-head"><a class="btn back" href="#drill"><span class="ic">${icon('back')}</span>五十音練習</a></header>
       <div class="qcard done"><h2>${d.right} / ${d.qs.length}</h2><p>${d.right === d.qs.length ? '全對！太厲害了' : '答錯的假名會列在「常錯的假名」。'}</p>
       <div class="q-actions"><a class="btn accent" href="#drill/${d.set}">再練一次</a><a class="btn subtle" href="#drill">換一組</a></div></div>`;
     return;
@@ -217,7 +217,7 @@ function drawDrill(root) {
   const k = d.qs[d.i];
   const right = romaOf(k);
   const opts = seededShuffle([right, ...seededShuffle([...new Set(d.pool.map(romaOf))].filter((r) => r !== right), k + d.i).slice(0, 3)], k);
-  root.innerHTML = `<header class="page-head"><a class="btn back" href="#drill">← 五十音練習</a><h1>${esc(SETS[d.set][0])}</h1></header>
+  root.innerHTML = `<header class="page-head"><a class="btn back" href="#drill"><span class="ic">${icon('back')}</span>五十音練習</a><h1>${esc(SETS[d.set][0])}</h1></header>
     <div class="progress"><div style="width:${(d.i / d.qs.length) * 100}%"></div></div>
     <div class="qcard"><div class="big kana-big" lang="ja">${k}</div>
     <div class="opts four">${opts.map((o) => `<button class="opt" data-drill="${o}">${o}</button>`).join('')}</div><div id="fb"></div></div>`;

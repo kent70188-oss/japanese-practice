@@ -59,7 +59,7 @@ h3, .sub { font: 600 15px/22px var(--font); margin: 18px 0 6px; }
 .main { flex: 1; min-width: 0; position: relative; border-top-left-radius: 8px; border-left: 1px solid var(--stroke); border-top: 1px solid var(--stroke); margin-top: 6px; display: flex; }
 .page { flex: 1; overflow: auto; padding: 28px 40px 60px; scrollbar-gutter: stable; }
 .page > * { max-width: 860px; }
-.page-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 6px; }
+.page-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
 .page-head h1 { margin: 0; }
 
 /* ---------- 按鈕、分頁、卡片 ---------- */
@@ -224,7 +224,7 @@ ruby rt { font-size: .5em; color: var(--text-2); user-select: none; -webkit-user
 .epos { font-size: 13px; color: var(--text-2); }
 .deinf { font-size: 14px; background: var(--accent-soft); border-radius: 6px; padding: 2px 8px; margin: 4px 0; display: inline-block; }
 .een { font-size: 14px; margin-top: 4px; }
-.een summary { color: var(--text-2); cursor: pointer; }
+.een summary { color: var(--text-2); cursor: pointer; padding: 10px 0; }
 .een ol { margin: 4px 0; padding-left: 1.4em; }
 .pos { color: var(--accent); font-size: 12px; margin-right: 4px; }
 .misc { color: var(--text-2); font-size: 12px; margin-right: 4px; }
@@ -331,8 +331,8 @@ ruby rt { font-size: .5em; color: var(--text-2); user-select: none; -webkit-user
 .pod-badge.ok { background: color-mix(in srgb, #2e9d57 22%, transparent); }
 /* 逐字稿 */
 .tr-box { position: relative; margin: -2px 0 8px; padding: 12px 12px; border: 1px solid var(--stroke); }
-.tr-seek { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
-.tr-seek input[type="range"] { flex: 1; min-width: 0; height: 28px; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; touch-action: none; }
+.tr-seek { display: flex; align-items: center; gap: 8px; margin: -4px 0 2px; font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.tr-seek input[type="range"] { flex: 1; min-width: 0; height: 40px; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; touch-action: none; }
 .tr-seek input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--accent) var(--p, 0%), var(--stroke) var(--p, 0%)); }
 .tr-seek input[type="range"]::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--accent) var(--p, 0%), var(--stroke) var(--p, 0%)); }
 .tr-seek input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); }

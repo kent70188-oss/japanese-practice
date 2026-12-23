@@ -24,7 +24,7 @@ export async function renderScene(root, id) {
   if (!s) return (root.innerHTML = '<p class="muted">找不到這個場景。</p>');
   const book = await getBook();
   const all = s.words.every((w) => book[keyOfEntry(w.w, w.r)]);
-  root.innerHTML = `<header class="page-head"><a class="btn back" href="#words">← 單字</a></header>
+  root.innerHTML = `<header class="page-head"><a class="btn back" href="#words"><span class="ic">${icon('back')}</span>單字</a></header>
     <h1 class="dg-title">${esc(s.icon)} ${esc(s.title)}</h1><p class="muted">${esc(s.desc)}</p>
     <div class="toolbar"><span class="muted small">${s.words.length} 個字</span><span class="spacer"></span>
       <button class="btn sm ${all ? '' : 'accent'}" data-scall="${s.id}" ${all ? 'disabled' : ''}>${all ? '✓ 全部都在單字本' : '＋ 整個場景加入單字本'}</button></div>

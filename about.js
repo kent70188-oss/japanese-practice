@@ -1,13 +1,13 @@
 // 資料來源與授權（從「設定」點進來的獨立頁面）：
 // JMdict 的授權要求手機 App 在選單點進去的獨立頁面標示出處，Tatoeba 要求標出句子作者（每句例句下面有）。
 import { data } from './store.js';
-import { esc } from './ui.js';
+import { esc, icon } from './ui.js';
 
 const L = (url, txt) => `<a href="${url}" target="_blank" rel="noopener" data-open="${url}">${txt || url}</a>`;
 
 export async function renderAbout(root) {
   const v = (await data('dict-version.json', null)) || {};
-  root.innerHTML = `<header class="page-head"><a class="btn back" href="#settings">← 設定</a></header>
+  root.innerHTML = `<header class="page-head"><a class="btn back" href="#settings"><span class="ic">${icon('back')}</span>設定</a></header>
   <h1>資料來源與授權</h1>
   <section class="card">
     <h2>字典：JMdict</h2>

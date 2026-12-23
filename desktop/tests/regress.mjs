@@ -211,6 +211,18 @@ const T = [
     ok((await shown()) === 3 && (await p.textContent('[data-fold="dg-shelf"]')).includes('看全部'), '「看全部情境」：按收起才收起來');
     return p;
   },
+  async function dictTap() {
+    const p = await open({}, 'dict');
+    for (const q of ['駐車場', '食べる']) {
+      await go(p, 'dict');
+      await p.fill('#dict-q', q);
+      await p.waitForTimeout(900);
+      ok(!(await p.$('.result summary')), `字典搜尋結果：卡片裡沒有會擋住的收合鈕（${q}）`);
+      await p.click('.result >> nth=0');
+      await p.waitForSelector('.word-page [data-book]');
+    }
+    return p;
+  },
   async function noZoom() {
     const p = await open({}, 'home');
     const small = [];
