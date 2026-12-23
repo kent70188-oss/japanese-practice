@@ -11,7 +11,7 @@ for s in idx["shows"]:
     if n and len([1 for x in N if x[0]==s["id"]])<2: N.append((s["id"],n))
     M+=[names.apply(s["id"],l["ja"])[0] for l in d["lines"] if not l.get("zh")]
 print("### 沒翻",len(M))
-P=dict(t.PROVIDERS); P.pop("MyMemory")
+P=dict(t.PROVIDERS); P.pop("MyMemory"); P.pop("Google")
 import requests
 UA={"User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/143.0.0.0"}
 def rev(ls):
@@ -22,7 +22,6 @@ def cai(ls):
     r=requests.post("http://api.interpreter.caiyunai.com/v1/translator",headers={"x-authorization":"token 3975l6lr5pcbvidl6jl2"},json={"source":ls,"trans_type":"ja2zh","request_id":"demo","detect":True},timeout=20)
     if r.status_code!=200: raise RuntimeError(f"HTTP {r.status_code}")
     return r.json()["target"]
-P.update(Reverso=rev,Caiyun=cai)
 for k in P:
   t._down.clear(); t.PROVIDERS=[(k,P[k])]
   ok=tot=0
