@@ -26,6 +26,7 @@ jobs:
           echo "例句 AI 語音上次執行：$last（$((age/60)) 分鐘前）"
           if [ $age -gt 10800 ]; then gh workflow run ex-audio.yml && echo "已手動觸發" || true; fi
       - uses: actions/checkout@v4
+        with: { ref: main }   # 排隊等前一輪時資料已經更新過，要拿最新的，不要拿排隊當時的
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -54,5 +55,4 @@ jobs:
           git add data/podcast data/videos-yt.json data/updates
           git diff --cached --quiet && exit 0
           git commit -q -m "自動更新：Podcast 逐字稿（$(date +%F)）"
-          for i in 1 2 3 4; do git pull --rebase -X theirs -q && git push -q && exit 0; git rebase --abort 2>/dev/null; sleep 5; done
-          exit 1
+          bash desktop/tools/push_data.sh
