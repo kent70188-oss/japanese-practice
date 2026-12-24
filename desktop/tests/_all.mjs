@@ -439,6 +439,7 @@ console.log('影片');
 
 console.log('聽力');
 await go('listen');
+await p.waitForSelector('.m-lgroups [data-lslv]', { timeout: 20000 }).catch(() => {}); // 線上網站資料比較大，等它載完
 await sane('聽力');
 ok((await p.$$('.m-lgroups [data-lslv]')).length === 3, '聽力：上面有程度選項（初級、初級＋初中級、全部）');
 await p.click('[data-lslv="all"]');
