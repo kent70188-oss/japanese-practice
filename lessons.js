@@ -25,7 +25,7 @@ const catColor = (cats, c) => CAT_COLORS[Math.max(0, cats.indexOf(c)) % CAT_COLO
 let openCat = null; // 目前打開哪一類
 
 // 合併掉的課：舊代號 → 新代號（學完紀錄搬過去，舊連結也會打開新的那課）
-const MERGED = { 'gram-59': 'gram-49' };
+const MERGED = { 'gram-59': 'gram-49', 'work-18': 'work-16', 'work-20': 'work-05' };
 async function moveMerged() {
   const done = await store.get('lessons', {});
   let changed = false;

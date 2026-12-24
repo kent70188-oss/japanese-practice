@@ -6,6 +6,7 @@
 
 ## 下一版（尚未發布）
 - 刪掉舊的 AI 語音（data/exsay/，252 MB），手機裡存的舊檔也會自動清掉。
+- 教學：重複的 work-18（辭掉打工）併進 work-16、work-20（區公所手續）併進 work-05，學完紀錄和舊連結自動轉過去。
 - 影片新增 4 個頻道：Momoko To Nihongo、Easy Japanese Chat、ななせんせい、Slow Japanese with M sensei（聽力頁已有節目的官方頻道）。
 - 影片新增 3 個頻道：Kozysensei、Serika's Japanese、Japanese study lab（Mayu）（聽力頁已有節目的老師本人頻道）。
 - 影片新增 4 個頻道：Learn Japanese with Sally、Sakura sensei、Chiaki's Nihongo Café、Kotsu kotsu Nihongo（都是聽力頁已有節目的老師本人頻道）。
