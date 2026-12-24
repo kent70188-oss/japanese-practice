@@ -125,6 +125,10 @@ export async function renderLesson(root, id) {
       <h2>小測驗</h2>
       <div id="lq">${l.quiz.map((q, n) => quizQ(q, n, cur.picks[n])).join('')}</div>
       <div id="lesson-end">${endHtml(done[l.id])}</div>
+      <nav class="lnav" aria-label="同一類的上一課、下一課">
+        ${inCat[k - 2] ? `<a class="btn lnav-prev" href="#lesson/${inCat[k - 2].id}"><span>← 上一課</span><small>${esc(inCat[k - 2].title)}</small></a>` : '<span></span>'}
+        ${inCat[k] ? `<a class="btn lnav-next" href="#lesson/${inCat[k].id}"><span>下一課 →</span><small>${esc(inCat[k].title)}</small></a>` : '<span></span>'}
+      </nav>
     </article>`;
   fillCharts(root);
 }

@@ -232,6 +232,16 @@ ok((await p.textContent('#view')).includes('基礎文法'), '有基礎文法分�
 await go('lesson/gram-08');
 await p.waitForSelector('.tbl');
 await sane('基礎文法：て形');
+ok(!!(await p.$('.lnav .lnav-prev')) && !!(await p.$('.lnav .lnav-next')), '課程下面有上一課、下一課');
+{
+  const nx = await p.getAttribute('.lnav .lnav-next', 'href');
+  await p.click('.lnav .lnav-next');
+  await p.waitForFunction((h) => location.hash === h, nx);
+  ok(true, `按下一課會打開 ${nx}`);
+  await p.click('.lnav .lnav-prev');
+  await p.waitForFunction(() => location.hash === '#lesson/gram-08');
+  ok(true, '按上一課回到原本那課');
+}
 await go('lesson/kana-01');
 await p.waitForSelector('.kana-grid');
 ok((await p.$$('.kcell')).length >= 15, '五十音表顯示');
@@ -308,11 +318,26 @@ ok(true, '預設「先自己想再看選項」');
 for (let n = 0; n < 8; n++) {
   if (await p.$('.qcard.done')) break;
   if (await p.$('[data-drev]')) await p.click('[data-drev]');
-  await p.click('[data-dpick] >> nth=0');
+  await p.click(n < 2 ? '[data-dpick$=":1"]' : '[data-dpick$=":0"]'); // 前 2 題故意選錯
   await p.waitForTimeout(250);
 }
 ok(!!(await p.$('.qcard.done')), '對話可以做完');
+ok((await p.textContent('.dg-score')).includes('答對 4／6 題'), '對話做完顯示答對幾題');
+ok((await p.$$('.dg-wrong li')).length === 2, '列出答錯的 2 題');
 await sane('情境對話');
+if (await p.$('[data-dredo]')) {
+  const nw = Number((await p.getAttribute('[data-dredo]', 'data-dredo')).split(',').length);
+  await p.click('[data-dredo]');
+  for (let n = 0; n < 8; n++) {
+    if (await p.$('.qcard.done')) break;
+    if (await p.$('[data-drev]')) await p.click('[data-drev]');
+    await p.click('[data-dpick$=":0"]');
+    await p.waitForTimeout(250);
+  }
+  ok((await p.$$('.dg-bub')).length <= nw * 2 + 2, '重做時只出現答錯的題目');
+  ok(new RegExp(`答對 \\d+／${nw} 題`).test(await p.textContent('.dg-score')), `只重做答錯的 ${nw} 題`);
+  await sane('情境對話：重做答錯的');
+} else ok(true, '這次全對，沒有要重做的');
 const dsent = await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('jp-sent'))).filter((k) => k.startsWith('dlg:')).length);
 ok(dsent === 6, `對話裡的正確句子加入句子複習（${dsent} 句）`);
 

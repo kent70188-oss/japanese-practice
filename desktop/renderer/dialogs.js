@@ -12,6 +12,8 @@ const nextR = (d, k) => {
   while (k < d.steps.length && d.steps[k].t !== 'r') k++;
   return k;
 };
+// 「只重做答錯的」模式：cur.only 是要重做的回答步驟
+const nextAsk = (k) => (cur.only ? (cur.only.find((x) => x >= k) ?? cur.d.steps.length) : nextR(cur.d, k));
 
 /** 教學頁上的對話列表 */
 export async function dialogShelf() {
@@ -48,7 +50,10 @@ async function draw(root) {
     <p class="jp" lang="ja" data-lookup>${rubyHtml(s.ja)}</p><span class="dg-zh">${esc(s.zh)}</span>
     <button class="icon-btn" data-say="${esc(s.ja)}" aria-label="聽這句"><span class="ic">${icon('speaker')}</span></button></div></div>`;
   const out = [];
-  for (let k = 0; k < Math.min(cur.i + 1, d.steps.length); k++) {
+  const vis = cur.only
+    ? cur.only.filter((k) => k <= cur.i).flatMap((k) => (d.steps[k - 1]?.t === 'o' ? [k - 1, k] : [k]))
+    : [...Array(Math.min(cur.i + 1, d.steps.length)).keys()];
+  for (const k of vis) {
     const s = d.steps[k];
     if (s.t === 'o') {
       out.push(bub(s, false));
@@ -68,15 +73,19 @@ async function draw(root) {
       out.push(`<div class="fb ${right ? 'ok' : 'bad'}"><b>${right ? '很好的回答！' : '你選了：'}</b>${right ? '' : `<span class="jp" lang="ja">${rubyHtml(s.wrong[cur.ans[k] - 1])}</span><br>`}${esc(s.why)}</div>`);
     }
   }
-  const total = d.steps.filter((s) => s.t === 'r').length;
+  const total = cur.only ? cur.only.length : d.steps.filter((s) => s.t === 'r').length;
   const end = cur.i >= d.steps.length;
+  const wrong = Object.keys(cur.ans).map(Number).filter((k) => cur.ans[k] !== 0).sort((a, b) => a - b);
   root.innerHTML = `<header class="page-head"><a class="btn back" href="#lessons"><span class="ic">${icon('back')}</span>教學</a></header>
     <h1 class="dg-title">${esc(d.icon)} ${esc(d.title)}</h1>
     <label class="chk"><input type="checkbox" id="dg-think" ${think ? 'checked' : ''}> 先自己想再看選項</label>
     <p class="muted">${esc(d.intro)}</p>
     <div class="dg">${out.join('')}</div>
-    ${end ? `<div class="qcard done"><h2>對話完成！</h2><p>${total} 個回答，選對 ${cur.ok} 個。你在這個對話裡說的句子，之後會在「句子複習」照遺忘曲線回來考你。</p>
-      <div class="q-actions"><button class="btn" data-dagain>再練一次</button><a class="btn accent" href="#lessons">回到教學</a></div></div>` : ''}`;
+    ${end ? `<div class="qcard done"><h2>${cur.only ? '答錯的重做完了！' : '對話完成！'}</h2>
+      <p class="dg-score">這個情境你答對 <b>${cur.ok}／${total}</b> 題</p>
+      ${wrong.length ? `<p class="muted small">還答錯的：</p><ul class="dg-wrong">${wrong.map((k) => `<li class="jp" lang="ja">${rubyHtml(d.steps[k].ja)}</li>`).join('')}</ul>` : '<p>全部答對，太棒了！</p>'}
+      ${cur.only ? '' : '<p class="muted small">你在這個對話裡說的句子，之後會在「句子複習」照遺忘曲線回來考你。</p>'}
+      <div class="q-actions">${wrong.length ? `<button class="btn accent" data-dredo="${wrong.join(',')}">只重做答錯的 ${wrong.length} 題</button>` : ''}<button class="btn" data-dagain>整個再練一次</button><a class="btn" href="#lessons">回到教學</a></div></div>` : ''}`;
   $('#dg-think', root).onchange = async (e) => {
     const s = await store.get('settings', {});
     await store.set('settings', { ...s, thinkFirst: e.target.checked });
@@ -90,11 +99,11 @@ async function pick(root, k, o) {
   if (o === 0) cur.ok++;
   const s = cur.d.steps[k];
   speak(s.ja);
-  cur.i = nextR(cur.d, k + 1);
-  const nextO = cur.d.steps[k + 1];
+  cur.i = nextAsk(k + 1);
+  const nextO = cur.only ? cur.d.steps[cur.i - 1] : cur.d.steps[k + 1];
   const now = cur;
   if (nextO?.t === 'o') setTimeout(() => cur === now && $('#view').dataset.page === 'dialog' && speak(nextO.ja), 2400); // 已經離開就不要唸
-  if (cur.i >= cur.d.steps.length) await finish();
+  if (cur.i >= cur.d.steps.length && !cur.only) await finish();
   await draw(root);
   setTimeout(() => root.querySelector('.dg-ask:last-of-type, .qcard.done')?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 50);
 }
@@ -125,6 +134,16 @@ export function dialogClick(e, root) {
   if (p) {
     const [k, o] = p.dataset.dpick.split(':').map(Number);
     pick(root, k, o);
+    return true;
+  }
+  const rd = e.target.closest('[data-dredo]');
+  if (rd) {
+    const only = rd.dataset.dredo.split(',').map(Number);
+    cur = { d: cur.d, i: only[0], ans: {}, ord: {}, rev: {}, ok: 0, only };
+    const o = cur.d.steps[only[0] - 1];
+    if (o?.t === 'o') setTimeout(() => speak(o.ja), 300);
+    draw(root);
+    window.scrollTo(0, 0);
     return true;
   }
   if (e.target.closest('[data-dagain]')) {
