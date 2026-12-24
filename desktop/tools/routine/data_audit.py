@@ -102,7 +102,8 @@ if pi.exists():
             fast = [l for l in L if l["e"] > l["s"] and len(jp_only(l["ja"])) / (l["e"] - l["s"]) > 14]
             if len(fast) > max(3, len(L) // 10):
                 warn(f"聽力：{s['id']} {e['t'][:20]} 有 {len(fast)} 句唸太快（每秒超過 14 字，可能對時錯誤）")
-            if d.get("dur") and L and L[-1]["e"] < d["dur"] * 0.6:
+            # 1 分鐘以內的短通知（後面常常只有音樂）不算
+            if d.get("dur", 0) > 60 and L and L[-1]["e"] < d["dur"] * 0.6:
                 warn(f"聽力：{s['id']} {e['t'][:20]} 逐字稿只對到 {round(L[-1]['e'] / d['dur'] * 100)}%")
             bad_zh = simplified_chars("".join(l.get("zh", "") for l in L))
             if bad_zh:
