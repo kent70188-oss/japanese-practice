@@ -327,6 +327,21 @@ ok((await p.$$('.sc-item')).length >= 25, '場景有 25 個字以上');
 await p.click('[data-scall]');
 await p.waitForTimeout(400);
 ok((await p.textContent('[data-scall]')).includes('全部都在單字本'), '整個場景加入單字本');
+await p.click('[data-scq]');
+await p.waitForSelector('.sc-quiz [data-scqa]');
+await sane('場景：小測驗');
+ok((await p.$$('.sc-quiz [data-scqa]')).length === 4, '場景小測驗：每題 4 個選項');
+for (let k = 0; k < 10; k++) {
+  await p.click('.sc-quiz [data-scqa]');
+  await p.waitForSelector('[data-scqn]');
+  await p.click('[data-scqn]');
+  await p.waitForTimeout(80);
+}
+ok(/答對 \d+／10 題/.test(await p.textContent('.sc-quiz h2')), '場景小測驗：10 題做完有分數');
+await sane('場景：小測驗結果');
+await p.click('.sc-quiz-end [data-scqx]');
+await p.waitForSelector('[data-scall]');
+ok(true, '場景小測驗：可以回到場景');
 
 console.log('教學列表：只看還沒學的');
 await go('lessons');
@@ -356,6 +371,7 @@ console.log('影片');
   await p.waitForTimeout(500);
   await sane('影片');
   ok((await p.$$('[data-vch]')).length === 2, '影片：上面有頻道選項');
+  ok(/最近更新：(今天|昨天|\d+ 天前|\d+ 週前|\d+ 個月前|\d+ 年多前)/.test((await p.textContent('.vid-ago')) || ''), '影片：頻道顯示最近更新');
   ok((await p.$$('.yt-item')).length === 8, '影片：一次先列 8 支');
   ok(((await p.textContent('.yt-item .yt-zh')) || '').includes('測試影片'), '影片：標題下面有中文');
   await p.click('[data-ytmore]');

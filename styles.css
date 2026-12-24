@@ -803,3 +803,13 @@ details.about > summary, .off-more > summary { min-height: 44px; display: flex; 
   .pod-ctl .btn { padding: 0 8px; font-size: 14px; }
   .au-rate { font-size: 0; gap: 0; }
 }
+
+/* 場景小測驗、影片頻道最近更新 */
+.sc-quiz-btn { margin: 4px 0 12px; }
+.sc-quiz .sc-q { font-size: 2rem; text-align: center; margin: 12px 0 16px; }
+.sc-quiz .opts .opt { white-space: normal; }
+.sc-quiz .fb { margin: 12px 0; }
+.sc-quiz-end { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.sc-wrong { margin: 0 0 8px; padding-left: 1.2em; }
+.sc-wrong li { margin: 4px 0; }
+.vid-ago { color: var(--muted); }

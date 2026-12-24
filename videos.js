@@ -34,6 +34,20 @@ const chipName = (n) => {
   return m ? `<span class="cn"><b>${esc(m[1])}</b><small>${esc(m[2])}</small></span>` : esc(n);
 };
 
+// 頻道最近一支影片是幾天前（看得出頻道還有沒有在更新）
+export function agoText(date, now = new Date()) {
+  const t = Date.parse(date);
+  if (!t) return '';
+  const d = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - t) / 864e5);
+  if (d <= 0) return '今天';
+  if (d === 1) return '昨天';
+  if (d < 14) return `${d} 天前`;
+  if (d < 60) return `${Math.floor(d / 7)} 週前`;
+  if (d < 365) return `${Math.floor(d / 30)} 個月前`;
+  return `${Math.floor(d / 365)} 年多前`;
+}
+const newest = (c) => c.videos.reduce((m, v) => (v.date && v.date > m ? v.date : m), '');
+
 export async function renderVideos(root) {
   const yt = (V.yt ||= await data('videos-yt.json', null));
   const chans = (yt?.channels || []).filter((c) => c.videos?.length);
@@ -56,7 +70,7 @@ export async function renderVideos(root) {
     ${resumeHtml(c, pos)}
     <section class="card yt-card">
       <h2>${esc(c.name)}</h2>
-      <p class="vid-meta"><span>YouTube 官方頻道</span><span>${esc(c.level)}</span></p>
+      <p class="vid-meta"><span>YouTube 官方頻道</span><span>${esc(c.level)}</span>${newest(c) ? `<span class="vid-ago">最近更新：${agoText(newest(c))}</span>` : ''}</p>
       <p class="pod-desc">${esc(c.desc)}</p>
       <details class="yt-tip"><summary>怎麼開中文字幕？</summary><p class="muted">按播放器右下的「CC」開日文字幕；想看中文，按齒輪 → 字幕 → 自動翻譯 → 中文（繁體）。</p></details>
       ${has.size ? `<div class="m-lgroups vid-lv" aria-label="程度">${[['all', '全部程度'], ...LEVELS.filter(([k]) => has.has(k))].map(([k, n]) => `<button class="chip" data-vlv="${k}" aria-pressed="${k === lv}">${n}</button>`).join('')}</div>` : ''}
