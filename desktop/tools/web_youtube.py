@@ -49,6 +49,10 @@ CHANNELS = [
      "日文老師 Sayuri 和朋友用日文聊天，示範日常生活的對話。"),
     ("yt-fumi", "Speak Japanese Naturally（Fumi）", "UCSbH_BPR_AoARW6RDYLlLog,@SpeakJapaneseNaturally", "Speak Japanese Naturally", "中級",
      "Fumi 邊在日本各地散步邊用自然的日文聊天，可以順便看日本街景。"),
+    ("yt-fuji", "FujiのJapanese Podcast", "UCYplMQuf0KfXROLzagRadDA", "Fuji", "初級～中級",
+     "跟聽力頁的「FujiのJapanese Podcast」是同一個節目（Podcast 說明裡附的官方頻道），影片版有字幕。"),
+    ("yt-miwa", "日本語のいろいろな聴解練習（みわ）", "UCx2-LKQ1hccKBpxUCaiH3xw,@japanese_listening_practice", "聴解練習", "中級",
+     "跟聽力頁的「5分でわかる日本語」是同一位老師みわ（Podcast 每集說明附的官方影片），影片有字幕。"),
 ]
 ZV = 3  # 標題翻譯的版本：翻譯方式改了就加 1，全部重翻
 NAMES = re.compile(r"日本語の森|EASY JAPANESE PODCAST|Onomappu|Japanese Immersion with Asami|Japanese with Shun|Learn Japanese with Tanaka san|Haru no Nihongo|YUYU NIHONGO|Megumi|Japanese Podcast with Hana|Nihongo Hiyori|あかね的日本語教室", re.I)

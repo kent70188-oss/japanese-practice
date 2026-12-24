@@ -6,6 +6,7 @@
 
 ## 下一版（尚未發布）
 - 刪掉舊的 AI 語音（data/exsay/，252 MB），手機裡存的舊檔也會自動清掉。
+- 聽力新增節目：FujiのJapanese Podcast、5分でわかる日本語（みわ）；影片新增這兩個節目的官方頻道。
 - 場景單字：每個場景加「隨機 10 題小測驗」（看日文選中文意思，答錯的字可以一次加入單字本）。
 - 影片：頻道資訊顯示「最近更新：幾天前」。
 - 影片新增頻道：Nihongo con Teppei、Sayuri Saying、Speak Japanese Naturally（Fumi）。
