@@ -53,7 +53,7 @@ CHANNELS = [
      "跟聽力頁的「FujiのJapanese Podcast」是同一個節目（Podcast 說明裡附的官方頻道），影片版有字幕。"),
     ("yt-miwa", "日本語のいろいろな聴解練習（みわ）", "UCx2-LKQ1hccKBpxUCaiH3xw,@japanese_listening_practice", "聴解練習", "中級",
      "跟聽力頁的「5分でわかる日本語」是同一位老師みわ（Podcast 每集說明附的官方影片），影片有字幕。"),
-    ("yt-neochi", "深夜の寝落ちラジオ（Neochi Podcast）", "UCF990v1fxnPFqSrLEIZit7w,@neochi_podcast", "Neochi", "中級",
+    ("yt-neochi", "深夜の寝落ちラジオ（Neochi Podcast）", "UCF990v1fxnPFqSrLEIZit7w,@neochi_podcast", "寝落ちラジオ", "中級",
      "跟聽力頁的「深夜の寝落ちラジオ」是同一個節目（Podcast 說明寫的官方 YouTube），有時也有直播。"),
 ]
 ZV = 3  # 標題翻譯的版本：翻譯方式改了就加 1，全部重翻
