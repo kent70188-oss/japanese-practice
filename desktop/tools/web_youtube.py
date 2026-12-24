@@ -69,6 +69,14 @@ CHANNELS = [
      "跟聽力頁的 Serika 節目是同一位老師（Podcast 說明附的官方頻道）。"),
     ("yt-studylab", "Japanese study lab（Mayu）", "UC-2ejTRtCtmA8cwvZrBr4BA,@Japanesestudylab", "studylab", "N5～N4",
      "跟聽力頁的「Japanese Study Lab Podcast」是同一位老師 Mayu（Podcast 說明附的官方頻道）。"),
+    ("yt-momoko", "Momoko To Nihongo", "UCSSL66s6YkqRym3VD5cnbhA", "Momoko", "初中級",
+     "跟聽力頁的「Momoko To Nihongo（あさラジオ）」是同一位老師（Podcast 說明附的官方頻道）。"),
+    ("yt-easychat", "Easy Japanese Chat", "UC9UzCqld8aIT6HCQOYdzRnA", "Easy Japanese Chat", "N4～N3",
+     "跟聽力頁的「Easy Japanese Chat」是同一個節目（Podcast 說明附的官方頻道）。"),
+    ("yt-nana", "ななせんせい（Nana Sensei Japanese）", "UC0nVF8reTBdrsx0NTKiaR8Q,@nanasensei_japanese", "Nana", "N5～N4",
+     "跟聽力頁的「ななせんせい | Nana Sensei Japanese」是同一位老師（Podcast 說明附的官方頻道）。"),
+    ("yt-mslow", "Slow Japanese with M sensei", "UCLyqJHv178KquzB-oWPp7RA,@SlowJapanese", "Slow Japanese", "初級",
+     "跟聽力頁的「ゆっくり日本語ポッドキャスト（Slow Japanese Podcast）」是同一位老師（Podcast 說明附的官方頻道），用慢速日文說話。"),
 ]
 ZV = 3  # 標題翻譯的版本：翻譯方式改了就加 1，全部重翻
 NAMES = re.compile(r"日本語の森|EASY JAPANESE PODCAST|Onomappu|Japanese Immersion with Asami|Japanese with Shun|Learn Japanese with Tanaka san|Haru no Nihongo|YUYU NIHONGO|Megumi|Japanese Podcast with Hana|Nihongo Hiyori|あかね的日本語教室", re.I)

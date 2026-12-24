@@ -6,6 +6,7 @@
 
 ## 下一版（尚未發布）
 - 刪掉舊的 AI 語音（data/exsay/，252 MB），手機裡存的舊檔也會自動清掉。
+- 影片新增 4 個頻道：Momoko To Nihongo、Easy Japanese Chat、ななせんせい、Slow Japanese with M sensei（聽力頁已有節目的官方頻道）。
 - 影片新增 3 個頻道：Kozysensei、Serika's Japanese、Japanese study lab（Mayu）（聽力頁已有節目的老師本人頻道）。
 - 影片新增 4 個頻道：Learn Japanese with Sally、Sakura sensei、Chiaki's Nihongo Café、Kotsu kotsu Nihongo（都是聽力頁已有節目的老師本人頻道）。
 - 聽力新增節目：nippon.com 的「7つの言語にのせて 日本を世界へ」、深夜の寝落ちラジオ；影片新增深夜の寝落ちラジオ官方頻道。
