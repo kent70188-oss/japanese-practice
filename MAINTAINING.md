@@ -219,3 +219,4 @@ git pull --rebase && git push origin main
 - 2026-12-24 新增 Podcast：fuji（anchor.fm/s/106882140）、miwa（anchor.fm/s/f822c9fc）；影片：yt-fuji（UCYplMQuf0KfXROLzagRadDA，Podcast 頻道說明裡附的連結）、yt-miwa（UCx2-LKQ1hccKBpxUCaiH3xw，Podcast 每集附的影片用 oEmbed 查到作者頻道）。
 - 2026-12-24 新增 Podcast：nippon（anchor.fm/s/101a95784，公益財團法人ニッポンドットコム官方）、neochi（anchor.fm/s/684ca8c）；影片：yt-neochi（UCF990v1fxnPFqSrLEIZit7w，Podcast 說明寫的官方 YouTube @neochi_podcast）。不採用：ウラ × ミカ 日本語ポッドキャスト（RSS 放在 Google Drive，有「日本のニュースをそのまま読み上げる」的集數，版權和是否真人錄音無法確認）、Bebop JLPT N2（對 N4 目標太難，之後需要再加）。
 - 2026-12-25 新增影片：yt-sally（UCLfAq3NOUq9K4DG5DbcQ49g）、yt-sakura（UCQ0oGqRJ2MibAHyy07JkDsg）、yt-chiaki（UCTJDmVhTMm3Z8u60twzIQOw）、yt-kotsukotsu（UCTogTfvAp2KrCW2-9vuoFpQ）；都是從現有 Podcast 的 RSS 說明裡找到的官方 YouTube 連結。之後還可以照同樣方法考慮：kozy（UCnj9uTfYLaTdplAIdB-6ihQ）、serika（UCzWMHv0oloQ1nCtxAH_qJ0Q）、studylab（UC-2ejTRtCtmA8cwvZrBr4BA）。
+- 2026-12-25 新增影片：yt-kozy、yt-serika、yt-studylab（12/25 01:45 記下的候選，都是 Podcast RSS 說明裡的官方 YouTube）。

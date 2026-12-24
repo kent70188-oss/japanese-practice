@@ -63,6 +63,12 @@ CHANNELS = [
      "跟聽力頁的「Chiaki's Nihongo Café」是同一位老師（Podcast 說明附的官方頻道）。"),
     ("yt-kotsukotsu", "Kotsu kotsu Nihongo（Noriko）", "UCTogTfvAp2KrCW2-9vuoFpQ,@kotsukotsunihongo", "Kotsu", "中級",
      "跟聽力頁的「Learn Japanese with Noriko」是同一位老師（Podcast 說明附的官方頻道）。"),
+    ("yt-kozy", "Kozysensei", "UCnj9uTfYLaTdplAIdB-6ihQ,@kozysensei", "Kozy", "初級",
+     "跟聽力頁的「Kozysensei No Nihongo Room」是同一位老師（Podcast 說明附的官方頻道）。"),
+    ("yt-serika", "Serika's Japanese", "UCzWMHv0oloQ1nCtxAH_qJ0Q,@Serikasjapanese", "Serika", "N4～N3",
+     "跟聽力頁的 Serika 節目是同一位老師（Podcast 說明附的官方頻道）。"),
+    ("yt-studylab", "Japanese study lab（Mayu）", "UC-2ejTRtCtmA8cwvZrBr4BA,@Japanesestudylab", "studylab", "N5～N4",
+     "跟聽力頁的「Japanese Study Lab Podcast」是同一位老師 Mayu（Podcast 說明附的官方頻道）。"),
 ]
 ZV = 3  # 標題翻譯的版本：翻譯方式改了就加 1，全部重翻
 NAMES = re.compile(r"日本語の森|EASY JAPANESE PODCAST|Onomappu|Japanese Immersion with Asami|Japanese with Shun|Learn Japanese with Tanaka san|Haru no Nihongo|YUYU NIHONGO|Megumi|Japanese Podcast with Hana|Nihongo Hiyori|あかね的日本語教室", re.I)
