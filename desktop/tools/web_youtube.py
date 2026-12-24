@@ -55,6 +55,14 @@ CHANNELS = [
      "跟聽力頁的「5分でわかる日本語」是同一位老師みわ（Podcast 每集說明附的官方影片），影片有字幕。"),
     ("yt-neochi", "深夜の寝落ちラジオ（Neochi Podcast）", "UCF990v1fxnPFqSrLEIZit7w,@neochi_podcast", "寝落ちラジオ", "中級",
      "跟聽力頁的「深夜の寝落ちラジオ」是同一個節目（Podcast 說明寫的官方 YouTube），有時也有直播。"),
+    ("yt-sally", "Learn Japanese with Sally", "UCLfAq3NOUq9K4DG5DbcQ49g,@LearnJapanesewithSally", "Sally", "初級～中級",
+     "跟聽力頁的「Learn Japanese with Sally」是同一位老師（Podcast 說明附的官方頻道），用慢速日文聊日常。"),
+    ("yt-sakura", "Let's nihonGo! with Sakura sensei", "UCQ0oGqRJ2MibAHyy07JkDsg,@japaneselessons_sakurasensei", "Sakura", "N5～N4",
+     "跟聽力頁的「Learn Japanese with Sakura!」是同一位老師（Podcast 說明附的官方頻道），適合初學者。"),
+    ("yt-chiaki", "Chiaki's Nihongo Café", "UCTJDmVhTMm3Z8u60twzIQOw,@chiaki.nihongo", "Chiaki", "初中級",
+     "跟聽力頁的「Chiaki's Nihongo Café」是同一位老師（Podcast 說明附的官方頻道）。"),
+    ("yt-kotsukotsu", "Kotsu kotsu Nihongo（Noriko）", "UCTogTfvAp2KrCW2-9vuoFpQ,@kotsukotsunihongo", "Kotsu", "中級",
+     "跟聽力頁的「Learn Japanese with Noriko」是同一位老師（Podcast 說明附的官方頻道）。"),
 ]
 ZV = 3  # 標題翻譯的版本：翻譯方式改了就加 1，全部重翻
 NAMES = re.compile(r"日本語の森|EASY JAPANESE PODCAST|Onomappu|Japanese Immersion with Asami|Japanese with Shun|Learn Japanese with Tanaka san|Haru no Nihongo|YUYU NIHONGO|Megumi|Japanese Podcast with Hana|Nihongo Hiyori|あかね的日本語教室", re.I)
