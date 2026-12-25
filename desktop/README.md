@@ -6,6 +6,7 @@
 
 ## 下一版（尚未發布）
 - 刪掉舊的 AI 語音（data/exsay/，252 MB），手機裡存的舊檔也會自動清掉。
+- 影片清單：YouTube 回 503／429 時等一下自動重試（最多 3 次），新加的頻道比較不會一直是空的。
 - 影片新增頻道：J-Files: Learn Japanese with Stories。
 - 影片新增 4 個頻道：Keisuke Real Japanese、KEN Insight Japanese、Megumi’s Daily Japanese adventures、NihongoDekita with Sayaka。
 - 教學：重複的 work-18（辭掉打工）併進 work-16、work-20（區公所手續）併進 work-05，學完紀錄和舊連結自動轉過去。

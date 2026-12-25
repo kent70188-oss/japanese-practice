@@ -107,9 +107,18 @@ UA = {"User-Agent": "Mozilla/5.0 (japanese-practice; +https://github.com/kent701
 
 
 def get(url):
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return r.read().decode("utf-8", "replace")
+    # YouTube 偶爾會對 GitHub 的機器回 503／429，等一下再試，最多 3 次
+    import time
+    import urllib.error
+    for wait in (0, 8, 25):
+        time.sleep(wait)
+        req = urllib.request.Request(url, headers=UA)
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 503) or wait == 25:
+                raise
 
 
 def channel_id(spec):
