@@ -222,3 +222,4 @@ git pull --rebase && git push origin main
 - 2026-12-25 新增影片：yt-kozy、yt-serika、yt-studylab（12/25 01:45 記下的候選，都是 Podcast RSS 說明裡的官方 YouTube）。
 - 2026-12-25 新增影片：yt-momoko、yt-easychat、yt-nana、yt-mslow（都是 Podcast RSS 說明裡的官方 YouTube）。還沒加的候選：keisuke（UC_oxp4uQA1ShxPDpcrMhvpw）、ken（UC9Jqf2w8CRnWKu1ATCBH9hA）、megumi（UCYqj2mIshbtyb9BaWMPnXCA）、uyo（UC2jWzZAobKniymF0UpmpOqA，頻道名 ALPC Japanese）、nihongodekita（UC7ETROycjsuo49xkneiX6MA）、jfiles（UCOsXLaYGs707mlLuuUdupBw）。
 - 2026-12-25 新增影片：yt-keisuke、yt-ken、yt-megumi-daily、yt-dekita（Podcast RSS 說明裡的官方 YouTube）。剩下的候選：jfiles（UCOsXLaYGs707mlLuuUdupBw）、uyo（UC2jWzZAobKniymF0UpmpOqA）。
+- 2026-12-25 新增影片：yt-jfiles（UCOsXLaYGs707mlLuuUdupBw）。不採用：uyo 的 YouTube「ALPC Japanese | Native Coach for Adults Who Freeze」（頻道名稱和說明是英文教練服務，無法確認主要用日文講）。
