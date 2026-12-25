@@ -221,3 +221,4 @@ git pull --rebase && git push origin main
 - 2026-12-25 新增影片：yt-sally（UCLfAq3NOUq9K4DG5DbcQ49g）、yt-sakura（UCQ0oGqRJ2MibAHyy07JkDsg）、yt-chiaki（UCTJDmVhTMm3Z8u60twzIQOw）、yt-kotsukotsu（UCTogTfvAp2KrCW2-9vuoFpQ）；都是從現有 Podcast 的 RSS 說明裡找到的官方 YouTube 連結。之後還可以照同樣方法考慮：kozy（UCnj9uTfYLaTdplAIdB-6ihQ）、serika（UCzWMHv0oloQ1nCtxAH_qJ0Q）、studylab（UC-2ejTRtCtmA8cwvZrBr4BA）。
 - 2026-12-25 新增影片：yt-kozy、yt-serika、yt-studylab（12/25 01:45 記下的候選，都是 Podcast RSS 說明裡的官方 YouTube）。
 - 2026-12-25 新增影片：yt-momoko、yt-easychat、yt-nana、yt-mslow（都是 Podcast RSS 說明裡的官方 YouTube）。還沒加的候選：keisuke（UC_oxp4uQA1ShxPDpcrMhvpw）、ken（UC9Jqf2w8CRnWKu1ATCBH9hA）、megumi（UCYqj2mIshbtyb9BaWMPnXCA）、uyo（UC2jWzZAobKniymF0UpmpOqA，頻道名 ALPC Japanese）、nihongodekita（UC7ETROycjsuo49xkneiX6MA）、jfiles（UCOsXLaYGs707mlLuuUdupBw）。
+- 2026-12-25 新增影片：yt-keisuke、yt-ken、yt-megumi-daily、yt-dekita（Podcast RSS 說明裡的官方 YouTube）。剩下的候選：jfiles（UCOsXLaYGs707mlLuuUdupBw）、uyo（UC2jWzZAobKniymF0UpmpOqA）。
