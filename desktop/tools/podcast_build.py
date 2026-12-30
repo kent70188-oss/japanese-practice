@@ -96,6 +96,8 @@ FEEDS = [
     {"id": "oshaberi", "title": "日本語おしゃべりラジオ（Real Japanese conversation radio）", "zh": "兩位日文老師的真實對話，聊課本學不到的日常話題（辣妹用語、興趣、今年做得好的事），約 17～30 分鐘", "level": "中級", "rss": "https://anchor.fm/s/a5e437ac/podcast/rss", "site": "https://podcasters.spotify.com/pod/show/nihongo.oshaberi.radio"},
 ]
 KEEP = 30  # 每個節目列出最新幾集（2026-12-22 從 10 改成 30）
+# 使用者說要刪掉的集數（不收、不聽寫）：集數 id → 原因
+SKIP = {"903408236efd": "J-Files：幾乎全英文，語音辨識整集亂碼（使用者 2026-12-30 說刪）"}
 ITUNES = "{http://www.itunes.com/dtds/podcast-1.0.dtd}"
 MODEL = "small"
 
@@ -225,6 +227,7 @@ def fetch_feed(f):
     # 節目設定了 maxmin：太長的集數（例如一小時的特別篇）不要，聽寫太花時間、對初學者也太長
     if f.get("maxmin"):
         eps = [e for e in eps if not e["dur"] or e["dur"] <= f["maxmin"] * 60]
+    eps = [e for e in eps if e["id"] not in SKIP]
     eps.sort(key=lambda e: e["d"], reverse=True)
     return eps[:KEEP]
 
