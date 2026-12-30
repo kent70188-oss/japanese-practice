@@ -5,6 +5,7 @@
 執行電腦版：`pip install -r requirements.txt`，然後 `python app.py`。
 
 ## 下一版（尚未發布）
+- 場景單字的小測驗多了「看中文選日文」的反向模式。
 - 刪掉舊的 AI 語音（data/exsay/，252 MB），手機裡存的舊檔也會自動清掉。
 - 影片清單：YouTube 回 503／429 時等一下自動重試（最多 3 次），新加的頻道比較不會一直是空的。
 - 影片新增頻道：J-Files: Learn Japanese with Stories。

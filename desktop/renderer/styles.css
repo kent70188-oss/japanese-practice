@@ -805,7 +805,8 @@ details.about > summary, .off-more > summary { min-height: 44px; display: flex; 
 }
 
 /* 場景小測驗、影片頻道最近更新 */
-.sc-quiz-btn { margin: 4px 0 12px; }
+.sc-quiz-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 4px; }
+.sc-quiz-btn { white-space: normal; line-height: 1.3; }
 .sc-quiz .sc-q { font-size: 2rem; text-align: center; margin: 12px 0 16px; }
 .sc-quiz .opts .opt { white-space: normal; }
 .sc-quiz .fb { margin: 12px 0; }

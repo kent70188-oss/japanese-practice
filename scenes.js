@@ -16,13 +16,13 @@ const shuffle = (a) => {
   }
   return b;
 };
-function makeQuiz(s) {
+function makeQuiz(s, rev = false) {
   const idx = shuffle(s.words.map((_, i) => i)).slice(0, Math.min(QN, s.words.length));
   const qs = idx.map((i) => {
-    const others = shuffle(s.words.map((_, k) => k).filter((k) => k !== i && s.words[k].zh !== s.words[i].zh)).slice(0, 3);
+    const others = shuffle(s.words.map((_, k) => k).filter((k) => k !== i && s.words[k].zh !== s.words[i].zh && s.words[k].w !== s.words[i].w)).slice(0, 3);
     return { i, opts: shuffle([i, ...others]) };
   });
-  return { id: s.id, qs, n: 0, picks: [] };
+  return { id: s.id, qs, n: 0, picks: [], rev };
 }
 
 const scenes = async () => (await store.data('scenes.json', { scenes: [] })).scenes;
@@ -46,7 +46,8 @@ export async function renderScene(root, id) {
   const all = s.words.every((w) => book[keyOfEntry(w.w, w.r)]);
   root.innerHTML = `<header class="page-head"><a class="btn back" href="#words"><span class="ic">${icon('back')}</span>單字</a></header>
     <h1 class="dg-title">${esc(s.icon)} ${esc(s.title)}</h1><p class="muted">${esc(s.desc)}</p>
-    <button class="btn accent wide sc-quiz-btn" data-scq="${s.id}">隨機 ${Math.min(QN, s.words.length)} 題小測驗</button>
+    <div class="sc-quiz-btns"><button class="btn accent sc-quiz-btn" data-scq="${s.id}">小測驗：看日文選中文</button><button class="btn accent sc-quiz-btn" data-scq="${s.id}" data-rev="1">小測驗：看中文選日文</button></div>
+    <p class="muted small">每次隨機 ${Math.min(QN, s.words.length)} 題</p>
     <div class="toolbar"><span class="muted small">${s.words.length} 個字</span><span class="spacer"></span>
       <button class="btn sm ${all ? '' : 'accent'}" data-scall="${s.id}" ${all ? 'disabled' : ''}>${all ? '✓ 全部都在單字本' : '＋ 整個場景加入單字本'}</button></div>
     <div class="wlist">${s.words.map((w, i) => {
@@ -70,17 +71,17 @@ async function renderQuiz(root, s) {
     root.innerHTML = `${back}<section class="card sc-quiz"><h2>${esc(s.icon)} ${esc(s.title)}：答對 ${right}／${quiz.qs.length} 題</h2>
       ${wrong.length ? `<p class="muted">答錯的字：</p><ul class="sc-wrong">${wrong.map((x) => { const w = s.words[x.i]; return `<li><span class="jp" lang="ja">${rubyHtml(wordRuby(w.w, w.r))}</span>　${esc(w.zh)}</li>`; }).join('')}</ul>` : '<p>全部答對，太厲害了！</p>'}
       <div class="sc-quiz-end">${need.length ? `<button class="btn accent" data-scqadd="${need.map((x) => x.i).join(',')}">把答錯的 ${need.length} 個字加入單字本</button>` : ''}
-      <button class="btn" data-scq="${s.id}">再測一次</button><button class="btn" data-scqx="1">回到場景</button></div></section>`;
+      <button class="btn" data-scq="${s.id}"${quiz.rev ? ' data-rev="1"' : ''}>再測一次</button><button class="btn" data-scqx="1">回到場景</button></div></section>`;
     return;
   }
   const w = s.words[q.i];
   const pick = quiz.picks[quiz.n];
   const done = pick !== undefined;
   root.innerHTML = `${back}<section class="card sc-quiz" aria-live="polite">
-    <p class="muted small">第 ${quiz.n + 1}／${quiz.qs.length} 題・這個字是什麼意思？</p>
-    <p class="sc-q jp" lang="ja">${rubyHtml(wordRuby(w.w, w.r))} <button class="icon-btn" data-say="${esc(w.r)}" data-word="1" aria-label="發音"><span class="ic">${icon('speaker')}</span></button></p>
-    <div class="opts">${q.opts.map((k) => `<button class="opt ${done && k === q.i ? 'right' : ''} ${done && k === pick && k !== q.i ? 'wrong' : ''}" data-scqa="${k}" ${done ? 'disabled' : ''}>${esc(s.words[k].zh)}</button>`).join('')}</div>
-    ${done ? `<div class="fb ${pick === q.i ? 'ok' : 'bad'}">${pick === q.i ? '答對了！' : `答錯了，是「${esc(w.zh)}」。`}<br><span class="jp" lang="ja">${rubyHtml(w.ex)}</span><br><span class="muted small">${esc(w.exz)}</span></div>
+    <p class="muted small">第 ${quiz.n + 1}／${quiz.qs.length} 題・${quiz.rev ? '這個意思的日文是哪一個？' : '這個字是什麼意思？'}</p>
+    ${quiz.rev ? `<p class="sc-q">${esc(w.zh)}</p>` : `<p class="sc-q jp" lang="ja">${rubyHtml(wordRuby(w.w, w.r))} <button class="icon-btn" data-say="${esc(w.r)}" data-word="1" aria-label="發音"><span class="ic">${icon('speaker')}</span></button></p>`}
+    <div class="opts">${q.opts.map((k) => `<button class="opt ${quiz.rev ? 'jp' : ''} ${done && k === q.i ? 'right' : ''} ${done && k === pick && k !== q.i ? 'wrong' : ''}" data-scqa="${k}" ${quiz.rev ? 'lang="ja"' : ''} ${done ? 'disabled' : ''}>${quiz.rev ? (done ? rubyHtml(wordRuby(s.words[k].w, s.words[k].r)) : esc(s.words[k].w)) : esc(s.words[k].zh)}</button>`).join('')}</div>
+    ${done ? `<div class="fb ${pick === q.i ? 'ok' : 'bad'}">${pick === q.i ? '答對了！' : `答錯了，是「${quiz.rev ? esc(w.w) : esc(w.zh)}」。`}${quiz.rev ? ` <button class="icon-btn" data-say="${esc(w.r)}" data-word="1" aria-label="發音"><span class="ic">${icon('speaker')}</span></button>` : ''}<br><span class="jp" lang="ja">${rubyHtml(w.ex)}</span><br><span class="muted small">${esc(w.exz)}</span></div>
       <button class="btn accent wide" data-scqn="1">${quiz.n + 1 < quiz.qs.length ? '下一題' : '看結果'}</button>` : ''}
   </section>`;
 }
@@ -104,7 +105,7 @@ export async function sceneClick(e, root) {
   if (qb) {
     const d = qb.dataset;
     if (d.scq) {
-      quiz = makeQuiz((await scenes()).find((x) => x.id === d.scq));
+      quiz = makeQuiz((await scenes()).find((x) => x.id === d.scq), !!d.rev);
     } else if (!quiz) return true;
     else if (d.scqa !== undefined) quiz.picks[quiz.n] = Number(d.scqa);
     else if (d.scqn) quiz.n++;

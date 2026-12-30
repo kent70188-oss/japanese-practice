@@ -367,6 +367,18 @@ await sane('場景：小測驗結果');
 await p.click('.sc-quiz-end [data-scqx]');
 await p.waitForSelector('[data-scall]');
 ok(true, '場景小測驗：可以回到場景');
+await p.click('[data-scq][data-rev]');
+await p.waitForSelector('.sc-quiz [data-scqa]');
+await sane('場景：反向小測驗');
+{
+  const r = await p.evaluate(() => ({ q: document.querySelector('.sc-q').textContent, o: [...document.querySelectorAll('.sc-quiz [data-scqa]')].map((x) => x.textContent) }));
+  ok(r.o.length === 4 && r.o.every((t) => /[ぁ-んァ-ン一-龯]/.test(t)) && r.q.length > 0, '場景反向小測驗：看中文、選項是日文');
+}
+await p.click('.sc-quiz [data-scqa]');
+await p.waitForSelector('[data-scqn]');
+ok(!!(await p.$('.sc-quiz .fb')), '場景反向小測驗：選了有對錯說明');
+await p.click('[data-scqx]');
+await p.waitForSelector('[data-scall]');
 
 console.log('教學列表：只看還沒學的');
 await go('lessons');
