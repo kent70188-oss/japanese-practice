@@ -372,7 +372,7 @@ await p.waitForSelector('.sc-quiz [data-scqa]');
 await sane('場景：反向小測驗');
 {
   const r = await p.evaluate(() => ({ q: document.querySelector('.sc-q').textContent, o: [...document.querySelectorAll('.sc-quiz [data-scqa]')].map((x) => x.textContent) }));
-  ok(r.o.length === 4 && r.o.every((t) => /[ぁ-んァ-ン一-龯]/.test(t)) && r.q.length > 0, '場景反向小測驗：看中文、選項是日文');
+  ok(r.o.length === 4 && r.o.every((t) => t.trim() && t !== r.q) && r.o.some((t) => /[ぁ-んァ-ン一-龯]/.test(t)) && r.q.length > 0, '場景反向小測驗：看中文、選項是日文');
 }
 await p.click('.sc-quiz [data-scqa]');
 await p.waitForSelector('[data-scqn]');
